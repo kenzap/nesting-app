@@ -1,12 +1,21 @@
 'use strict';
 
 (function defineExportService(globalScope) {
-  function createExportService({ state, dom, getCurrentNestingSettings = () => ({}) }) {
+  function createExportService({ state, dom, getCurrentNestingSettings = () => ({}), getStripPreviewSvg = () => '' }) {
     const t = globalScope.NestI18n.t;
     const { resolveMeasurementSystem, unitLabel, formatLength, formatLongLength } = globalScope.NestUnits;
     let exportFolderPath = null;
     let exportFolderBookmark = null;
+    // Per-sheet estimates for the whole nest: { lengths, pierces }, or a
+    // pending promise of them. The summary sums the selected sheets.
     let cutEstimate;
+    let estimates = null;
+    // Sheets (by index in the nest) to print and export, and the result they
+    // were chosen for: a new nest selects all of its sheets again.
+    let selected = new Set();
+    let selectionFor = null;
+    const thumbnails = new WeakMap();
+    const byId = id => globalScope.document?.getElementById(id) || null;
 
     const PRINT_ICON = `
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -105,6 +114,7 @@
       if (pct >= 50) return 'warn';
       return 'low';
     }
+    const utilTone = pct => `util-${utilClass(pct) || 'good'}`;
 
     // Trims a long filesystem path down to the last two segments so it fits
     // in the folder label without overflowing the modal layout.
@@ -114,7 +124,8 @@
     }
 
     function refreshActionButtons() {
-      const canPrint = canExportFinalSheets();
+      syncSelection();
+      const canPrint = canExportFinalSheets() && selected.size > 0;
       const canExport = canPrint;
 
       if (dom.printReportBtn) {
@@ -135,9 +146,37 @@
     function applyExportFolder(folderPath, bookmark = null) {
       exportFolderPath = folderPath;
       exportFolderBookmark = bookmark || null;
-      dom.exportFolderLabel.textContent = shortPath(folderPath);
-      dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
+      syncFolderLink();
       refreshActionButtons();
+    }
+
+    // Footer: "Export to <folder> ›" once a folder is known, otherwise a
+    // "Choose Folder" link. Export also asks for a folder when none is set.
+    function syncFolderLink() {
+      const name = byId('exportFolderName');
+      const link = dom.exportChooseFolder;
+      if (!name || !link) return;
+      name.textContent = exportFolderPath ? shortPath(exportFolderPath) : t('export.chooseFolder');
+      link.title = exportFolderPath || '';
+      link.classList.toggle('is-empty', !exportFolderPath);
+    }
+
+    // One status line under the sheets: the export result (with Open folder
+    // and the feedback prompt), an error, or a short note.
+    function showStatus(kind = null, text = '') {
+      const row = byId('exportResult');
+      if (!row) return;
+      row.hidden = !kind;
+      row.classList.toggle('is-error', kind === 'error');
+      row.classList.toggle('is-note', kind === 'note');
+      const textEl = byId('exportResultText');
+      if (textEl) textEl.textContent = text;
+      const success = kind === 'success';
+      const openFolder = byId('exportOpenFolder');
+      const canOpen = success && !!globalScope.electronAPI?.openLastExportFolder;
+      if (openFolder) openFolder.hidden = !canOpen;
+      const feedback = byId('exportResultFeedback');
+      if (feedback) feedback.hidden = !success;
     }
 
     function normalizeStoredExportFolder(saved) {
@@ -196,9 +235,10 @@
       return null;
     }
 
-    function buildExportStrips() {
+    function buildExportStrips({ selectedOnly = false } = {}) {
       const sheet = state.sheets[0] || {};
-      return (state.nestResult?.strips || []).map(strip => ({
+      return (state.nestResult?.strips || []).map((strip, i) => ({
+        sheet_number: i + 1,
         index: strip.index,
         json_path: strip.json_path,
         manual_edits: strip.manual_edits,
@@ -211,82 +251,155 @@
         density: exportSheetDensityForStrip(strip, sheet),
         item_count: strip.item_count,
         material: sheet.material || '',
-      }));
+      })).filter((_, i) => !selectedOnly || selected.has(i));
     }
 
-    function exportGeometry() {
+    function exportGeometry({ selectedOnly = false } = {}) {
       const settings = getCurrentNestingSettings();
       return {
         inputPath: state.nestInputPath || null,
         exportItems: state.lastPlacementExportItems || {},
-        strips: buildExportStrips(),
+        strips: buildExportStrips({ selectedOnly }),
         includeSheetOutline: !!settings.includeSheetOutline,
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
       };
     }
 
+    // Cut length and pierces for every sheet of the nest, computed once in
+    // the export worker; selecting sheets only re-sums them.
     function updateCutEstimate() {
-      const label = dom.exportSummaryCutLength;
-      if (!label) return;
-      label.textContent = '—';
+      estimates = null;
       cutEstimate = null;
+      renderEstimates();
       if (!canExportFinalSheets() || !window.electronAPI?.estimateCutLength) return;
       const geometry = exportGeometry();
       const pending = window.electronAPI.estimateCutLength(geometry).then(result => {
         if (!result.success) throw new Error(result.error);
-        return result.lengths;
+        return { lengths: result.lengths || [], pierces: result.pierces || [] };
       }).catch(error => {
         console.warn('[Cut length]', error.message);
-        return [];
+        return { lengths: [], pierces: [] };
       });
       cutEstimate = pending;
-      pending.then(lengths => {
-        if (pending !== cutEstimate || lengths.length !== geometry.strips.length || !lengths.every(Number.isFinite)) return;
-        label.textContent = globalScope.NestUnits.formatCutLength(lengths.reduce((sum, mm) => sum + mm, 0), measurementSystem());
+      pending.then(result => {
+        if (pending !== cutEstimate) return;
+        estimates = result.lengths.length === geometry.strips.length ? result : null;
+        renderEstimates();
       });
     }
 
-    // Fills the export modal's summary bar and per-sheet table rows with live data
-    // from the current solver result, including corrected widths and densities.
+    function renderEstimates() {
+      const sum = values => {
+        const picked = [...selected].map(i => values?.[i]);
+        return picked.length && picked.every(Number.isFinite) ? picked.reduce((a, b) => a + b, 0) : null;
+      };
+      const length = sum(estimates?.lengths), pierces = sum(estimates?.pierces);
+      if (dom.exportSummaryCutLength) {
+        dom.exportSummaryCutLength.textContent = Number.isFinite(length)
+          ? globalScope.NestUnits.formatCutLength(length, measurementSystem()) : '—';
+      }
+      const piercesEl = byId('exportSummaryPierces');
+      if (piercesEl) piercesEl.textContent = Number.isFinite(pierces) ? String(pierces) : '—';
+    }
+
+    function sheetDimensions(strip, sheet, unitSystem) {
+      return `${formatExportDimension(sheet.height || 0, unitSystem)} × ${formatExportDimension(exportSheetWidthForStrip(strip, sheet), unitSystem)} ${unitLabel(unitSystem)}`;
+    }
+
+    // The sheet as drawn on the canvas, isolated in an <img> so its ids
+    // (part definitions, patterns, filters) cannot clash with the canvas.
+    function thumbnailMarkup(strip, index) {
+      let url = thumbnails.get(strip);
+      if (url === undefined) {
+        // The canvas draws 1-screen-pixel outlines (and a glow in dark mode),
+        // which swamp parts shrunk to thumbnail size: use hairlines, no glow.
+        const svg = (getStripPreviewSvg(index) || '').replace(/(<svg\b[^>]*>)/,
+          '$1<style>*{stroke-width:.5px!important;filter:none!important}</style>');
+        url = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : '';
+        thumbnails.set(strip, url);
+      }
+      return url ? `<img src="${url}" alt="" draggable="false">` : '';
+    }
+
+    function syncSelection() {
+      const strips = state.nestResult?.strips || [];
+      if (selectionFor !== state.nestResult) {
+        selectionFor = state.nestResult;
+        selected = new Set(strips.map((_, i) => i));
+      }
+      selected = new Set([...selected].filter(i => i < strips.length));
+    }
+
+    // Summary of the selected sheets; with one sheet a card (preview, size,
+    // material) replaces the table, so no number is shown twice.
+    function renderSummary() {
+      const strips = state.nestResult?.strips || [];
+      const sheet = state.sheets[0] || {};
+      const chosen = strips.filter((_, i) => selected.has(i));
+      const unitSystem = measurementSystem();
+
+      byId('exportSummarySheetsItem').hidden = strips.length < 2;
+      dom.exportSummarySheets.textContent = chosen.length === strips.length
+        ? String(strips.length) : `${chosen.length} / ${strips.length}`;
+      dom.exportSummaryParts.textContent = chosen.reduce((sum, strip) => sum + (strip.item_count || 0), 0);
+      const densities = chosen
+        .map(strip => exportSheetDensityForStrip(strip, sheet))
+        .filter(value => Number.isFinite(value) && value > 0);
+      const avgUtil = densities.length ? densities.reduce((sum, value) => sum + value, 0) / densities.length : null;
+      const util = dom.exportSummaryUtil;
+      util.textContent = Number.isFinite(avgUtil) ? `${(avgUtil * 100).toFixed(1)}%` : '—';
+      util.className = `export-summary-value${Number.isFinite(avgUtil) ? ` ${utilTone(avgUtil * 100)}` : ''}`;
+      const totalMm = chosen.reduce((sum, strip) => sum + exportSheetWidthForStrip(strip, sheet), 0);
+      dom.exportSummaryLength.textContent = chosen.length ? formatLongLength(totalMm, unitSystem) : '—';
+      renderEstimates();
+
+      const selectAll = byId('exportSelectAll');
+      if (selectAll) {
+        selectAll.checked = chosen.length === strips.length && strips.length > 0;
+        selectAll.indeterminate = chosen.length > 0 && chosen.length < strips.length;
+      }
+      dom.exportTableBody.querySelectorAll('tr[data-sheet]').forEach(row => {
+        const on = selected.has(Number(row.dataset.sheet));
+        row.classList.toggle('is-unselected', !on);
+        row.querySelector('.export-check').checked = on;
+      });
+      refreshActionButtons();
+    }
+
     function populateExportModal() {
       const strips = state.nestResult?.strips || [];
       const sheet = state.sheets[0] || {};
-      const isPreview = !!state.nestResult?.is_preview;
-
-      dom.exportSummarySheets.textContent = strips.length;
-      const totalParts = strips.reduce((s, t) => s + (t.item_count || 0), 0);
-      dom.exportSummaryParts.textContent = totalParts;
-      const densities = strips
-        .map(strip => exportSheetDensityForStrip(strip, sheet))
-        .filter(value => Number.isFinite(value) && value > 0);
-      const avgUtil = densities.length
-        ? densities.reduce((sum, value) => sum + value, 0) / densities.length
-        : null;
-      dom.exportSummaryUtil.textContent = Number.isFinite(avgUtil)
-        ? `${(avgUtil * 100).toFixed(1)}%`
-        : '—';
-      const totalMm = strips.reduce((sum, strip) => sum + exportSheetWidthForStrip(strip, sheet), 0);
       const unitSystem = measurementSystem();
-      dom.exportSummaryLength.textContent = formatLongLength(totalMm, unitSystem);
-      updateCutEstimate();
-      const sizeHeading = document.getElementById('exportSheetSizeHeading');
-      if (sizeHeading) sizeHeading.textContent = t('export.sheetSize', { unit: unitLabel(unitSystem) });
-      dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
-      if (isPreview) {
-        dom.exportFolderLabel.textContent = t('export.finalizing');
+      syncSelection();
+
+      const jobName = byId('exportJobName');
+      if (jobName) {
+        jobName.textContent = state.nestResult?.name || '';
+        jobName.hidden = !state.nestResult?.name;
+      }
+
+      const single = strips.length === 1;
+      byId('exportSingleSheet').hidden = !single;
+      byId('exportTableWrap').hidden = single;
+      if (single) {
+        byId('exportSingleThumb').innerHTML = thumbnailMarkup(strips[0], 0);
+        byId('exportSingleSize').textContent = sheetDimensions(strips[0], sheet, unitSystem);
+        byId('exportSingleMaterial').textContent = sheet.material || '—';
       }
 
       dom.exportTableBody.innerHTML = '';
-      strips.forEach((strip, i) => {
-        const dimensions = `${formatExportDimension(sheet.height || 0, unitSystem)} × ${formatExportDimension(exportSheetWidthForStrip(strip, sheet), unitSystem)}`;
+      if (!single) strips.forEach((strip, i) => {
         const density = exportSheetDensityForStrip(strip, sheet);
         const pct = Number.isFinite(density) && density > 0 ? density * 100 : null;
         const cls = Number.isFinite(pct) ? utilClass(pct) : '';
         const tr = document.createElement('tr');
+        tr.dataset.sheet = String(i);
         tr.innerHTML = `
+          <td><input type="checkbox" class="export-check" aria-label="${t('export.selectSheet', { number: i + 1 })}"></td>
           <td><span class="export-sheet-num">${i + 1}</span></td>
-          <td style="font-variant-numeric:tabular-nums">${dimensions}</td>
+          <td><div class="export-thumb">${thumbnailMarkup(strip, i)}</div></td>
+          <td style="font-variant-numeric:tabular-nums">${sheetDimensions(strip, sheet, unitSystem)}</td>
           <td style="color:var(--text-dim)">${sheet.material || '—'}</td>
           <td style="font-variant-numeric:tabular-nums">${strip.item_count || 0}</td>
           <td>
@@ -300,23 +413,21 @@
           <td style="font-variant-numeric:tabular-nums;color:var(--text-dim)">${formatLongLength(exportSheetWidthForStrip(strip, sheet), unitSystem)}</td>`;
         dom.exportTableBody.appendChild(tr);
       });
+
+      if (state.nestResult?.is_preview) showStatus('note', t('export.finalizing'));
+      else if (byId('exportResultText')?.textContent === t('export.finalizing')) showStatus(null);
+      renderSummary();
+      updateCutEstimate();
     }
 
     // Guards against opening the modal when there's no result, then populates it,
     // restores the saved folder if available, and shows the modal.
     function openExportModal() {
       if (!state.nestResult?.strips?.length) return;
-      if (dom.exportFeedbackPrompt) dom.exportFeedbackPrompt.textContent = t('export.feedbackPrompt');
+      showStatus(null);
+      syncFolderLink();
       populateExportModal();
-      if (exportFolderPath && canExportFinalSheets()) {
-        applyExportFolder(exportFolderPath, exportFolderBookmark);
-      } else if (!state.nestResult?.is_preview) {
-        dom.exportFolderLabel.textContent = t('export.noFolder');
-        dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
-        refreshActionButtons();
-      } else {
-        refreshActionButtons();
-      }
+      refreshActionButtons();
       dom.exportModal.classList.add('open');
     }
 
@@ -336,11 +447,29 @@
     function bind() {
       dom.openExportBtn?.addEventListener('click', openExportModal);
       dom.exportClose?.addEventListener('click', () => dom.exportModal.classList.remove('open'));
-      dom.exportCancel?.addEventListener('click', () => dom.exportModal.classList.remove('open'));
       dom.exportModal?.addEventListener('click', e => { if (e.target === dom.exportModal) dom.exportModal.classList.remove('open'); });
 
       dom.exportChooseFolder?.addEventListener('click', async () => {
         await chooseExportFolder();
+      });
+
+      dom.exportTableBody?.addEventListener('change', event => {
+        const row = event.target.closest('tr[data-sheet]');
+        if (!row || !event.target.matches('.export-check')) return;
+        const index = Number(row.dataset.sheet);
+        if (event.target.checked) selected.add(index); else selected.delete(index);
+        showStatus(null);
+        renderSummary();
+      });
+      byId('exportSelectAll')?.addEventListener('change', event => {
+        const count = state.nestResult?.strips?.length || 0;
+        selected = new Set(event.target.checked ? Array.from({ length: count }, (_, i) => i) : []);
+        showStatus(null);
+        renderSummary();
+      });
+      byId('exportOpenFolder')?.addEventListener('click', async () => {
+        const result = await window.electronAPI?.openLastExportFolder?.();
+        if (result && !result.success) showStatus('error', t('export.error', { message: result.error }));
       });
 
       dom.printReportBtn?.addEventListener('click', async () => {
@@ -348,11 +477,12 @@
         if (!window.electronAPI?.printSheetsReport) return;
         dom.printReportBtn.disabled = true;
         setActionButtonLabel(dom.printReportBtn, t('export.printing'), PRINT_ICON);
-        dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
+        showStatus(null);
         try {
           const sheet = state.sheets[0] || {};
-          const strips = buildExportStrips();
-          const lengths = await cutEstimate || [];
+          const strips = buildExportStrips({ selectedOnly: true });
+          const all = (await cutEstimate)?.lengths || [];
+          const lengths = strips.map(strip => all[strip.sheet_number - 1]);
           const result = await window.electronAPI.printSheetsReport({
             jobName: state.nestResult.name || 'nesting-job',
             sheetMaterial: sheet.material || '',
@@ -362,8 +492,7 @@
 
           if (result?.canceled) {
             refreshActionButtons();
-            dom.exportFolderLabel.textContent = t('export.printCanceled');
-            dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
+            showStatus('note', t('export.printCanceled'));
             return;
           }
           if (!result?.success) throw new Error(result?.error || t('export.printFailed'));
@@ -376,8 +505,7 @@
         } catch (err) {
           console.error('[Print Report]', err);
           refreshActionButtons();
-          dom.exportFolderLabel.textContent = t('export.error', { message: err.message });
-          dom.exportFolderLabel.classList.add('export-folder-error');
+          showStatus('error', t('export.error', { message: err.message }));
         }
       });
 
@@ -387,15 +515,17 @@
           const chosenFolder = await chooseExportFolder();
           if (!chosenFolder) return;
         }
+        syncSelection();
+        if (!selected.size) return;
         dom.exportSheetsBtn.disabled = true;
         setActionButtonLabel(dom.exportSheetsBtn, t('export.exporting'), DOWNLOAD_ICON);
-        dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
+        showStatus(null);
         try {
           const result = await window.electronAPI.exportSheetsDXF({
             outputDir: exportFolderPath,
             outputDirBookmark: exportFolderBookmark || null,
             jobName: state.nestResult.name || 'nesting-job',
-            ...exportGeometry(),
+            ...exportGeometry({ selectedOnly: true }),
           });
           if (!result?.success) {
             const error = new Error(result?.error || t('export.exportFailed'));
@@ -405,14 +535,8 @@
 
           dom.exportSheetsBtn.classList.add('btn-success');
           setActionButtonLabel(dom.exportSheetsBtn, t('export.exported'), DOWNLOAD_ICON);
-          dom.exportFolderLabel.textContent = t('export.filesSaved', {
-            count: result.fileCount,
-            folder: shortPath(result.outputDir),
-          });
-          dom.exportFolderLabel.classList.add('export-folder-success');
-          if (dom.exportFeedbackPrompt) {
-            dom.exportFeedbackPrompt.textContent = t('export.feedbackAfterExport');
-          }
+          // The folder is already named in the footer ("Export to …").
+          showStatus('success', t('export.filesExported', { count: result.fileCount }));
 
           setTimeout(() => {
             refreshActionButtons();
@@ -420,8 +544,7 @@
         } catch (err) {
           console.error('[Export DXF]', err);
           refreshActionButtons();
-          dom.exportFolderLabel.textContent = t('export.error', { message: exportErrorMessage(err) });
-          dom.exportFolderLabel.classList.add('export-folder-error');
+          showStatus('error', t('export.error', { message: exportErrorMessage(err) }));
         }
       });
     }

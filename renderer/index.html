@@ -46,7 +46,7 @@
           <path d="M9 2v10M5 8l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M3 13v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
-        <span class="modal-title" data-i18n="export.title">Export Sheets</span>
+        <span class="modal-title"><span data-i18n="export.title">Export Sheets</span><span class="export-job-name" id="exportJobName" hidden></span></span>
       </div>
       <button class="modal-close" id="exportClose" type="button" aria-label="Close export sheets" data-i18n-aria-label="export.close">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -55,40 +55,50 @@
       </button>
     </div>
     <div class="modal-body export-modal-body">
-      <!-- Summary bar -->
+      <!-- Summary: the metrics for the selected sheets -->
       <div class="export-summary-bar" id="exportSummaryBar">
-        <div class="export-summary-item">
+        <div class="export-summary-item" id="exportSummarySheetsItem">
           <span class="export-summary-label" data-i18n="export.sheets">Sheets</span>
           <span class="export-summary-value" id="exportSummarySheets">—</span>
         </div>
-        <div class="export-summary-sep"></div>
         <div class="export-summary-item">
-          <span class="export-summary-label" data-i18n="export.averageUtilization">Avg Utilization</span>
-          <span class="export-summary-value accent" id="exportSummaryUtil">—</span>
+          <span class="export-summary-label" data-i18n="export.utilization">Utilization</span>
+          <span class="export-summary-value" id="exportSummaryUtil">—</span>
         </div>
-        <div class="export-summary-sep"></div>
         <div class="export-summary-item">
-          <span class="export-summary-label" data-i18n="export.totalParts">Total Parts</span>
+          <span class="export-summary-label" data-i18n="export.parts">Parts</span>
           <span class="export-summary-value" id="exportSummaryParts">—</span>
         </div>
-        <div class="export-summary-sep"></div>
         <div class="export-summary-item">
-          <span class="export-summary-label" data-i18n="export.totalLength">Total Length</span>
+          <span class="export-summary-label" data-i18n="export.usedLength">Used Length</span>
           <span class="export-summary-value" id="exportSummaryLength">—</span>
         </div>
-        <div class="export-summary-sep"></div>
         <div class="export-summary-item">
-          <span class="export-summary-label" data-i18n="report.estimatedCutLength">Estimated cut length</span>
+          <span class="export-summary-label" data-i18n="export.cutLength">Cut length</span>
           <span class="export-summary-value" id="exportSummaryCutLength">—</span>
         </div>
+        <div class="export-summary-item">
+          <span class="export-summary-label" data-i18n="export.pierces">Pierces</span>
+          <span class="export-summary-value" id="exportSummaryPierces">—</span>
+        </div>
       </div>
-      <!-- Sheet table -->
-      <div class="export-table-wrap">
+      <!-- One sheet: a card with its preview, size and material -->
+      <div class="export-single" id="exportSingleSheet" hidden>
+        <div class="export-thumb export-thumb-lg" id="exportSingleThumb"></div>
+        <dl class="export-single-meta">
+          <div><dt data-i18n="export.sheetSizeLabel">Sheet size</dt><dd id="exportSingleSize">—</dd></div>
+          <div><dt data-i18n="export.material">Material</dt><dd id="exportSingleMaterial">—</dd></div>
+        </dl>
+      </div>
+      <!-- Several sheets: one row each, with a checkbox to export a subset -->
+      <div class="export-table-wrap" id="exportTableWrap">
         <table class="export-table">
           <thead>
             <tr>
+              <th class="export-col-check"><input type="checkbox" id="exportSelectAll" class="export-check" aria-label="Select all sheets" data-i18n-aria-label="export.selectAll" /></th>
               <th>#</th>
-              <th id="exportSheetSizeHeading">Sheet Size (mm)</th>
+              <th class="export-col-thumb"></th>
+              <th data-i18n="export.sheetSizeLabel">Sheet size</th>
               <th data-i18n="export.material">Material</th>
               <th data-i18n="export.parts">Parts</th>
               <th data-i18n="export.utilization">Utilization</th>
@@ -98,24 +108,35 @@
           <tbody id="exportTableBody"></tbody>
         </table>
       </div>
-      <div class="export-feedback-row">
-        <span id="exportFeedbackPrompt" data-i18n="export.feedbackPrompt">How did this nest turn out?</span>
-        <button class="export-feedback-link" id="exportFeedbackAction" type="button">
-          <span data-i18n="export.shareFeedback">Share feedback</span>
+      <!-- Shown after a successful export -->
+      <div class="export-result" id="exportResult" hidden>
+        <span class="export-result-main">
+          <span class="export-result-done">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 8.2l1.9 1.9 3.7-3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="exportResultText"></span>
+          </span>
+          <button class="export-feedback-link" id="exportOpenFolder" type="button" data-i18n="export.openFolder">Open folder</button>
+        </span>
+        <span class="export-result-feedback" id="exportResultFeedback">
+          <button class="export-feedback-link" id="exportFeedbackAction" type="button" title="How did this nest turn out?" data-i18n-title="export.feedbackPrompt">
+          <span data-i18n="export.feedback">Feedback</span>
           <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path d="M4.5 2h5.5v5.5M10 2L4 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M8.5 6.5V10H2V3.5h3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-        </button>
+          </button>
+        </span>
       </div>
     </div>
-    <div class="modal-footer" style="justify-content:space-between;align-items:center">
+    <div class="modal-footer export-footer">
       <div class="export-folder-row">
-        <span class="export-folder-label" id="exportFolderLabel" data-i18n="export.noFolder">No export folder selected</span>
-        <button class="btn-secondary btn-sm" id="exportChooseFolder" data-i18n="export.chooseFolder">Choose Folder</button>
+        <span class="export-folder-label" id="exportFolderLabel" data-i18n="export.exportTo">Export to</span>
+        <button class="export-folder-link" id="exportChooseFolder" type="button">
+          <span id="exportFolderName">Choose Folder</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M3.5 2l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
-      <div style="display:flex;gap:8px">
-        <button class="btn-secondary" id="exportCancel" data-i18n="common.cancel">Cancel</button>
+      <div class="export-actions">
         <button class="btn-secondary btn-with-icon" id="printReport" disabled>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M4 6V2.75C4 2.34 4.34 2 4.75 2h6.5c.41 0 .75.34.75.75V6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>

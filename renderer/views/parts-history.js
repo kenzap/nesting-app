@@ -215,7 +215,8 @@
       const minutes = Math.round(seconds / 60);
       if (minutes < 60) return t('history.minutesAgo', { count: minutes });
       const hours = Math.round(minutes / 60);
-      return t('history.hoursAgo', { count: hours });
+      if (hours < 24) return t('history.hoursAgo', { count: hours });
+      return t('history.daysAgo', { count: Math.round(hours / 24) });
     }
 
     function escapeHtml(str) {
@@ -247,9 +248,11 @@
             <span class="parts-history-dot-marker"></span>
             <span class="parts-history-action">
               <strong>${escapeHtml(summaryOfFiles(entry.snapshot))}</strong>
-              <span>${entry.source === 'loaded' ? t('history.loaded') : t('history.run')} · ${formatRelative(entry.timestamp)}</span>
+              <span class="parts-history-meta">
+                <span>${entry.source === 'loaded' ? t('history.loaded') : t('history.run')} · ${formatRelative(entry.timestamp)}</span>
+                ${badge}
+              </span>
             </span>
-            ${badge}
           </li>`;
       }).join('');
       popoverEl.innerHTML = `
@@ -259,8 +262,8 @@
         </div>
         <ul class="parts-history-list">${items}</ul>
         <div class="parts-history-footer">
-          <button class="parts-history-link" data-history-action="restore-initial">${t('history.restoreInitial')}</button>
-          <button class="parts-history-link danger" data-history-action="clear">${t('history.clear')}</button>
+          <button class="parts-history-link" data-history-action="restore-initial" title="${escapeHtml(t('history.restoreInitialHint'))}">${t('history.restoreInitial')}</button>
+          <button class="parts-history-link danger" data-history-action="clear" title="${escapeHtml(t('history.clearHint'))}">${t('history.clear')}</button>
         </div>`;
 
       popoverEl.querySelectorAll('.parts-history-item').forEach(node => {

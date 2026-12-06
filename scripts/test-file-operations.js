@@ -48,7 +48,10 @@ async function testErrorDisplay() {
     const classes = new Set();
     const classList = { add: c => classes.add(c), remove: (...cs) => cs.forEach(c => classes.delete(c)) };
     const button = { classList, addEventListener: (_, fn) => { click = fn; } };
-    const label = { classList };
+    // The status row under the sheets carries export errors.
+    const statusRow = { classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) }, hidden: true };
+    const statusText = { textContent: '' };
+    const document = { getElementById: id => ({ exportResult: statusRow, exportResultText: statusText })[id] || null };
     const logged = [];
     const window = {
       NestI18n: { t: i18n.t.bind(i18n) },
@@ -59,11 +62,11 @@ async function testErrorDisplay() {
       },
     };
     vm.runInNewContext(fs.readFileSync(path.join(root, 'renderer/services/export-service.js'), 'utf8'), {
-      window, console: { error: (...args) => logged.push(args) },
+      window: Object.assign(window, { document }), console: { error: (...args) => logged.push(args) },
     });
     const service = window.NestExportService.createExportService({
       state: { sheets: [{ width: 100, height: 100 }], nestResult: { strips: [{ strip_width: 100 }] } },
-      dom: { exportSheetsBtn: button, exportFolderLabel: label },
+      dom: { exportSheetsBtn: button },
     });
     service.bind();
     await service.loadLastExportFolder();
@@ -72,9 +75,10 @@ async function testErrorDisplay() {
       await click();
       const key = ['ENOSPC', 'EDQUOT'].includes(code) ? 'export.diskFull' : 'export.writeBlocked';
       const message = code === 'EIO' ? result.error : i18n.t(key);
-      assert.equal(label.textContent, i18n.t('export.error', { message }), `${language}: ${code}`);
+      assert.equal(statusText.textContent, i18n.t('export.error', { message }), `${language}: ${code}`);
+      assert.equal(statusRow.hidden, false, 'the error is shown');
       assert.equal(button.disabled, false, 'export can be retried');
-      assert.ok(classes.has('export-folder-error'));
+      assert.ok(classes.has('is-error'));
       assert.equal(logged.at(-1)[1].message, result.error, 'console retains diagnostic details');
       assert.equal(logged.at(-1)[1].code, code);
     }

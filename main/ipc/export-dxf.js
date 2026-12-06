@@ -2,7 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { overwriteTextFile, removeFileIfExists } = require('../utils/safe-file-operations');
 const { normalizeSettings } = require('../../shared/settings');
-const { sheetCutLength } = require('../utils/cut-length');
+const { sheetCutLength, sheetPierceCount } = require('../utils/cut-length');
 const { removeSharedEdges: removeDuplicateSharedEdges } = require('../utils/dxf-shared-edges');
 const { expandPlacements } = require('../../shared/cutout-packages');
 const {
@@ -18,8 +18,13 @@ const SHEET_BOUNDARY_LAYER = Object.freeze({
   color: '#9CA3AF',
 });
 
+// The folder of the last successful export, with its security-scoped
+// bookmark on sandboxed macOS builds. "Open folder" can only open this one,
+// never a path the renderer supplies.
+let lastExport = null;
+
 function registerExportDxfIpc() {
-  const { ipcMain } = require('electron');
+  const { ipcMain, shell } = require('electron');
   const { Worker } = require('node:worker_threads');
   const { withSecurityScopedAccess } = require('../utils/security-scoped-bookmarks');
   ipcMain.handle('estimate-cut-length', (_event, payload) => new Promise((resolve, reject) => {
@@ -30,9 +35,20 @@ function registerExportDxfIpc() {
   }));
   ipcMain.handle('export-sheets-dxf', async (_event, payload) => {
     try {
-      return await withSecurityScopedAccess(payload.outputDirBookmark, () => processSheets(payload, false));
+      const result = await withSecurityScopedAccess(payload.outputDirBookmark, () => processSheets(payload, false));
+      if (result?.success) lastExport = { dir: result.outputDir, bookmark: payload.outputDirBookmark || null };
+      return result;
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code };
+    }
+  });
+  ipcMain.handle('open-last-export-folder', async () => {
+    if (!lastExport?.dir) return { success: false, error: 'Nothing has been exported yet.' };
+    try {
+      const error = await withSecurityScopedAccess(lastExport.bookmark, () => shell.openPath(lastExport.dir));
+      return error ? { success: false, error } : { success: true };
+    } catch (err) {
+      return { success: false, error: err.message };
     }
   });
 }
@@ -114,8 +130,11 @@ function processSheets({
         return Number.isFinite(numeric) && numeric > 0 ? Math.ceil(numeric) : 0;
       }
 
+      // Files are numbered by the sheet's number in the nest (sheet_number),
+      // so exporting a subset keeps the names of the sheets it contains.
       function exportSheetFileBase(strip, orderIndex) {
-        const displayIndex = Number.isFinite(Number(orderIndex)) ? Number(orderIndex) + 1 : 1;
+        const displayIndex = Number(strip?.sheet_number) >= 1 ? Number(strip.sheet_number)
+          : Number.isFinite(Number(orderIndex)) ? Number(orderIndex) + 1 : 1;
         const idx = String(displayIndex).padStart(2, '0');
         const width = roundUpDim(strip.sheet_width ?? strip.strip_width);
         const height = roundUpDim(strip.strip_height);
@@ -1364,6 +1383,7 @@ function processSheets({
 
       let fileCount = 0;
       const lengths = estimateOnly ? Array(strips.length).fill(null) : null;
+      const pierces = estimateOnly ? Array(strips.length).fill(null) : null;
 
       for (let exportIndex = 0; exportIndex < strips.length; exportIndex++) {
         const strip = strips[exportIndex];
@@ -1512,6 +1532,7 @@ function processSheets({
         if (estimateOnly) {
           if (parts.every(({ item }) => item?.shape?.data) && (parts.length || Number(strip.item_count) === 0)) {
             lengths[exportIndex] = sheetCutLength(sheetEntities);
+            pierces[exportIndex] = sheetPierceCount(sheetEntities);
           }
           continue;
         }
@@ -1559,7 +1580,7 @@ function processSheets({
         fileCount++;
       }
 
-      return estimateOnly ? { success: true, lengths } : { success: true, fileCount, outputDir };
+      return estimateOnly ? { success: true, lengths, pierces } : { success: true, fileCount, outputDir };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code };
     }

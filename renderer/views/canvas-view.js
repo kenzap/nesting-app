@@ -1047,9 +1047,18 @@
       });
     }
 
+    // The sheet exactly as the canvas draws it (manual edits, part colors,
+    // holes, theme), as a standalone SVG document for thumbnails.
+    function stripPreviewSvg(sheetIndex) {
+      const strip = state.nestResult?.strips?.[sheetIndex];
+      if (!strip?.svg && strip?.manual_edits === undefined) return '';
+      return styleStripSVG(strip.svg, strip);
+    }
+
     return {
       renderTabs,
       showNestResult,
+      stripPreviewSvg,
       applyZoom,
       zoomIn,
       zoomOut,

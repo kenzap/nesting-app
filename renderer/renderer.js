@@ -65,7 +65,6 @@ const dom = {
   fitView: document.getElementById('fitView'),
   exportModal: document.getElementById('exportModal'),
   exportClose: document.getElementById('exportClose'),
-  exportCancel: document.getElementById('exportCancel'),
   printReportBtn: document.getElementById('printReport'),
   exportSheetsBtn: document.getElementById('exportSheets'),
   exportChooseFolder: document.getElementById('exportChooseFolder'),
@@ -76,7 +75,6 @@ const dom = {
   exportSummaryParts: document.getElementById('exportSummaryParts'),
   exportSummaryLength: document.getElementById('exportSummaryLength'),
   exportSummaryCutLength: document.getElementById('exportSummaryCutLength'),
-  exportFeedbackPrompt: document.getElementById('exportFeedbackPrompt'),
   exportFeedbackAction: document.getElementById('exportFeedbackAction'),
   openExportBtn: document.getElementById('openExport'),
   canvasArea: document.getElementById('canvasArea'),
@@ -380,6 +378,7 @@ const exportServiceApi = window.NestExportService.createExportService({
   state,
   dom,
   getCurrentNestingSettings: currentNestingSettings,
+  getStripPreviewSvg: index => canvasViewApi.stripPreviewSvg(index),
 });
 
 // Files pane — the list of loaded DXF files in the left sidebar with per-shape

@@ -634,7 +634,7 @@ body.platform-linux .linux-menubar {
 }
 .parts-history-item {
   display: grid;
-  grid-template-columns: 12px 1fr;
+  grid-template-columns: 12px minmax(0, 1fr);
   gap: 8px; align-items: center;
   padding: 8px 10px; border-radius: 6px;
   cursor: pointer;
@@ -642,14 +642,6 @@ body.platform-linux .linux-menubar {
   position: relative;
 }
 .parts-history-item:hover { background: var(--accent-glow); }
-.parts-history-item.current { background: color-mix(in oklab, var(--accent) 8%, transparent); cursor: default; }
-.parts-history-item.current::after {
-  content: "current";
-  font: 500 9.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--accent);
-  text-transform: uppercase; letter-spacing: 0.06em;
-  position: absolute; top: 10px; right: 12px;
-}
 .parts-history-dot-marker {
   width: 8px; height: 8px; border-radius: 50%;
   background: var(--border);
@@ -661,8 +653,18 @@ body.platform-linux .linux-menubar {
 .parts-history-item.newest .parts-history-dot-marker {
   background: var(--accent); outline-color: var(--accent);
 }
+/* The badge sits at the end of the meta line ("Run · 5 min ago"), so the
+   title keeps the full width; a long translation wraps below the time
+   rather than running under the title. */
+.parts-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.parts-history-meta .parts-history-badge { margin-left: auto; }
 .parts-history-badge {
-  position: absolute; top: 10px; right: 12px;
+  white-space: nowrap;
   font: 500 9.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
   text-transform: uppercase; letter-spacing: 0.06em;
   padding: 3px 6px; border-radius: 999px;
@@ -676,14 +678,14 @@ body.platform-linux .linux-menubar {
   background: color-mix(in oklab, var(--warning) 14%, transparent);
 }
 .parts-history-action {
-  display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 60px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
 }
 .parts-history-action strong {
   font: 500 12.5px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color: var(--text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.parts-history-action span {
+.parts-history-meta > span:first-child {
   font: 500 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--text-muted);
 }
@@ -699,6 +701,7 @@ body.platform-linux .linux-menubar {
   color: var(--text-muted);
   background: transparent; border: none; padding: 4px 8px;
   border-radius: 4px; cursor: pointer;
+  white-space: nowrap;
 }
 .parts-history-link:hover { background: var(--surface3); color: var(--text); }
 .parts-history-link.danger:hover { color: var(--danger); background: color-mix(in oklab, var(--danger) 8%, transparent); }
@@ -3091,7 +3094,15 @@ body.platform-linux .linux-menubar {
 .file-item:hover .file-name { color: var(--accent); }
 
 /* ── Export Modal ──────────────────────────────────────── */
-.modal-export { width: 640px; }
+.modal-export { width: 680px; }
+.export-job-name {
+  margin-left: 8px;
+  padding-left: 9px;
+  border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.export-job-name[hidden] { display: none; }
 
 .export-modal-body { padding: 0; display: flex; flex-direction: column; }
 
@@ -3103,35 +3114,113 @@ body.platform-linux .linux-menubar {
   border-bottom: 1px solid var(--border);
   background: var(--surface2);
 }
+/* Items divide the space evenly; labels stay on one line so every value
+   lines up. Dividers are item borders, so a hidden item leaves no gap. */
 .export-summary-item {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  flex: 1;
-  padding: 0 16px;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 14px;
+  border-left: 1px solid var(--border);
 }
-.export-summary-item:first-child { padding-left: 0; }
+.export-summary-item[hidden] { display: none; }
+.export-summary-item:first-child,
+.export-summary-item[hidden] + .export-summary-item { padding-left: 0; border-left: 0; }
 .export-summary-item:last-child { padding-right: 0; }
 .export-summary-label {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .export-summary-value {
   font-size: 18px;
   font-weight: 600;
   color: var(--text);
   line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.export-summary-value.accent { color: var(--success); }
-.export-summary-sep {
-  width: 1px;
-  height: 32px;
-  background: var(--border);
-  flex-shrink: 0;
-}
+/* Utilization uses the same scale as the per-sheet bars. */
+.export-summary-value.util-good { color: var(--success); }
+.export-summary-value.util-warn { color: var(--warning); }
+.export-summary-value.util-low  { color: var(--danger); }
 
+/* Single sheet: preview plus identity; the metrics are in the summary. */
+.export-single {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+}
+.export-single[hidden] { display: none; }
+.export-single-meta {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.export-single-meta dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.export-single-meta dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.export-thumb {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 32px;
+  border-radius: 4px;
+  background: var(--surface2);
+  overflow: hidden;
+}
+.export-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.export-thumb-lg { width: 168px; height: 112px; border-radius: 6px; border: 1px solid var(--border); }
+.export-col-check { width: 22px; }
+.export-col-thumb { width: 52px; }
+/* Quiet checkboxes: every sheet is selected by default, so a ticked box is
+   neutral grey; only unticked sheets (box empty, row faded) draw the eye. */
+.export-check {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background .12s, border-color .12s;
+}
+.export-check::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  transform: scale(0);
+  transition: transform .1s;
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+}
+.export-check:checked,
+.export-check:indeterminate { background: var(--surface3); border-color: transparent; }
+.export-check:checked::before { transform: scale(1); }
+.export-check:indeterminate::before { transform: scale(1); clip-path: inset(40% 10% 40% 10%); }
+.export-check:hover { border-color: var(--text-muted); }
+.export-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.export-table tbody tr.is-unselected td:not(:first-child) { opacity: .45; }
+
+.export-table-wrap[hidden] { display: none; }
 .export-table-wrap {
   flex: 1;
   overflow-y: auto;
@@ -3166,17 +3255,43 @@ body.platform-linux .linux-menubar {
   vertical-align: middle;
 }
 .export-table tbody td:first-child { padding-left: 0; }
-.export-feedback-row {
+/* After a successful export, one row: "✓ N files saved · Open folder" on
+   the left and a short Feedback link on the right (the full question is its
+   tooltip). The folder itself is named in the footer. */
+.export-result {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 6px 20px;
+  gap: 6px 16px;
+  padding: 10px 20px;
   border-top: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
+.export-result[hidden] { display: none; }
+.export-result-main,
+.export-result-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.export-result-feedback { margin-left: auto; white-space: nowrap; }
+.export-result-feedback[hidden] { display: none; }
+.export-result.is-error .export-result-done { color: var(--danger); font-weight: 400; overflow-wrap: anywhere; }
+.export-result.is-note .export-result-done { color: var(--text-muted); font-weight: 400; }
+.export-result.is-error .export-result-done svg,
+.export-result.is-note .export-result-done svg { display: none; }
+.export-result [hidden] { display: none; }
+.export-result-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--success);
+  font-weight: 500;
+}
+.export-result-done svg { flex: 0 0 auto; }
+
 .export-feedback-link {
   display: inline-flex;
   align-items: center;
@@ -3230,21 +3345,42 @@ body.platform-linux .linux-menubar {
 .export-util-fill.low  { background: var(--danger); }
 .export-util-pct { font-size: 12px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
 
+.export-footer { justify-content: space-between; align-items: center; gap: 12px; }
+.export-actions { display: flex; gap: 8px; flex: 0 0 auto; }
 .export-folder-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex: 1;
+  font-size: 12px;
 }
 .export-folder-label {
-  font-size: 11px;
   color: var(--text-muted);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 240px;
+  flex: 0 0 auto;
 }
+.export-folder-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 6px;
+  margin-left: -2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.export-folder-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.export-folder-link svg { flex: 0 0 auto; color: var(--text-muted); }
+.export-folder-link:hover { background: var(--surface3); }
+.export-folder-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.export-folder-link.is-empty { color: var(--accent); }
+
 .btn-sm { padding: 5px 12px; font-size: 12px; white-space: nowrap; }
 
 .btn-success {
@@ -3254,15 +3390,5 @@ body.platform-linux .linux-menubar {
 }
 .btn-success:hover { background: #3db87a !important; }
 
-.export-folder-success {
-  color: var(--success) !important;
-  font-weight: 500;
-}
-.export-folder-error {
-  color: var(--danger) !important;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.4;
-}
 
 @keyframes spin { to { transform: rotate(360deg); } }

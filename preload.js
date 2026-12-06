@@ -99,6 +99,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   chooseExportFolder: () => ipcRenderer.invoke('choose-export-folder'),
   printSheetsReport: (payload) => ipcRenderer.invoke('print-sheets-report', payload),
   estimateCutLength: payload => ipcRenderer.invoke('estimate-cut-length', payload),
+  openLastExportFolder: () => ipcRenderer.invoke('open-last-export-folder'),
   exportSheetsDXF: (payload) => ipcRenderer.invoke('export-sheets-dxf', payload),
   toPlanarGraph: (nodes, edges, gapTolerance) => {
     const response = ipcRenderer.sendSync('to-planar-graph-sync', {

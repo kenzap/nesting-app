@@ -54,7 +54,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
   const pageMargin = measurementSystem === 'imperial' ? '0.5in' : '12mm';
   const rows = strips.map((strip, index) => `
     <tr>
-      <td class="num">${index + 1}</td>
+      <td class="num">${strip.sheetNumber ?? index + 1}</td>
       <td class="num">${formatReportDimension(strip.sheetWidth, measurementSystem)}</td>
       <td class="num">${formatReportDimension(strip.sheetLength, measurementSystem)}</td>
       <td class="num">${strip.parts}</td>
@@ -286,7 +286,9 @@ function registerExportReportIpc() {
   }) => {
     try {
       const measurementSystem = resolveMeasurementSystem(measurementPreference);
-      const normalizedStrips = (Array.isArray(strips) ? strips : []).map(strip => ({
+      const normalizedStrips = (Array.isArray(strips) ? strips : []).map((strip, index) => ({
+        // A printed subset keeps each sheet's number in the nest.
+        sheetNumber: Number(strip.sheet_number) >= 1 ? Number(strip.sheet_number) : index + 1,
         sheetWidth: Number(strip.strip_height) || 0,
         sheetLength: Number(strip.sheet_width ?? strip.strip_width) || 0,
         parts: Math.max(0, Number(strip.item_count) || 0),

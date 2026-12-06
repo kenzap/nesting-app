@@ -135,6 +135,9 @@ mod.exports.registerExportDxfIpc();
       const measured = await estimate(null, { inputPath, strips: [strip, strip, {}],
         includeSheetOutline: true, removeSharedEdges, joinConnectedLinework });
       assert.deepEqual(measured.lengths, [removeSharedEdges ? 70 : 80, removeSharedEdges ? 70 : 80, null]);
+      // Two touching squares: two closed cuts, or one connected cut once the
+      // shared edge is merged.
+      assert.deepEqual(measured.pierces, [removeSharedEdges ? 1 : 2, removeSharedEdges ? 1 : 2, null]);
       const result = await exportDxf(null, { outputDir: dir, inputPath, strips: [{ index: 1,
         json_path: jsonPath, sheet_width: 20, strip_width: 20, strip_height: 10 }],
         includeSheetOutline: true, removeSharedEdges, joinConnectedLinework });
@@ -145,6 +148,11 @@ mod.exports.registerExportDxfIpc();
       assert.equal(parsed.entities.filter(e => e.layer === 'SHEET_BOUNDARY').length, 1);
       if (!removeSharedEdges) assert.ok(entities.every(e => e.shape), 'disabled leaves closed part contours intact');
     }
+    // Exporting a subset keeps each sheet's number in its file name.
+    const subset = await exportDxf(null, { outputDir: dir, inputPath, strips: [{ sheet_number: 3, index: 3,
+      json_path: jsonPath, sheet_width: 20, strip_width: 20, strip_height: 10 }] });
+    assert.equal(subset.success, true, subset.error);
+    assert.ok(fs.existsSync(path.join(dir, '03_sheet_10x20.dxf')), 'sheet 3 exported alone is still sheet 03');
     for (const unlimited of [false, true]) {
       const placements = [0, 10].map(tx => ({ item_id: 0, transformation: { rotation: 0, translation: [tx, 0] } }));
       fs.writeFileSync(jsonPath, JSON.stringify({ solution: unlimited ? { placed_items: placements } : { layout: { placed_items: placements } } }));
