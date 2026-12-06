@@ -8,6 +8,7 @@ const { createRequire } = require('node:module');
 const DxfParser = require('dxf-parser');
 const { removeSharedEdges } = require('../main/utils/dxf-shared-edges');
 const { normalizeSettings } = require('../shared/settings');
+const { sheetCutLength } = require('../main/utils/cut-length');
 
 const transformPoint = (p, rotation = 0, tx = 0, ty = 0) => {
   const a = rotation * Math.PI / 180;
@@ -23,6 +24,17 @@ const record = (entity, owner, contour = null, extra = {}) => {
     outerContour: contour || [...points.map(p => [p.x, p.y]), [999, 999]], ...extra };
 };
 const cleanup = records => removeSharedEdges(records, options);
+// A circular hole, a wrapped quarter arc and a closed two-bulge perimeter.
+const origin = { x: 0, y: 0 };
+const records = [
+  { type: 'CIRCLE', center: origin, radius: 2 },
+  { type: 'ARC', center: origin, radius: 4, startAngle: 1.5 * Math.PI, endAngle: 0 },
+  { type: 'LWPOLYLINE', closed: true, vertices: [{ x: 0, y: 0, bulge: 1 }, { x: 6, y: 0, bulge: 1 }] },
+  { type: 'ELLIPSE', center: origin, majorAxisEndPoint: { x: 1, y: 0 }, axisRatio: 1 },
+  { type: 'SPLINE', degreeOfSplineCurve: 1, knotValues: [0, 0, 1, 1], controlPoints: [origin, { x: 3, y: 4 }] },
+  line([0, 0], [100, 0], { layer: 'engrave' }),
+].map(entity => ({ entity, engravingLayer: 'engrave' }));
+assert.ok(Math.abs(sheetCutLength(records) - (14 * Math.PI + 5)) < 1e-8);
 const length = records => records.reduce((sum, r) => {
   const e = r.entity;
   const points = e.vertices || [e.start, e.end];
@@ -95,9 +107,13 @@ assert.equal(joinedGap[0].type, 'LWPOLYLINE');
 assert.equal(joinedGap[0].closed, false);
 
 let exportDxf;
+let estimate;
 const mod = { exports: {} };
 vm.runInNewContext(source, { module: mod, process, console, __dirname: path.dirname(exportPath), require(name) {
-  if (name === 'electron') return { ipcMain: { handle(_, fn) { exportDxf = fn; } } };
+  if (name === 'electron') return { ipcMain: { handle(key, fn) {
+    if (key === 'estimate-cut-length') estimate = fn;
+    if (key === 'export-sheets-dxf') exportDxf = fn;
+  } } };
   if (name === '../utils/security-scoped-bookmarks') return { withSecurityScopedAccess: (_, fn) => fn() };
   return createRequire(exportPath)(name);
 } });
@@ -115,6 +131,10 @@ mod.exports.registerExportDxfIpc();
       item_id: 0, transformation: { rotation: 0, translation: [tx, 0] },
     })) } } }));
     for (const joinConnectedLinework of [false, true]) for (const removeSharedEdges of [false, true]) {
+      const strip = { index: 1, json_path: jsonPath, sheet_width: 20, strip_width: 20, strip_height: 10 };
+      const measured = await estimate(null, { inputPath, strips: [strip, strip, {}],
+        includeSheetOutline: true, removeSharedEdges, joinConnectedLinework });
+      assert.deepEqual(measured.lengths, [removeSharedEdges ? 70 : 80, removeSharedEdges ? 70 : 80, null]);
       const result = await exportDxf(null, { outputDir: dir, inputPath, strips: [{ index: 1,
         json_path: jsonPath, sheet_width: 20, strip_width: 20, strip_height: 10 }],
         includeSheetOutline: true, removeSharedEdges, joinConnectedLinework });

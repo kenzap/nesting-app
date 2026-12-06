@@ -363,6 +363,7 @@
     "chooseExportFolder": "Choisir le dossier d’exportation"
   },
   "report": {
+    "estimatedCutLength": "Longueur de coupe estimée",
     "title": "Rapport d’imbrication",
     "job": "Projet",
     "generated": "Généré le",

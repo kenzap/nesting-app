@@ -363,6 +363,7 @@
     "chooseExportFolder": "Elegir carpeta de exportación"
   },
   "report": {
+    "estimatedCutLength": "Longitud de corte estimada",
     "title": "Informe de anidado",
     "job": "Trabajo",
     "generated": "Generado",

@@ -363,6 +363,7 @@
     "chooseExportFolder": "Escolher pasta de exportação"
   },
   "report": {
+    "estimatedCutLength": "Comprimento de corte estimado",
     "title": "Relatório de nesting",
     "job": "Trabalho",
     "generated": "Gerado",

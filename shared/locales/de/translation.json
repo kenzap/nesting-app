@@ -352,6 +352,7 @@
     "chooseExportFolder": "Exportordner auswählen"
   },
   "report": {
+    "estimatedCutLength": "Geschätzte Schnittlänge",
     "title": "Verschachtelungsbericht",
     "job": "Auftrag",
     "generated": "Erstellt",

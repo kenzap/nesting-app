@@ -114,6 +114,11 @@
   }
 
   const unitsApi = {
+    formatCutLength(mm, system) {
+      if (!Number.isFinite(mm)) return '—';
+      if (mm === 0) return resolveMeasurementSystem(system) === 'imperial' ? '0.00 ft' : '0.00 m';
+      return formatLongLength(mm, system);
+    },
     MM_PER_INCH,
     IMPERIAL_REGIONS,
     normalizeMeasurementSystem,

@@ -352,6 +352,7 @@
     "chooseExportFolder": "Pilih folder ekspor"
   },
   "report": {
+    "estimatedCutLength": "Perkiraan panjang potong",
     "title": "Laporan nesting",
     "job": "Pekerjaan",
     "generated": "Dibuat",

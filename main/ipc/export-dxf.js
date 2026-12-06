@@ -1,9 +1,8 @@
-const { ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { overwriteTextFile, removeFileIfExists } = require('../utils/safe-file-operations');
 const { normalizeSettings } = require('../../shared/settings');
-const { withSecurityScopedAccess } = require('../utils/security-scoped-bookmarks');
+const { sheetCutLength } = require('../utils/cut-length');
 const { removeSharedEdges: removeDuplicateSharedEdges } = require('../utils/dxf-shared-edges');
 const { expandPlacements } = require('../../shared/cutout-packages');
 const {
@@ -20,10 +19,26 @@ const SHEET_BOUNDARY_LAYER = Object.freeze({
 });
 
 function registerExportDxfIpc() {
-  // Write one DXF per strip using placement data from the strip JSON files.
-  ipcMain.handle('export-sheets-dxf', async (event, {
+  const { ipcMain } = require('electron');
+  const { Worker } = require('node:worker_threads');
+  const { withSecurityScopedAccess } = require('../utils/security-scoped-bookmarks');
+  ipcMain.handle('estimate-cut-length', (_event, payload) => new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, '../workers/cut-length.js'), { workerData: payload });
+    worker.once('message', resolve);
+    worker.once('error', reject);
+    worker.once('exit', code => reject(new Error(`Cut length worker exited (${code})`)));
+  }));
+  ipcMain.handle('export-sheets-dxf', async (_event, payload) => {
+    try {
+      return await withSecurityScopedAccess(payload.outputDirBookmark, () => processSheets(payload, false));
+    } catch (err) {
+      return { success: false, error: err.message, errorCode: err.code };
+    }
+  });
+}
+
+function processSheets({
     outputDir,
-    outputDirBookmark,
     jobName,
     inputPath,
     exportItems = {},
@@ -31,10 +46,9 @@ function registerExportDxfIpc() {
     includeSheetOutline,
     joinConnectedLinework,
     removeSharedEdges,
-  }) => {
+  }, estimateOnly) {
     try {
-      return await withSecurityScopedAccess(outputDirBookmark, async () => {
-      fs.mkdirSync(outputDir, { recursive: true });
+      if (!estimateOnly) fs.mkdirSync(outputDir, { recursive: true });
       const globalItemsById = {};
       const exportSettings = normalizeSettings({});
       if (inputPath && fs.existsSync(inputPath)) {
@@ -1349,6 +1363,7 @@ function registerExportDxfIpc() {
       }
 
       let fileCount = 0;
+      const lengths = estimateOnly ? Array(strips.length).fill(null) : null;
 
       for (let exportIndex = 0; exportIndex < strips.length; exportIndex++) {
         const strip = strips[exportIndex];
@@ -1494,6 +1509,12 @@ function registerExportDxfIpc() {
               : records);
           }
         }
+        if (estimateOnly) {
+          if (parts.every(({ item }) => item?.shape?.data) && (parts.length || Number(strip.item_count) === 0)) {
+            lengths[exportIndex] = sheetCutLength(sheetEntities);
+          }
+          continue;
+        }
         const includeSheetOutline = !!exportSettings.includeSheetOutline && !!sheetFrame;
         const layerDefs = includeSheetOutline
           ? ensureLayerDef(collectLayerDefs(parts), SHEET_BOUNDARY_LAYER)
@@ -1538,14 +1559,13 @@ function registerExportDxfIpc() {
         fileCount++;
       }
 
-      return { success: true, fileCount, outputDir };
-      });
+      return estimateOnly ? { success: true, lengths } : { success: true, fileCount, outputDir };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code };
     }
-  });
 }
 
 module.exports = {
   registerExportDxfIpc,
+  processSheets,
 };

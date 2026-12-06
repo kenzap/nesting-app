@@ -352,6 +352,7 @@
     "chooseExportFolder": "选择导出文件夹"
   },
   "report": {
+    "estimatedCutLength": "预计切割长度",
     "title": "排料板材报告",
     "job": "任务",
     "generated": "生成时间",

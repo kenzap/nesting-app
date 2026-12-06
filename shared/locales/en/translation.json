@@ -352,6 +352,7 @@
     "chooseExportFolder": "Choose Export Folder"
   },
   "report": {
+    "estimatedCutLength": "Estimated cut length",
     "title": "Nesting Sheet Report",
     "job": "Job",
     "generated": "Generated",

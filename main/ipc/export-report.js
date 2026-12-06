@@ -6,6 +6,7 @@ const {
   unitLabel,
   formatLength,
   formatLongLength,
+  formatCutLength,
 } = require('../../shared/units');
 const { t, getLocalizationState } = require('../i18n');
 
@@ -59,6 +60,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
       <td class="num">${strip.parts}</td>
       <td>${escapeHtml(strip.material)}</td>
       <td class="num">${escapeHtml(formatUtilization(strip.density))}</td>
+      <td class="num">${escapeHtml(formatCutLength(strip.estimatedCutLengthMm, measurementSystem))}</td>
     </tr>
   `).join('');
 
@@ -124,7 +126,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
 
           .summary {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 10px;
             margin-bottom: 20px;
           }
@@ -202,6 +204,10 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
               <strong>${escapeHtml(formatLongLength(summary.totalLengthMm, measurementSystem))}</strong>
               <span>${escapeHtml(t('report.totalLength'))}</span>
             </div>
+            <div class="summary-card">
+              <strong>${escapeHtml(formatCutLength(summary.estimatedCutLengthMm, measurementSystem))}</strong>
+              <span>${escapeHtml(t('report.estimatedCutLength'))}</span>
+            </div>
           </div>
           <table>
             <thead>
@@ -212,6 +218,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
                 <th>${escapeHtml(t('report.parts'))}</th>
                 <th>${escapeHtml(t('report.material'))}</th>
                 <th>${escapeHtml(t('report.utilization'))}</th>
+                <th>${escapeHtml(t('report.estimatedCutLength'))}</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -285,6 +292,7 @@ function registerExportReportIpc() {
         parts: Math.max(0, Number(strip.item_count) || 0),
         material: String(strip.material || sheetMaterial || '').trim() || '—',
         density: Number(strip.density),
+        estimatedCutLengthMm: strip.estimatedCutLengthMm,
       }));
 
       if (!normalizedStrips.length) {
@@ -302,6 +310,8 @@ function registerExportReportIpc() {
           ? densities.reduce((sum, value) => sum + value, 0) / densities.length
           : null,
         totalLengthMm: normalizedStrips.reduce((sum, strip) => sum + (strip.sheetLength || 0), 0),
+        estimatedCutLengthMm: normalizedStrips.every(strip => Number.isFinite(strip.estimatedCutLengthMm))
+          ? normalizedStrips.reduce((sum, strip) => sum + strip.estimatedCutLengthMm, 0) : null,
       };
 
       const html = buildReportHtml({

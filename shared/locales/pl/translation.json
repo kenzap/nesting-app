@@ -374,6 +374,7 @@
     "chooseExportFolder": "Wybierz folder eksportu"
   },
   "report": {
+    "estimatedCutLength": "Szacowana długość cięcia",
     "title": "Raport rozkładu arkuszy",
     "job": "Zadanie",
     "generated": "Wygenerowano",

@@ -612,7 +612,7 @@
     return ring;
   }
 
-  global.NestDxfGeometry = {
+  const geometry = {
     EPS,
     TWO_PI,
     LOOP_TOLERANCE,
@@ -647,4 +647,6 @@
     entityBBox,
     closePointRing,
   };
-})(window);
+  if (typeof module !== 'undefined' && module.exports) module.exports = geometry;
+  else global.NestDxfGeometry = geometry;
+})(typeof window !== 'undefined' ? window : globalThis);

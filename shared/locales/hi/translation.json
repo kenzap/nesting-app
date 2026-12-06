@@ -352,6 +352,7 @@
     "chooseExportFolder": "निर्यात फ़ोल्डर चुनें"
   },
   "report": {
+    "estimatedCutLength": "अनुमानित कटाई लंबाई",
     "title": "नेस्टिंग शीट रिपोर्ट",
     "job": "जॉब",
     "generated": "तैयार किया गया",

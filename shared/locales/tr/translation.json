@@ -352,6 +352,7 @@
     "chooseExportFolder": "Dışa Aktarma Klasörünü Seç"
   },
   "report": {
+    "estimatedCutLength": "Tahmini kesim uzunluğu",
     "title": "Levha Yerleşim Raporu",
     "job": "İş",
     "generated": "Oluşturulma",

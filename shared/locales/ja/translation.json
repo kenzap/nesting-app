@@ -352,6 +352,7 @@
     "chooseExportFolder": "エクスポートフォルダーの選択"
   },
   "report": {
+    "estimatedCutLength": "推定切断長",
     "title": "ネスティングシートレポート",
     "job": "ジョブ",
     "generated": "作成日時",

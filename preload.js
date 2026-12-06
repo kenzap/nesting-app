@@ -98,6 +98,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   stopSparrow: (runId) => ipcRenderer.invoke('stop-sparrow', runId),
   chooseExportFolder: () => ipcRenderer.invoke('choose-export-folder'),
   printSheetsReport: (payload) => ipcRenderer.invoke('print-sheets-report', payload),
+  estimateCutLength: payload => ipcRenderer.invoke('estimate-cut-length', payload),
   exportSheetsDXF: (payload) => ipcRenderer.invoke('export-sheets-dxf', payload),
   toPlanarGraph: (nodes, edges, gapTolerance) => {
     const response = ipcRenderer.sendSync('to-planar-graph-sync', {

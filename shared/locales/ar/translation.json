@@ -396,6 +396,7 @@
     "chooseExportFolder": "اختر مجلد التصدير"
   },
   "report": {
+    "estimatedCutLength": "طول القطع التقديري",
     "title": "تقرير صفائح التعشيق",
     "job": "المهمة",
     "generated": "تاريخ الإنشاء",

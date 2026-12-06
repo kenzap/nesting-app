@@ -363,6 +363,7 @@
     "chooseExportFolder": "Scegli cartella di esportazione"
   },
   "report": {
+    "estimatedCutLength": "Lunghezza di taglio stimata",
     "title": "Rapporto nesting fogli",
     "job": "Lavoro",
     "generated": "Generato",

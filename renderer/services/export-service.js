@@ -6,6 +6,7 @@
     const { resolveMeasurementSystem, unitLabel, formatLength, formatLongLength } = globalScope.NestUnits;
     let exportFolderPath = null;
     let exportFolderBookmark = null;
+    let cutEstimate;
 
     const PRINT_ICON = `
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -213,6 +214,39 @@
       }));
     }
 
+    function exportGeometry() {
+      const settings = getCurrentNestingSettings();
+      return {
+        inputPath: state.nestInputPath || null,
+        exportItems: state.lastPlacementExportItems || {},
+        strips: buildExportStrips(),
+        includeSheetOutline: !!settings.includeSheetOutline,
+        joinConnectedLinework: !!settings.joinConnectedLinework,
+        removeSharedEdges: !!settings.removeSharedEdges,
+      };
+    }
+
+    function updateCutEstimate() {
+      const label = dom.exportSummaryCutLength;
+      if (!label) return;
+      label.textContent = '—';
+      cutEstimate = null;
+      if (!canExportFinalSheets() || !window.electronAPI?.estimateCutLength) return;
+      const geometry = exportGeometry();
+      const pending = window.electronAPI.estimateCutLength(geometry).then(result => {
+        if (!result.success) throw new Error(result.error);
+        return result.lengths;
+      }).catch(error => {
+        console.warn('[Cut length]', error.message);
+        return [];
+      });
+      cutEstimate = pending;
+      pending.then(lengths => {
+        if (pending !== cutEstimate || lengths.length !== geometry.strips.length || !lengths.every(Number.isFinite)) return;
+        label.textContent = globalScope.NestUnits.formatCutLength(lengths.reduce((sum, mm) => sum + mm, 0), measurementSystem());
+      });
+    }
+
     // Fills the export modal's summary bar and per-sheet table rows with live data
     // from the current solver result, including corrected widths and densities.
     function populateExportModal() {
@@ -235,6 +269,7 @@
       const totalMm = strips.reduce((sum, strip) => sum + exportSheetWidthForStrip(strip, sheet), 0);
       const unitSystem = measurementSystem();
       dom.exportSummaryLength.textContent = formatLongLength(totalMm, unitSystem);
+      updateCutEstimate();
       const sizeHeading = document.getElementById('exportSheetSizeHeading');
       if (sizeHeading) sizeHeading.textContent = t('export.sheetSize', { unit: unitLabel(unitSystem) });
       dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
@@ -292,6 +327,7 @@
         dom.openExportBtn.disabled = !state.nestResult?.strips?.length;
       }
       refreshActionButtons();
+      if (dom.exportModal?.classList.contains('open')) populateExportModal();
     }
 
     // Wires all modal interactions: open/close/cancel/overlay-click, folder picker,
@@ -315,11 +351,13 @@
         dom.exportFolderLabel.classList.remove('export-folder-success', 'export-folder-error');
         try {
           const sheet = state.sheets[0] || {};
+          const strips = buildExportStrips();
+          const lengths = await cutEstimate || [];
           const result = await window.electronAPI.printSheetsReport({
             jobName: state.nestResult.name || 'nesting-job',
             sheetMaterial: sheet.material || '',
             measurementSystem: measurementSystem(),
-            strips: buildExportStrips(),
+            strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i] })),
           });
 
           if (result?.canceled) {
@@ -357,12 +395,7 @@
             outputDir: exportFolderPath,
             outputDirBookmark: exportFolderBookmark || null,
             jobName: state.nestResult.name || 'nesting-job',
-            inputPath: state.nestInputPath || null,
-            exportItems: state.lastPlacementExportItems || {},
-            strips: buildExportStrips(),
-            includeSheetOutline: !!getCurrentNestingSettings()?.includeSheetOutline,
-            joinConnectedLinework: !!getCurrentNestingSettings()?.joinConnectedLinework,
-            removeSharedEdges: !!getCurrentNestingSettings()?.removeSharedEdges,
+            ...exportGeometry(),
           });
           if (!result?.success) {
             const error = new Error(result?.error || t('export.exportFailed'));
