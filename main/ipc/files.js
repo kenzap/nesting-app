@@ -1,6 +1,7 @@
 const { app, dialog, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { Worker } = require('node:worker_threads');
 const { cleanupTempArtifacts } = require('../utils/temp-retention');
 const {
   isMasBuild,
@@ -9,7 +10,7 @@ const {
 } = require('../utils/security-scoped-bookmarks');
 const { t } = require('../i18n');
 
-function registerFileIpc({ getMainWindow }) {
+function registerFileIpc({ getMainWindow, logDiagnostic }) {
   const isDev = !app.isPackaged || process.argv.includes('--dev');
 
   // Was the app used before this launch? Answered from disk the first time
@@ -21,7 +22,8 @@ function registerFileIpc({ getMainWindow }) {
     if (priorInstall === null) {
       const dir = app.getPath('userData');
       priorInstall = fs.existsSync(path.join(dir, 'settings.json'))
-        || fs.existsSync(path.join(dir, 'job-state.json'));
+        || fs.existsSync(path.join(dir, 'job-state.json'))
+        || fs.existsSync(path.join(dir, 'session.sqlite'));
     }
     return priorInstall;
   }
@@ -94,6 +96,7 @@ function registerFileIpc({ getMainWindow }) {
       properties: ['openFile', 'multiSelections'],
       securityScopedBookmarks: isMasBuild(),
     });
+    logDiagnostic?.('dxf-picker-closed', { canceled: result.canceled, selectedCount: result.filePaths.length });
     if (result.canceled) return [];
     return Promise.all(result.filePaths.map(async (filePath, index) => {
       const bookmark = normalizeBookmark(result.bookmarks?.[index]);
@@ -172,36 +175,25 @@ function registerFileIpc({ getMainWindow }) {
     }
   });
 
-  ipcMain.handle('load-job-state', async () => {
-    try {
-      const statePath = path.join(app.getPath('userData'), 'job-state.json');
-      if (!fs.existsSync(statePath)) {
-        return { success: true, state: null };
-      }
-
-      const raw = fs.readFileSync(statePath, 'utf-8');
-      return { success: true, state: JSON.parse(raw) || null };
-    } catch (err) {
-      return { success: false, error: err.message, state: null };
-    }
-  });
-
-  ipcMain.handle('save-job-state', async (event, jobState) => {
-    const statePath = path.join(app.getPath('userData'), 'job-state.json');
-    const pendingPath = `${statePath}.tmp`;
-    try {
-      hadPriorInstall();
-      fs.mkdirSync(path.dirname(statePath), { recursive: true });
-      // Replace only after the complete snapshot is written, keeping the last
-      // saved job and history intact if the write is interrupted.
-      fs.writeFileSync(pendingPath, JSON.stringify(jobState || {}, null, 2), 'utf-8');
-      fs.renameSync(pendingPath, statePath);
-      return { success: true, path: statePath };
-    } catch (err) {
-      return { success: false, error: err.message };
-    } finally {
-      try { fs.unlinkSync(pendingPath); } catch {}
-    }
+  let sessionQueue = Promise.resolve();
+  function sessionRequest(operation, payload) {
+    const run = () => new Promise((resolve, reject) => {
+      const started = performance.now();
+      const worker = new Worker(path.join(__dirname, '../workers/session-storage.js'), {
+        workerData: { directory: app.getPath('userData'), operation, payload },
+      });
+      worker.once('message', result => resolve({ ...result, readMs: Math.round(performance.now() - started) }));
+      worker.once('error', reject);
+      worker.once('exit', code => reject(new Error(`Session worker exited (${code})`)));
+    });
+    const result = sessionQueue.then(run).catch(error => ({ success: false, error: error.message }));
+    sessionQueue = result.then(() => {});
+    return result;
+  }
+  ipcMain.handle('load-job-state', () => sessionRequest('load'));
+  ipcMain.handle('save-job-state', (_event, payload) => {
+    hadPriorInstall();
+    return sessionRequest('save', payload);
   });
 
   ipcMain.handle('write-debug-svg', async (event, payload) => {

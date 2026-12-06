@@ -974,6 +974,7 @@
       }
 
       if (!data) data = applyPartLabelsToPreviewData(clonePreviewData(mockDXFData(filename)), filename);
+      if (source !== 'mock') global.NestStore?.linkGeometry(file.shapes, data.shapes);
       return { data, source, file };
     }
 
@@ -983,7 +984,8 @@
     function applyPreviewToFile({ state, fileId, shapes, layers, renderFiles, schedulePersistJobState }) {
       const file = state.files.find(entry => entry.id === fileId);
       if (!file) return;
-      file.shapes = shapes.map(shape => global.NestDxfPreviewState.clonePreviewShape(shape));
+      file.shapes = shapes.map(shape => ({ ...shape }));
+      global.NestStore?.linkGeometry(shapes, file.shapes);
       file.layers = layers.map(layer => ({ ...layer }));
       if (typeof global.getCurrentNestingSettings === 'function') {
         const settings = global.getCurrentNestingSettings();

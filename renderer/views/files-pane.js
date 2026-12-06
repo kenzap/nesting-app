@@ -97,12 +97,13 @@
           newlyAdded.push(file);
         }
       });
+      if (newlyAdded.length === 0) return;
       renderFiles();
       schedulePersistJobState();
       newlyAdded.forEach(file => {
         void hydrateFileShapesForList(file, () => {
           renderFiles();
-          schedulePersistJobState();
+          schedulePersistJobState({ whenIdle: true });
         });
       });
     }

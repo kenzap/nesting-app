@@ -3,6 +3,7 @@ const isDxfDebugMode = process.argv.includes('--dxf-debug');
 const packageJson = require('./package.json');
 const {
   initializeDiagnostics,
+  logDiagnostic,
   registerAppDiagnostics,
 } = require('./main/utils/diagnostics');
 const { initializeApp, getMainWindow, registerAppMenuIpc } = require('./main/app');
@@ -18,7 +19,7 @@ initializeDiagnostics({
 });
 registerAppDiagnostics();
 
-registerFileIpc({ getMainWindow });
+registerFileIpc({ getMainWindow, logDiagnostic });
 registerAppMenuIpc();
 registerSparrowIpc();
 registerExportDxfIpc();

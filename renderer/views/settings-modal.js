@@ -198,7 +198,7 @@
 
     // Loads saved settings from disk on startup and populates the form.
     // Falls back silently to defaults when no data is saved or the Electron bridge is unavailable.
-    async function loadPersistedSettings() {
+    async function loadPersistedSettings(timings = {}) {
       const defaults = dialogDefaults();
       if (window.electronAPI?.getSystemLocale) {
         try {
@@ -215,6 +215,7 @@
         }
       }
       if (window.electronAPI?.getNativeEngineInfo) {
+        const started = performance.now();
         try {
           const engineInfo = await window.electronAPI.getNativeEngineInfo();
           isDevBuild = !!(engineInfo?.success && !engineInfo?.packaged);
@@ -222,6 +223,8 @@
           state.supportsExactFitAssist = engineInfo?.supportsExactFitAssist;
         } catch {
           isDevBuild = false;
+        } finally {
+          timings.engineProbeMs = performance.now() - started;
         }
       }
       applyDevOnlyVisibility();

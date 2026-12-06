@@ -11,25 +11,17 @@ const root = path.resolve(__dirname, '..');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'parts-history-test-'));
 const copy = value => JSON.parse(JSON.stringify(value));
 const handlers = new Map();
-let failWrite = false;
 
 // Exercise the actual disk handlers, but never touch the user's saved workspace.
 const ipcPath = path.join(root, 'main/ipc/files.js');
 const ipcModule = { exports: {} };
 vm.runInNewContext(fs.readFileSync(ipcPath, 'utf8'), {
-  module: ipcModule, process, console,
+  module: ipcModule, process, console, performance, __dirname: path.dirname(ipcPath),
   require(name) {
     if (name === 'electron') return {
       app: { isPackaged: true, getPath: () => temp },
       ipcMain: { on() {}, handle: (key, handler) => handlers.set(key, handler) },
     };
-    if (name === 'fs') return { ...fs, writeFileSync(filename, ...args) {
-      if (failWrite && filename.endsWith('job-state.json.tmp')) {
-        fs.writeFileSync(filename, '{');
-        throw new Error('Simulated interrupted write');
-      }
-      return fs.writeFileSync(filename, ...args);
-    } };
     if (name === '../utils/security-scoped-bookmarks' || name === '../utils/temp-retention') return {};
     if (name === '../i18n') return { t: key => key };
     return createRequire(ipcPath)(name);
@@ -37,6 +29,15 @@ vm.runInNewContext(fs.readFileSync(ipcPath, 'utf8'), {
 });
 ipcModule.exports.registerFileIpc({ getMainWindow: () => null });
 const loadDisk = () => handlers.get('load-job-state')();
+async function readState() {
+  const response = await loadDisk();
+  let state;
+  const self = { postMessage: result => { state = result.state; } };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'renderer/workers/session-reader.js'), 'utf8'), { self, performance });
+  self.onmessage({ data: response });
+  for (const file of [...state.files, ...state.partsHistory.flatMap(entry => entry.snapshot)]) delete file.geometryId;
+  return state;
+}
 const saveDisk = data => handlers.get('save-job-state')(null, data);
 
 class Node {
@@ -74,19 +75,33 @@ async function launch() {
   const setTimer = fn => { timers.set(++timerId, fn); return timerId; };
   const document = { body: new Node(), createElement: () => new Node(), addEventListener() {}, removeEventListener() {} };
   let saves = 0;
+  let geometryWrites = 0;
   let renders = 0;
   const errors = [];
   const window = {
     NestI18n: { t: (key, options) => `${key}${options ? ':' + options.count : ''}` },
     innerWidth: 800, addEventListener() {}, removeEventListener() {},
     setTimeout: setTimer, clearTimeout: id => timers.delete(id),
-    electronAPI: { loadJobState: loadDisk, saveJobState: data => { saves++; return saveDisk(copy(data)); } },
+    electronAPI: { loadJobState: loadDisk, saveJobState: data => {
+      saves++;
+      geometryWrites += Object.keys(data.geometry).length;
+      return saveDisk(copy(data));
+    } },
   };
   const context = vm.createContext({
     window, document, console: { ...console, error: (...args) => errors.push(args) },
+    Worker: class {
+      constructor(url) {
+        this.scope = { postMessage: data => this.onmessage({ data }) };
+        vm.runInNewContext(fs.readFileSync(path.join(root, 'renderer', url), 'utf8'),
+          { self: this.scope, performance });
+      }
+      postMessage(data) { this.scope.onmessage({ data }); }
+      terminate() {}
+    },
     setTimeout: setTimer, setInterval: () => 1, clearInterval() {},
   });
-  for (const filename of ['renderer/helpers.js', 'renderer/state/store.js', 'renderer/views/parts-history.js']) {
+  for (const filename of ['renderer/helpers.js', 'renderer/state/store.js', 'renderer/views/parts-history.js', 'renderer/views/files-pane.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, filename), 'utf8'), context);
   }
   const store = window.NestStore.createAppStore();
@@ -103,7 +118,7 @@ async function launch() {
   }
   return {
     ...store, history, dom, window, errors, restored,
-    get saves() { return saves; }, get renders() { return renders; },
+    get saves() { return saves; }, get renders() { return renders; }, get geometryWrites() { return geometryWrites; },
     get pendingTimers() { return timers.size; },
     restore(id) { popover().entries.find(node => node.dataset.entryId === id).fire('click'); },
     clear() { popover().querySelector('[data-history-action="clear"]').fire('click'); },
@@ -129,16 +144,24 @@ function file(name, qty = 2) {
     assert.equal(fresh.dom.partsHistoryBtn.disabled, true);
 
     // Older versions have no history field. Preserve their loaded parts before replacement.
-    await saveDisk({ files: [file('baseline')], sheets: [{ id: 'sheet', width: 400, height: 400 }] });
+    const legacyPath = path.join(temp, 'job-state.json');
+    const legacy = JSON.stringify({ files: [file('baseline')], sheets: [{ id: 'sheet', width: 400, height: 400 }] });
+    fs.writeFileSync(legacyPath, legacy);
     const first = await launch();
     assert.equal(first.state.partsHistory.length, 0);
+    const filesPane = first.window.NestFilesPane.createFilesPane({
+      ...first, dom: {}, hydrateFileShapesForList: () => assert.fail('Unexpected parsing for unchanged files'),
+    });
+    filesPane.addFiles([]);
+    filesPane.addFiles([{ name: 'baseline.dxf' }]);
+    assert.equal(first.pendingTimers, 0, 'canceling or selecting only duplicates must not schedule a save');
     first.state.files = [file('replacement', 5)];
     first.schedulePersistJobState();
     first.history.recordRunStart();
     assert.equal(first.pendingTimers, 0, 'immediate history save should cancel pending writes');
     assert.equal(first.saves, 1, 'one immediate save includes both baseline and run');
     assert.deepEqual(copy(first.state.partsHistory.map(entry => entry.source)), ['loaded', 'run']);
-    const recorded = (await loadDisk()).state.partsHistory;
+    const recorded = (await readState()).partsHistory;
     assert.equal(recorded.length, 2);
     assert.ok(!('transientPreview' in recorded[0].snapshot[0]));
     assert.ok(!('summary' in recorded[0]), 'translated labels should be rebuilt, not stored');
@@ -161,14 +184,27 @@ function file(name, qty = 2) {
     second.state.files[0].shapes[0].qty = 9;
     assert.equal(second.state.partsHistory[0].snapshot[0].shapes[0].qty, 2, 'restoring must clone the snapshot');
     await second.persistJobStateNow();
+    assert.equal(second.geometryWrites, 0, 'quantity-only edit must send no geometry after restart');
+    const stored = await loadDisk();
+    assert.equal(Object.keys(stored.geometry).length, 1, 'identical drawing geometry is stored once');
+    assert.ok(!stored.raw.includes('"points"'), 'manifest must not contain coordinates');
     const third = await launch();
     assert.equal(third.state.files[0].shapes[0].qty, 9);
     assert.equal(third.state.partsHistory[0].snapshot[0].shapes[0].qty, 2);
+    // A reparse replaces the drawing while an older history entry still needs the old geometry.
+    third.state.files[0].shapes = copy(third.state.files[0].shapes);
+    third.state.files[0].shapes[0].points[0] = [12, 34];
+    await third.persistJobStateNow();
+    const revised = await launch();
+    assert.deepEqual(copy(revised.state.files[0].shapes[0].points[0]), [12, 34]);
+    assert.deepEqual(copy(revised.state.partsHistory[0].snapshot[0].shapes[0].points[0]), [0, 0]);
+    assert.equal(Object.keys((await loadDisk()).geometry).length, 2);
 
     // Clearing the active parts list must not clear history on the next launch.
     third.state.files = [];
     third.state.sheets = [];
     await third.persistJobStateNow();
+    assert.equal(Object.keys((await loadDisk()).geometry).length, 1, 'drop geometry only after its last reference disappears');
     const historyOnly = await launch();
     assert.equal(historyOnly.restored, true);
     assert.equal(historyOnly.state.files.length, 0);
@@ -185,25 +221,26 @@ function file(name, qty = 2) {
       cleared.state.files = [file(`part-${i}`)];
       cleared.history.recordRunStart();
     }
+    await cleared.flushPendingSession();
     const bounded = await launch();
     assert.equal(bounded.state.partsHistory.length, 10);
     assert.equal(bounded.state.partsHistory[0].snapshot[0].name, 'part-4.dxf');
     assert.equal(bounded.state.partsHistory[9].snapshot[0].name, 'part-13.dxf');
 
-    const saved = (await loadDisk()).state;
-    await saveDisk({ ...saved, partsHistory: [null, {}, { id: 'bad', timestamp: 'bad', snapshot: [] },
-      { id: 'bad', timestamp: 1, snapshot: null }, ...saved.partsHistory] });
+    const saved = JSON.parse((await loadDisk()).raw);
+    await saveDisk({ job: { ...saved, partsHistory: [null, {}, { id: 'bad', timestamp: 'bad', snapshot: [] },
+      { id: 'bad', timestamp: 1, snapshot: null }, ...saved.partsHistory] }, geometry: {} });
     const sanitized = await launch();
     assert.equal(sanitized.state.partsHistory.length, 10, 'invalid entries must not hide valid history');
     assert.equal(sanitized.state.files[0].name, 'part-13.dxf');
 
-    const beforeFailure = fs.readFileSync(path.join(temp, 'job-state.json'), 'utf8');
-    failWrite = true;
-    const failed = await saveDisk({ files: [] });
+    const beforeFailure = await loadDisk();
+    const failed = await saveDisk({ job: { files: [{ geometryId: 'absent' }] }, geometry: { unused: [] } });
     assert.equal(failed.success, false);
-    assert.equal(fs.readFileSync(path.join(temp, 'job-state.json'), 'utf8'), beforeFailure);
-    assert.equal(fs.existsSync(path.join(temp, 'job-state.json.tmp')), false);
-    failWrite = false;
+    const afterFailure = await loadDisk();
+    assert.equal(afterFailure.raw, beforeFailure.raw);
+    assert.deepEqual(afterFailure.geometry, beforeFailure.geometry, 'failed transaction must roll back new geometry');
+    assert.equal(fs.readFileSync(legacyPath, 'utf8'), legacy, 'migration preserves the original session');
     sanitized.window.electronAPI.saveJobState = async () => { throw new Error('IPC disconnected'); };
     await sanitized.persistJobStateNow();
     assert.equal(sanitized.errors.length, 1, 'save errors should be reported without an unhandled rejection');

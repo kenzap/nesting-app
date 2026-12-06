@@ -291,6 +291,17 @@ function registerAppMenuIpc() {
   if (appMenuIpcRegistered) return;
   appMenuIpcRegistered = true;
 
+  ipcMain.on('startup-timings', (event, values) => {
+    if (event.sender !== mainWindow?.webContents) return;
+    const metrics = {};
+    for (const key of ['bootstrapStartMs', 'settingsMs', 'engineProbeMs', 'restoreMs', 'readMs',
+      'sessionChars', 'parseMs', 'restoreFailed', 'renderMs', 'readyMs', 'fileCount', 'historyCount',
+      'rendererLongTasks', 'rendererLongestTaskMs']) {
+      if (Number.isFinite(values?.[key])) metrics[key] = Math.round(values[key]);
+    }
+    logDiagnostic('startup-timings', metrics);
+  });
+
   ipcMain.handle('get-app-meta', async () => ({
     success: true,
     meta: {
@@ -458,10 +469,26 @@ function createWindow({ isDevMode = false, isDxfDebugMode = false, minimalStartu
   // On macOS, closing the window should hide it (preserving in-flight nesting
   // work in the renderer) rather than destroying the window. Cmd+Q still quits
   // properly because `before-quit` flips `app.isQuiting` first.
+  let flushedForClose = false;
+  let flushing = false;
   mainWindow.on('close', (event) => {
     if (process.platform === 'darwin' && !app.isQuiting && !mainWindow.isDestroyed()) {
       event.preventDefault();
       mainWindow.hide();
+      return;
+    }
+    const win = mainWindow;
+    if (!minimalStartup && !flushedForClose && !win.webContents.isCrashed() && !win.webContents.isLoadingMainFrame()) {
+      event.preventDefault();
+      if (flushing) return;
+      flushing = true;
+      win.webContents.executeJavaScript('window.flushPendingSession?.()')
+        .catch(error => logDiagnostic('session-close-flush-failed', { error }))
+        .finally(() => {
+          flushedForClose = true;
+          if (app.isQuiting) app.quit();
+          else if (!win.isDestroyed()) win.close();
+        });
     }
   });
   mainWindow.on('closed', () => { mainWindow = null; });

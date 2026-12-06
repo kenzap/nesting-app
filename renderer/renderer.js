@@ -86,7 +86,8 @@ const dom = {
 // files, sheets, the last solver result, etc. Persistence (save/load) is
 // handled inside createAppStore so the rest of the app doesn't have to think
 // about it.
-const { state, schedulePersistJobState, persistJobStateNow, hydrateJobState } = window.NestStore.createAppStore();
+const { state, schedulePersistJobState, persistJobStateNow, hydrateJobState, flushPendingSession } = window.NestStore.createAppStore();
+window.flushPendingSession = flushPendingSession;
 const { DEFAULT_ENGRAVING_COLOR } = window.NestConstants;
 const { FALLBACK_PALETTE = [] } = window.NestDxfLayerService || {};
 const { partLabelFromName } = window.NestHelpers;
@@ -734,6 +735,24 @@ function bindOverlayClose() {
 // to life.  Order matters: sheets must render before tabs, and settings must
 // load before the first preview attempt.
 (async function bootstrapRenderer() {
+  const timings = { bootstrapStartMs: performance.now() };
+  if (PerformanceObserver.supportedEntryTypes.includes('longtask')) {
+    let count = 0;
+    let longest = 0;
+    const collect = entries => {
+      for (const entry of entries) {
+        count++;
+        longest = Math.max(longest, entry.duration);
+      }
+    };
+    const observer = new PerformanceObserver(list => collect(list.getEntries()));
+    observer.observe({ type: 'longtask', buffered: true });
+    setTimeout(() => {
+      collect(observer.takeRecords());
+      observer.disconnect();
+      window.electronAPI.reportStartupTimings({ rendererLongTasks: count, rendererLongestTaskMs: longest });
+    }, 120000);
+  }
   await window.NestI18n?.initialize?.();
   filesPaneApi.bind();
   sheetsPaneApi.renderSheets();
@@ -750,7 +769,9 @@ function bindOverlayClose() {
   customSelectsApi?.enhanceModalSelects?.();
   linuxAppMenuApi?.bind?.();
 
-  await settingsModalApi.loadPersistedSettings();
+  const settingsStarted = performance.now();
+  await settingsModalApi.loadPersistedSettings(timings);
+  timings.settingsMs = performance.now() - settingsStarted;
   measureToolApi?.setShowCursorCoords(state.settings?.showCursorCoords !== false);
   measureToolApi?.onUnitsChanged();
   exportServiceApi.loadLastExportFolder();
@@ -760,7 +781,10 @@ function bindOverlayClose() {
 
   // Restore the previous session's files and sheets, then re-render both lists.
   // If nothing was saved (first launch), we start clean.
-  const restored = await hydrateJobState();
+  const restoreStarted = performance.now();
+  const restored = await hydrateJobState(timings);
+  timings.restoreMs = performance.now() - restoreStarted;
+  const renderStarted = performance.now();
   if (!restored) {
     state.files = [];
     state.sheets = [];
@@ -809,5 +833,10 @@ function bindOverlayClose() {
   reopenOnboardingBtn?.addEventListener('click', () => {
     settingsModalApi.close?.();
     onboardingModalApi?.open({ force: true });
+  });
+  timings.readyMs = performance.now();
+  timings.renderMs = timings.readyMs - renderStarted;
+  window.electronAPI.reportStartupTimings({
+    ...timings, fileCount: state.files.length, historyCount: state.partsHistory.length,
   });
 })();

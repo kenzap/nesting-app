@@ -6,21 +6,18 @@
 
 (function definePartsHistory(globalScope) {
   const MAX_ENTRIES = globalScope.NestStore.PARTS_HISTORY_LIMIT;
+  const { copyHistoryFiles } = globalScope.NestStore;
 
   function createPartsHistory({ state, dom, renderFiles, schedulePersistJobState, persistJobStateNow }) {
     const t = globalScope.NestI18n.t;
     state.partsHistory = Array.isArray(state.partsHistory) ? state.partsHistory : [];
-    let initialSnapshot = deepClone(state.files || []);
+    let initialSnapshot = copyHistoryFiles(state.files || []);
     let initialSnapshotRecorded = false;
     let popoverEl = null;
     let popoverOpen = false;
     let outsideClickHandler = null;
     let keyHandler = null;
     let tickInterval = null;
-
-    function deepClone(obj) {
-      return JSON.parse(JSON.stringify(obj || []));
-    }
 
     // Signature keys only the fields the user actually controls in the list —
     // file identity + per-shape qty/visibility. Async fields (parsed shapes
@@ -67,7 +64,7 @@
         source,
         signature: signatureOfFiles(files),
         summary: summaryOfFiles(files),
-        snapshot: deepClone(files),
+        snapshot: copyHistoryFiles(files),
       };
       state.partsHistory.push(entry);
       while (state.partsHistory.length > MAX_ENTRIES) state.partsHistory.shift();
@@ -104,20 +101,20 @@
       const idx = state.partsHistory.findIndex(e => e.id === entryId);
       if (idx < 0) return;
       const entry = state.partsHistory[idx];
-      state.files = deepClone(entry.snapshot);
+      state.files = copyHistoryFiles(entry.snapshot);
       renderFiles();
       schedulePersistJobState();
     }
 
     function restoreInitial() {
-      state.files = deepClone(initialSnapshot);
+      state.files = copyHistoryFiles(initialSnapshot);
       renderFiles();
       schedulePersistJobState();
     }
 
     function clearHistory() {
       state.partsHistory = [];
-      initialSnapshot = deepClone(state.files);
+      initialSnapshot = copyHistoryFiles(state.files);
       initialSnapshotRecorded = false;
       syncIcon();
       if (popoverOpen) closePopover();
@@ -295,7 +292,7 @@
       recordRunStart,
       /** Marker for the "first load" baseline; call after initial hydration. */
       captureBaseline() {
-        initialSnapshot = deepClone(state.files);
+        initialSnapshot = copyHistoryFiles(state.files);
         initialSnapshotRecorded = false;
         state.partsHistory.forEach(entry => { entry.signature = signatureOfFiles(entry.snapshot); });
         syncIcon();

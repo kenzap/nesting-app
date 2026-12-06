@@ -440,6 +440,20 @@ function initializeDiagnostics({ productName, version } = {}) {
 }
 
 function registerAppDiagnostics() {
+  // Sample only the launch window. Keep a single measurement in the session log.
+  const started = performance.now();
+  let previousTick = started;
+  let longestDelay = 0;
+  const startupTimer = setInterval(() => {
+    const now = performance.now();
+    longestDelay = Math.max(longestDelay, now - previousTick - 500);
+    previousTick = now;
+    if (now - started >= 120000) {
+      clearInterval(startupTimer);
+      logDiagnostic('startup-main-loop', { longestDelayMs: Math.round(longestDelay) });
+    }
+  }, 500);
+  startupTimer.unref();
   app.on('ready', () => {
     logDiagnostic('application-ready', { locale: app.getLocale() });
   });

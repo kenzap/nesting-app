@@ -87,6 +87,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // behaviour and the Netlify endpoint config.
   submitOnboarding: (payload) => ipcRenderer.invoke('submit-onboarding', payload),
   loadJobState: () => ipcRenderer.invoke('load-job-state'),
+  reportStartupTimings: timings => ipcRenderer.send('startup-timings', timings),
   saveJobState: (jobState) => ipcRenderer.invoke('save-job-state', jobState),
   writeDebugSVG: (payload) => ipcRenderer.invoke('write-debug-svg', payload),
   writeDebugJSON: (payload) => ipcRenderer.invoke('write-debug-json', payload),
