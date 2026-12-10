@@ -141,6 +141,13 @@
       ...materialHoles(component.export)].map(ring => transform(ring, component.transformation)));
   }
   const materialHoles = metadata => metadata?.material_holes || metadata?.holes || [];
+  function detailRings(item, metadata = item?.export) {
+    return components(item, metadata).flatMap(component => {
+      const material = new Set(materialHoles(component.export).map(ring => JSON.stringify(ring)));
+      return (component.export?.holes || []).filter(ring => !material.has(JSON.stringify(ring)))
+        .map(ring => transform(ring, component.transformation));
+    });
+  }
   const path = rings => rings.map(ring => `M${ring.map(p => p.join(',')).join(' L')} Z`).join(' ');
   const count = metadata => 1 + (metadata?.cutout_children?.length || 0);
   function materialArea(item, metadata = item?.export) {
@@ -169,7 +176,7 @@
         shared_edge_length_mm: null };
     }) };
   }
-  const api = { candidateJobs, preparationJobs, packageItems, compose, transform, components, expandPlacements, rings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
+  const api = { candidateJobs, preparationJobs, packageItems, compose, transform, components, expandPlacements, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NestCutoutPackages = api;
 })(typeof window !== 'undefined' ? window : globalThis);

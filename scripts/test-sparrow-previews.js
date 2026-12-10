@@ -400,6 +400,29 @@ try {
   const packageStyled = view.styleStripSVG(packageSvg);
   assert.match(packageStyled,/fill-rule="evenodd"/,'live/final preview cuts out the parent hole');
   assert.match(packageStyled,/M40,20 L40,40 L20,40 L20,20/,'live/final preview includes the rotated child in parent coordinates');
+  const cutHole = [[30,30],[70,30],[70,70],[30,70]];
+  const markRing = [[20,20],[80,20],[80,80],[20,80]];
+  state.lastPlacementExportItems = {0:{polygon:[[0,0],[100,0],[100,100],[0,100]],
+    holes:[cutHole,markRing],material_holes:[cutHole],cutout_holes:[]}};
+  const markedStyled = view.styleStripSVG(packageSvg);
+  const markedDefinition = markedStyled.match(/<g id="item_0">([\s\S]*?)<\/g>/)[1];
+  const paths = [...markedDefinition.matchAll(/<path\b[^>]*\/>/g)].map(m=>m[0]);
+  assert.equal(paths.length,2,'cut material and marking linework have separate paths');
+  assert.match(paths[0],/M30,30/,'true opening is part of the even-odd fill');
+  assert.doesNotMatch(paths[0],/M20,20/,'marking cannot refill the center of the opening');
+  assert.match(paths[1],/M20,20/,'marking remains visible');
+  assert.match(paths[1],/fill="none"/,'marking is never filled');
+  const { Resvg } = require('@resvg/resvg-js');
+  const raster = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">${markedDefinition}</svg>`).render();
+  const pixels = raster.pixels;
+  const alphaAt = (x,y) => pixels[(y*100+x)*4+3];
+  assert.equal(alphaAt(50,50),0,'center remains transparent in the rendered preview');
+  assert.ok(alphaAt(25,50)>0,'material between the cut and marking contours stays filled');
+  state.lastPlacementExportItems[0].material_holes=[];
+  const engravingOnly=view.styleStripSVG(packageSvg);
+  assert.match(engravingOnly,/data-part-details="true"/,'engraving-only parts retain visible linework');
+  const solidPath=engravingOnly.match(/<g id="item_0">\s*(<path[^>]*\/>)/)[1];
+  assert.doesNotMatch(solidPath,/M30,30/,'explicitly empty material holes keep a solid fill');
 } finally {
   fs.rmSync(runDir, { recursive: true, force: true });
 }

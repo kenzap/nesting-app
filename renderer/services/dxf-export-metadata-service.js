@@ -164,6 +164,51 @@
     return segments;
   }
 
+  // Visual provenance only: a repaired outline can still match source linework
+  // even when its source ring is not valid enough to authorize cutout nesting.
+  function previewBoundaryLayer(points, entities) {
+    const tolerance = 0.05;
+    if (!Array.isArray(points) || points.length < 3 || points.length > 2048) return undefined;
+    const segments = [];
+    for (const entity of entities || []) {
+      for (const segment of sharedStraightSegments([entity])) {
+        segments.push({ segment, layer: entity.layer || '0' });
+        if (segments.length > 4096) return undefined;
+      }
+    }
+    if (points.length * segments.length > 2000000) return undefined;
+    const layers = new Set();
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (!Number.isFinite(length)) return undefined;
+      if (length < 1e-7) continue;
+      const ux = (b.x - a.x) / length, uy = (b.y - a.y) / length;
+      const intervals = [];
+      for (const { segment: [x, y, bx, by], layer } of segments) {
+        const offsetA = (y - a.y) * ux - (x - a.x) * uy;
+        const offsetB = (by - a.y) * ux - (bx - a.x) * uy;
+        if (Math.abs(offsetA) > tolerance || Math.abs(offsetB) > tolerance) continue;
+        const start = (x - a.x) * ux + (y - a.y) * uy;
+        const end = (bx - a.x) * ux + (by - a.y) * uy;
+        const lo = Math.max(0, Math.min(start, end));
+        const hi = Math.min(length, Math.max(start, end));
+        if (hi - lo <= 1e-7) continue;
+        intervals.push([lo, hi]);
+        layers.add(layer);
+      }
+      if (layers.size !== 1) return undefined;
+      intervals.sort((a, b) => a[0] - b[0]);
+      let covered = 0;
+      for (const [lo, hi] of intervals) {
+        if (lo > covered + tolerance) return undefined;
+        covered = Math.max(covered, hi);
+      }
+      if (covered < length - tolerance) return undefined;
+    }
+    return layers.size === 1 ? [...layers][0] : undefined;
+  }
+
   // Recover original straight cuts from small contour-extraction rounding.
   // This is a correspondence limit, NOT the shared-cut/contact tolerance.
   // Require a complete unambiguous match; never turn curve chords into cuts.
@@ -253,6 +298,7 @@
   }
 
   global.NestDxfExportMetadataService = {
+    previewBoundaryLayer,
     recoverStraightContour,
     sharedStraightSegments,
     serializePoint,

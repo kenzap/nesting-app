@@ -192,7 +192,14 @@
           const itemId = nextId++;
           const eligibleHoles = (shape.holes || []).filter(hole => hole.nestingEligible === true
             && hole.sourceLayers?.length === 1 && hole.sourceLayers[0] !== engravingLayer);
-          const cutLayer = eligibleHoles[0]?.sourceLayers[0];
+          const cutLayer = eligibleHoles[0]?.sourceLayers[0]
+            ?? (shape.holes?.length ? globalScope.NestDxfExportMetadataService
+              .previewBoundaryLayer(points, shape.exportEntities || []) : undefined);
+          // Displayed material does not depend on whether an opening is safe
+          // for nesting. Engraving contours must never toggle the material fill.
+          const materialHoles = (shape.holes || []).filter(hole =>
+            !(engravingLayer !== null && hole.sourceLayers?.includes(engravingLayer))
+            && (cutLayer === undefined || (hole.sourceLayers?.length === 1 && hole.sourceLayers[0] === cutLayer)));
           const holeRings = holes => holes.map(hole => sanitizePolygonPoints(hole.points || []))
             .filter(ring => ring.length >= 3).map(ring => ring.map(point => [point.x, point.y]));
 
@@ -225,10 +232,7 @@
                 .map(holePoints => holePoints.map(point => [point.x, point.y]))
             ),
             cutout_holes: holeRings(eligibleHoles),
-            // Once the cut layer is proven, do not fill/subtract the surrounding
-            // bend faces as holes. Keep every source entity for DXF export.
-            ...(cutLayer !== undefined ? { material_holes: holeRings((shape.holes || [])
-              .filter(hole => hole.sourceLayers?.length === 1 && hole.sourceLayers[0] === cutLayer)) } : {}),
+            material_holes: holeRings(materialHoles),
           };
         });
       }

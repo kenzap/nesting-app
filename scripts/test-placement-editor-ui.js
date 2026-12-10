@@ -416,7 +416,9 @@ app.whenReady().then(async () => {
     state.nestRunPartSpacing = 0;
     fixture.strips[0].placements = fixture.strips[0].placements.slice(0,2);
     // Mixed DXF winding must not bypass collisions at zero part spacing.
-    state.lastPlacementExportItems = {0:{polygon:fixture.items[0].shape.data.slice().reverse(),holes:[[[4,4],[36,4],[36,16],[4,16]]],
+    state.lastPlacementExportItems = {0:{polygon:fixture.items[0].shape.data.slice().reverse(),
+      holes:[[[4,4],[36,4],[36,16],[4,16]],[[2,2],[38,2],[38,18],[2,18]]],
+      material_holes:[[[4,4],[36,4],[36,16],[4,16]]],
       cutout_holes:[[[4,4],[36,4],[36,16],[4,16]]],
       cutout_children:[{item:{shape:{data:[[0,0],[8,0],[8,5],[0,5]]}},
         export:{source_name:'child.dxf',polygon:[[0,0],[8,0],[8,5],[0,5]].reverse(),holes:[]},transformation:{rotation:0,translation:[16,8]}}]}};
@@ -426,6 +428,8 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('document.querySelectorAll("#items use").length'),4,'each child has its own hit target');
   assert.equal(await evaluate('document.querySelector("#item_0 path").getAttribute("d").match(/M/g).length'),2,
     'parent definition no longer contains child geometry');
+  assert.equal(await evaluate('document.querySelector("#item_0 [data-part-details]").getAttribute("fill")'),'none',
+    'editing keeps marking contours separate from the material fill');
   await clickPart(1);
   assert.equal(await selectedCount(),1,'clicking a child selects only that copy');
   assert.equal(await evaluate('document.querySelector(".manual-placement.selected").dataset.placementSourceIndex'),'1');

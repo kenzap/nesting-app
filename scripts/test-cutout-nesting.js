@@ -40,6 +40,9 @@ const framedJobs=cutouts.candidateJobs(items,framedExports,1);
 assert.equal(framedJobs[0].request.other_holes.length,0,'non-cut frame must not be sent as an overlapping hole');
 assert.equal(cutouts.materialArea(items[0],framedExports[0]),3600,'frame area is not subtracted from material');
 assert.equal(cutouts.rings(items[0],framedExports[0]).length,2,'frame does not cancel the opening in even-odd preview');
+assert.deepEqual(cutouts.detailRings(items[0],framedExports[0]),[frameRing],
+  'non-cut contours remain visible separately from material fill');
+assert.equal(cutouts.detailRings(items[0],exportsById[0]).length,0,'legacy holes are not drawn twice');
 assert.deepEqual(packaged.items.map(i => [i.id,i.demand]), [[0,2],[1,1]], 'contiguous IDs and residual quantities');
 assert.equal(packaged.exports[0].cutout_children.length, 4);
 assert.equal(items[0].demand, 2, 'source inventory is immutable');
@@ -201,7 +204,7 @@ async function testBackground() {
           nestingEligible:true,sourceLayers:['Parent']}))}]})),sheets:[]};
   const win={NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
-    NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[]},
+    NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
     electronAPI:{cancelCutoutPreparation(){},prepareCutout(){calls++;return new Promise(resolve=>pending.push(resolve));}},
     addEventListener(name,fn){handlers[name]=fn;}};
   vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../renderer/services/dxf-service.js'),'utf8'),{
@@ -248,6 +251,30 @@ async function testBackground() {
   const engraved=await service.buildPlacementPayload({prepareOnly:true});
   assert.equal(engraved.exportItems[0].cutout_holes.length,0,'explicit engraving layer overrides eligibility');
   state.settings.engravingLayer='off';
+  // Neither opening is eligible for nesting: the large MARK loop must still
+  // remain linework rather than canceling the smaller CUT opening in the fill.
+  const savedHost = JSON.parse(JSON.stringify(state.files[0]));
+  const hostShape = state.files[0].shapes[0];
+  hostShape.holes[0].nestingEligible = false;
+  hostShape.holes.push({points:frameRing.map(([x,y])=>({x,y})),sourceLayers:['MARK'],nestingEligible:false});
+  state.files[0].layers=[{name:'Parent'},{name:'MARK'}];
+  state.settings.engravingLayer='2';
+  for (const enabled of [false,true]) {
+    state.settings.allowCutoutNesting=enabled;
+    const marked=await service.buildPlacementPayload({prepareOnly:true});
+    assert.equal(marked.exportItems[0].holes.length,2,'raw contours survive for linework');
+    assert.equal(marked.exportItems[0].material_holes.length,1,'engraving does not cancel the cut opening');
+    assert.equal(marked.exportItems[0].cutout_holes.length,0,'rendering must not authorize nesting');
+    assert.equal(marked.exportItems[0].material_holes[0][0][0],hole[0][0]);
+  }
+  state.settings.engravingLayer='1';
+  hostShape.holes.pop();
+  assert.equal((await service.buildPlacementPayload({prepareOnly:true})).exportItems[0].material_holes.length,0,
+    'an engraving-only contour does not create an opening');
+  state.settings.engravingLayer='off';
+  assert.equal((await service.buildPlacementPayload({prepareOnly:true})).exportItems[0].material_holes.length,1,
+    'disabling engraving restores the existing interpretation');
+  state.files[0]=savedHost;
   state.settings.allowCutoutNesting=true;
   state.files[0]._shapeCacheVersion=0;
   state.files[0].shapes[0].holes[0].nestingEligible=false;
