@@ -39,7 +39,7 @@ sandbox.Flatten = guardedFlatten;
   'renderer/services/dxf-raster-envelope-service.js',
   'renderer/services/contour-detection-jsts-service.js', 'renderer/services/contour-detection-service.js',
   'renderer/services/dxf-shape-structure-service.js', 'renderer/services/dxf-cutout-eligibility-service.js',
-  'renderer/services/dxf-preview-service.js',
+  'shared/units.js', 'shared/dxf-units.js', 'renderer/services/dxf-preview-service.js',
 ].forEach(file => vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file }));
 
 const geometry = sandbox.NestDxfGeometry;

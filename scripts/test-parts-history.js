@@ -133,6 +133,7 @@ function file(name, qty = 2) {
       { id: 'shape-2', qty: 7, visible: false }],
     layers: [{ name: 'CUT', visible: true }],
     _multiSketchDetection: true, _sketchContourMethod: 'auto', _shapeCacheVersion: 4,
+    dxfUnits: {fallbackSystem:'imperial',declaredCode:null,code:1,scaleToMm:25.4,assumed:true},
     transientPreview: 'must not persist',
   };
 }
@@ -180,6 +181,8 @@ function file(name, qty = 2) {
     assert.equal(second.renders, 1);
     assert.deepEqual(copy(second.state.files), copy(recorded[0].snapshot));
     assert.equal(second.state.files[0].bookmark, 'bookmark-baseline');
+    assert.equal(second.state.files[0].dxfUnits.fallbackSystem, 'imperial', 'import fallback survives history and restart');
+    assert.equal(second.state.files[0].dxfUnits.scaleToMm, 25.4);
     assert.equal(second.state.files[0].shapes[1].visible, false);
     second.state.files[0].shapes[0].qty = 9;
     assert.equal(second.state.partsHistory[0].snapshot[0].shapes[0].qty, 2, 'restoring must clone the snapshot');

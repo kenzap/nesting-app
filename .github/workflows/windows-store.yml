@@ -99,6 +99,9 @@ jobs:
       - name: Check source contours
         run: npm run test:source-contour
 
+      - name: Check DXF import units and round-trip precision
+        run: npm run test:dxf-units
+
       - name: Check shared edges
         run: npm run test:shared-edges
 

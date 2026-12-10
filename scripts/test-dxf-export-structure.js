@@ -41,7 +41,9 @@ function inspect(text) {
   const max = handles.reduce((n, h) => Math.max(n, parseInt(h, 16)), 0);
   const seed = parseInt(lines[lines.indexOf('$HANDSEED') + 2], 16);
   assert.equal(seed, max + 1, 'HANDSEED follows every entity, vertex, SEQEND, and dictionary');
-  assert.equal(lines[lines.indexOf('$ACADVER') + 2], 'AC1014', 'export still targets R14');
+  assert.equal(lines[lines.indexOf('$ACADVER') + 2], 'AC1015', 'export targets AutoCAD 2000');
+  assert.equal(lines[lines.indexOf('$INSUNITS') + 2], '4', 'export declares millimeter coordinates');
+  assert.equal(lines[lines.indexOf('$MEASUREMENT') + 2], '1');
   const objects = records.filter(r => r.type !== 'SECTION' && value(r, 5));
   const byHandle = new Map(objects.map(r => [value(r, 5), r]));
   const blocks = new Map(records.filter(r => r.type === 'BLOCK_RECORD').map(r => [value(r, 2), value(r, 5)]));

@@ -752,11 +752,15 @@
   // shape inference here and instead render the DXF entities directly, grouped
   // only by Flatten-based connectivity. This keeps the modal faithful to the
   // source file and removes custom contour heuristics from the active path.
-  function parseDXFToShapes(dxf, raw, settingsInput = {}) {
+  function parseDXFToShapes(dxf, raw, settingsInput = {}, fallbackSystem) {
     const settings = normalizeSettings(settingsInput);
     const sketchContourMethod = normalizeSketchContourMethod(settings.sketchContourMethod);
     const singleSketchMode = settings?.multiSketchDetection === false;
-    const entities = enrichEntitiesFromRaw([...(dxf.entities || [])], raw);
+    // Remember the first import's fallback so display-setting changes and
+    // contour reparses cannot resize a drawing that has no declared units.
+    const normalized = global.NestDxfUnits.normalizeEntities(dxf.entities, dxf.header,
+      fallbackSystem || settings.measurementSystem);
+    const entities = enrichEntitiesFromRaw(normalized.entities, raw);
     const layerTable = (dxf.tables && dxf.tables.layer && dxf.tables.layer.layers) || {};
     const layerOrder = Object.keys(layerTable);
     const { layerColor, resolveEntityColor } = createLayerResolver(layerTable);
@@ -829,7 +833,7 @@
       .map(([name, color]) => ({ name, color }));
     const layers = [...orderedLayers, ...extraLayers];
 
-    return { shapes, layers };
+    return { shapes, layers, dxfUnits: normalized.units };
   }
 
   const LAYER_DEFS = [
@@ -952,7 +956,7 @@
         try {
           const result = await global.electronAPI.parseDXF(file.path, file.bookmark || null);
           if (result.success && result.data) {
-            const parsed = parseDXFToShapes(result.data, result.raw, settings);
+            const parsed = parseDXFToShapes(result.data, result.raw, settings, file.dxfUnits?.fallbackSystem);
             if (parsed) {
               const enriched = {
                 ...parsed,
@@ -965,6 +969,7 @@
               file._multiSketchDetection = !!settings.multiSketchDetection;
               file._sketchContourMethod = sketchContourMethod;
               file._shapeCacheVersion = DXF_SHAPE_CACHE_VERSION;
+              file.dxfUnits = parsed.dxfUnits;
               source = 'real';
             }
           }

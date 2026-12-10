@@ -429,7 +429,11 @@
       .map(contour => contour.sample || safeSamplePoint(contour.entity))
       .filter(Boolean);
     const openPoints = (group.openEntities || [])
-      .map(entity => safeSamplePoint(entity))
+      // An arc's center can be far outside the part even when the entire
+      // curve is an interior cut. Probe its endpoints and on-curve midpoint.
+      .flatMap(entity => entity.type === 'ARC'
+        ? global.NestDxfShapeDetectionService.sampleEntityPoints(entity)
+        : [safeSamplePoint(entity)])
       .filter(Boolean);
     return [...contourPoints, ...openPoints];
   }

@@ -90,8 +90,8 @@ function processSheets({
         const cos = Math.cos(rotation * RAD);
         const sin = Math.sin(rotation * RAD);
         return pts.map(([x, y]) => [
-          +(cos * x - sin * y + tx).toFixed(4),
-          +(sin * x + cos * y + ty).toFixed(4),
+          cos * x - sin * y + tx,
+          sin * x + cos * y + ty,
         ]);
       }
 
@@ -101,9 +101,9 @@ function processSheets({
         const x = Number(pt?.x || 0);
         const y = Number(pt?.y || 0);
         return {
-          x: +(cos * x - sin * y + tx).toFixed(4),
-          y: +(sin * x + cos * y + ty).toFixed(4),
-          z: Number.isFinite(pt?.z) ? +pt.z.toFixed(4) : 0,
+          x: cos * x - sin * y + tx,
+          y: sin * x + cos * y + ty,
+          z: Number.isFinite(pt?.z) ? pt.z : 0,
         };
       }
 
@@ -113,9 +113,9 @@ function processSheets({
         const x = Number(pt?.x || 0);
         const y = Number(pt?.y || 0);
         return {
-          x: +(cos * x - sin * y).toFixed(4),
-          y: +(sin * x + cos * y).toFixed(4),
-          z: Number.isFinite(pt?.z) ? +pt.z.toFixed(4) : 0,
+          x: cos * x - sin * y,
+          y: sin * x + cos * y,
+          z: Number.isFinite(pt?.z) ? pt.z : 0,
         };
       }
 
@@ -1148,7 +1148,11 @@ function processSheets({
         L('0'); L('SECTION');
         L('2'); L('HEADER');
         L('9'); L('$ACADVER');
-        L('1'); L('AC1014');
+        L('1'); L('AC1015');
+        L('9'); L('$INSUNITS');
+        L('70'); L('4');
+        L('9'); L('$MEASUREMENT');
+        L('70'); L('1');
         L('9'); L('$HANDSEED');
         L('5');
         const handSeedValueIndex = lines.length;

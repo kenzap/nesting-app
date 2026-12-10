@@ -206,7 +206,10 @@
     // Entry point for opening the modal. Resets all preview state for the new
     // file, shows a loading spinner, triggers the async DXF parse, then renders
     // tabs, canvas, and shape list once data is ready.
+    let loadGeneration = 0;
+
     async function openDXFPreview(fileId, filename) {
+      const generation = ++loadGeneration;
       pv.fileId = fileId;
       pv.filename = filename;
       pv.zoom = 1;
@@ -228,8 +231,11 @@
       dom.layerTabs.innerHTML = '';
       dom.fileMeta.textContent = t('common.loading');
       dom.modal.classList.add('open');
+      dom.apply.disabled = true;
 
       const { data, source } = await previewService.preparePreviewData({ state, fileId, filename });
+      if (generation !== loadGeneration) return;
+      dom.apply.disabled = source === 'mock';
       pv.shapes = data.shapes;
       pv.layers = data.layers;
       pv.canvasWidth = canvasView.getCanvasWidth();
@@ -247,6 +253,7 @@
     // Hides the modal by removing the "open" class; does not discard pv state
     // so a re-open of the same file can still diff against the previous session.
     function closeDXFPreview() {
+      loadGeneration++;
       dom.modal.classList.remove('open');
     }
 

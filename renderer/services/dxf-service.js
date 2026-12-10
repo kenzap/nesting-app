@@ -129,7 +129,7 @@
         throw new Error(result?.error || `Failed to parse ${file.name}`);
       }
 
-      const parsed = window.parseDXFToShapes(result.data, result.raw, settings);
+      const parsed = window.parseDXFToShapes(result.data, result.raw, settings, file.dxfUnits?.fallbackSystem);
       if (!parsed?.shapes?.length) {
         throw new Error(`No nestable shapes found in ${file.name}`);
       }
@@ -147,6 +147,7 @@
       file._multiSketchDetection = !!settings.multiSketchDetection;
       file._sketchContourMethod = sketchContourMethod;
       file._shapeCacheVersion = DXF_SHAPE_CACHE_VERSION;
+      file.dxfUnits = parsed.dxfUnits;
       file.qty = effectiveFileQty(file);
       return file.shapes;
     }

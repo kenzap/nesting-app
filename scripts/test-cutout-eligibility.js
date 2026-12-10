@@ -13,7 +13,7 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'node_modules/@flatten-js/core/dist/main.umd.js'), 'utf8'), sandbox);
 sandbox.Flatten = sandbox['@flatten-js/core'];
 for (const file of [
-  'shared/constants.js', 'shared/settings.js',
+  'shared/constants.js', 'shared/settings.js', 'shared/units.js', 'shared/dxf-units.js',
   'node_modules/jsts/dist/jsts.min.js', 'renderer/vendor/concaveman.js', 'node_modules/rbush/rbush.min.js',
   'renderer/utils/dxf-color.js', 'renderer/utils/dxf-geometry.js', 'renderer/utils/dxf-svg.js',
   'renderer/utils/dxf-preview-state.js', 'renderer/services/dxf-layer-service.js',
@@ -75,6 +75,19 @@ function parseEntities(entities) {
   }).shapes;
 }
 const lines = (points, layers = ['CUT']) => points.map((p,i) => line(p,points[(i+1)%points.length],layers[i%layers.length]));
+const arcCap = (center, radius, startAngle, endAngle) => {
+  const point = angle => ({x:center.x+radius*Math.cos(angle),y:center.y+radius*Math.sin(angle)});
+  return [{type:'ARC',layer:'CUT',center,radius,startAngle,endAngle},line(point(endAngle),point(startAngle))];
+};
+const interiorArc = arcCap({x:50,y:-100},150,Math.PI/2-.2,Math.PI/2+.2);
+const arcParts = parseEntities([...lines(outer.vertices),...interiorArc]);
+assert.equal(arcParts.length,1,'an off-part arc center must not detach an interior cutout');
+assert.equal(arcParts[0].holes.length,1,'the arc-and-chord loop remains an internal contour');
+assert.equal(arcParts[0].exportEntities.length,6,'all source arcs and lines remain in the parent');
+assert.equal(arcParts[0].exportEntities.find(e=>e.type==='ARC').radius,150,'source curve is not reshaped');
+const protrudingArc = arcCap({x:50,y:50},100,Math.PI/4-.1,Math.PI/4+.1);
+assert.equal(parseEntities([...lines(outer.vertices),...protrudingArc]).length,2,
+  'an inside center must not absorb a curve extending beyond the outer outline');
 const frame = rect(5,5,90,90);
 const framedEntities = [...lines(outer.vertices),...lines(frame,['BEND']),...lines(hole.vertices),
   ...frame.map((p,i)=>line(p,hole.vertices[i],'MARK'))];

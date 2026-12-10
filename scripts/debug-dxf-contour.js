@@ -63,7 +63,7 @@ function loadBrowserScript(relativePath) {
   'renderer/services/contour-detection-jsts-service.js',
   'renderer/services/contour-detection-service.js',
   'renderer/services/dxf-shape-structure-service.js',
-  'renderer/services/dxf-preview-service.js',
+  'shared/units.js', 'shared/dxf-units.js', 'renderer/services/dxf-preview-service.js',
 ].forEach(loadBrowserScript);
 
 function round(value, digits = 6) {
