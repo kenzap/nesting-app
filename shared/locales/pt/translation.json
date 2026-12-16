@@ -244,7 +244,9 @@
     "imported_many": "Arquivos DXF {{count}} importados",
     "shapeCount_many": "{{count}} contornos",
     "layerCount_many": "{{count}} camadas",
-    "pieceCount_many": "{{count}} peças"
+    "pieceCount_many": "{{count}} peças",
+    "stepHint": "Mantenha pressionado para repetir · Shift para ±{{step}}",
+    "editShapeQuantities": "Editar quantidades por contorno"
   },
   "canvas": {
     "sheets": "Folhas",
@@ -268,7 +270,9 @@
     "waitingGeometry": "Aguardando a geometria",
     "partsPlaced_one": "{{count}} peça colocada",
     "partsPlaced_other": "{{count}} peças colocadas",
-    "partsPlaced_many": "{{count}} peças colocadas"
+    "partsPlaced_many": "{{count}} peças colocadas",
+    "layoutOutdated": "Layout desatualizado",
+    "renest": "Executar novamente"
   },
   "export": {
     "title": "Exportar folhas",

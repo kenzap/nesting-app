@@ -17,10 +17,9 @@
   }
 
   function createDxfPreviewShapesListView({ pv, getShapesList, getShapeCount, getFileMeta, getStats, syncActions, getFitWarning }) {
-    // Rebuilds the entire shapes panel list so the UI reflects the latest shape state.
-    // Groups shapes by layer with a coloured header, floats removed shapes to the bottom,
-    // and wires up thumbnail SVGs, qty +/- buttons, direct qty input, and the restore button.
-    function renderList({ onSelectShape, onChangeQty, onSetQty, onRestoreShape }) {
+    // Shape count, file meta and the "N pieces queued" footer. Quantity edits
+    // call only this, so the row being edited isn't rebuilt under the pointer.
+    function renderSummary() {
       const visible = pv.shapes.filter(shape => shape.visible);
       const total = visible.reduce((acc, shape) => acc + shape.qty, 0);
       getShapeCount().textContent = `${visible.length}/${pv.shapes.length}`;
@@ -31,6 +30,13 @@
       getStats().textContent = t('preview.queued', {
         pieces: t('parts.pieceCount', { count: total }),
       });
+    }
+
+    // Rebuilds the entire shapes panel list so the UI reflects the latest shape state.
+    // Groups shapes by layer with a coloured header, floats removed shapes to the bottom,
+    // and wires up thumbnail SVGs, the quantity control and the restore button.
+    function renderList({ onSelectShape, onQtyChange, onRestoreShape }) {
+      renderSummary();
 
       const listEl = getShapesList();
       listEl.innerHTML = '';
@@ -85,39 +91,29 @@
           <div class="pvw-controls">
             ${shape.visible === false
               ? `<button class="qty-btn pvw-restore" data-id="${shape.id}" title="${t('preview.restoreShape')}">↺</button>`
-              : `<button class="qty-btn pvw-dec" data-id="${shape.id}">−</button>
-                 <input class="qty-value qty-input pvw-qty-input" data-id="${shape.id}" type="number" min="1" step="1" value="${shape.qty}" aria-label="${t('preview.quantityFor', { name: shape.name })}">
-                 <button class="qty-btn pvw-inc" data-id="${shape.id}">+</button>`}
+              : global.NestQtyStepper.markup(shape.qty)}
           </div>`;
         const fitPill = row.querySelector('.fit-pill');
         if (fitPill) fitPill.title = fitWarning.message;
         row.addEventListener('click', event => {
           if (!event.target.closest('.pvw-controls')) onSelectShape(shape.id);
         });
+        if (shape.visible !== false) {
+          global.NestQtyStepper.bind(row, {
+            get: () => shape.qty,
+            set: qty => { onQtyChange(shape.id, qty); renderSummary(); },
+            label: t('preview.quantityFor', { name: shape.name }),
+          });
+        }
         listEl.appendChild(row);
       });
 
-      listEl.querySelectorAll('.pvw-dec').forEach(button =>
-        button.addEventListener('click', event => { event.stopPropagation(); onChangeQty(button.dataset.id, -1); }));
-      listEl.querySelectorAll('.pvw-inc').forEach(button =>
-        button.addEventListener('click', event => { event.stopPropagation(); onChangeQty(button.dataset.id, 1); }));
-      listEl.querySelectorAll('.pvw-qty-input').forEach(input => {
-        input.addEventListener('click', event => event.stopPropagation());
-        input.addEventListener('keydown', event => {
-          event.stopPropagation();
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            onSetQty(input.dataset.id, input.value);
-          }
-        });
-        input.addEventListener('blur', () => onSetQty(input.dataset.id, input.value));
-      });
       listEl.querySelectorAll('.pvw-restore').forEach(button =>
         button.addEventListener('click', event => { event.stopPropagation(); onRestoreShape(button.dataset.id); }));
       syncActions();
     }
 
-    return { renderList };
+    return { renderList, renderSummary };
   }
 
   global.NestDxfPreviewShapesListView = {

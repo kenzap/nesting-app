@@ -55,6 +55,21 @@
       </button>
     </div>
     <div class="modal-body export-modal-body">
+      <!-- Shown when the parts list changed after this layout was nested:
+           exporting now would send the old quantities. -->
+      <span class="stale-result" hidden>
+        <span class="stale-result-dot" aria-hidden="true"></span>
+        <span class="stale-result-label" data-i18n="canvas.layoutOutdated">Layout out of date</span>
+        <span class="stale-result-counts" hidden>
+          <span class="stale-result-before"></span>
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 8h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="stale-result-after"></span>
+        </span>
+        <span class="stale-result-sep" aria-hidden="true">·</span>
+        <button type="button" class="stale-result-rerun" data-i18n="canvas.renest">Re-nest</button>
+      </span>
       <!-- Summary: the metrics for the selected sheets -->
       <div class="export-summary-bar" id="exportSummaryBar">
         <div class="export-summary-item" id="exportSummarySheetsItem">
@@ -925,6 +940,10 @@
         </div>
 
         <ul class="file-list" id="fileList"></ul>
+        <div class="parts-totals" id="partsTotals" hidden>
+          <span class="parts-totals-files"></span>
+          <span class="parts-totals-count"></span>
+        </div>
       </div>
 
       <div class="sidebar-section">
@@ -1030,6 +1049,19 @@
       </div>
 
       <div class="canvas-statusbar" id="canvasStatusbar" role="status" aria-live="polite">
+        <span class="stale-result" hidden>
+          <span class="stale-result-dot" aria-hidden="true"></span>
+          <span class="stale-result-label" data-i18n="canvas.layoutOutdated">Layout out of date</span>
+          <span class="stale-result-counts" hidden>
+            <span class="stale-result-before"></span>
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2 8h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="stale-result-after"></span>
+          </span>
+          <span class="stale-result-sep" aria-hidden="true">·</span>
+          <button type="button" class="stale-result-rerun" data-i18n="canvas.renest">Re-nest</button>
+        </span>
         <span class="canvas-statusbar-icon" id="nestStatsIcon" aria-hidden="true">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M6 1.2L11 10.2H1L6 1.2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -1187,7 +1219,9 @@
 <script src="views/parts-history.js"></script>
 <script src="views/measure-tool.js"></script>
 <script src="views/part-hover-tooltip.js"></script>
+<script src="views/qty-stepper.js"></script>
 <script src="views/files-pane.js"></script>
+<script src="views/stale-result-banner.js"></script>
 <script src="views/sheets-pane.js"></script>
 <script src="views/canvas-view.js"></script>
 <script src="../shared/placement-editor.js"></script>

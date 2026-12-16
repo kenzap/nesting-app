@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} レイヤー",
     "layerCount_other": "{{count}} レイヤー",
     "pieceCount_one": "{{count}} パーツ",
-    "pieceCount_other": "{{count}} パーツ"
+    "pieceCount_other": "{{count}} パーツ",
+    "stepHint": "長押しで連続変更 · Shift で ±{{step}}",
+    "editShapeQuantities": "輪郭ごとに数量を編集"
   },
   "canvas": {
     "sheets": "シート",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "取得できません",
     "waitingGeometry": "ジオメトリを待っています",
     "partsPlaced_one": "{{count}} パーツを配置",
-    "partsPlaced_other": "{{count}} パーツを配置"
+    "partsPlaced_other": "{{count}} パーツを配置",
+    "layoutOutdated": "レイアウトが古くなっています",
+    "renest": "再実行"
   },
   "export": {
     "title": "シートを書き出す",

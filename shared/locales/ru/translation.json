@@ -250,7 +250,9 @@
     "pieceCount_one": "{{count}} деталь",
     "pieceCount_few": "{{count}} детали",
     "pieceCount_many": "{{count}} деталей",
-    "pieceCount_other": "{{count}} детали"
+    "pieceCount_other": "{{count}} детали",
+    "stepHint": "Удерживайте для повтора · Shift — шаг ±{{step}}",
+    "editShapeQuantities": "Изменить количество по контурам"
   },
   "canvas": {
     "sheets": "Листы",
@@ -275,7 +277,9 @@
     "partsPlaced_one": "Размещена {{count}} деталь",
     "partsPlaced_few": "Размещено {{count}} детали",
     "partsPlaced_many": "Размещено {{count}} деталей",
-    "partsPlaced_other": "Размещено {{count}} детали"
+    "partsPlaced_other": "Размещено {{count}} детали",
+    "layoutOutdated": "Раскладка устарела",
+    "renest": "Запустить снова"
   },
   "export": {
     "title": "Экспорт листов",

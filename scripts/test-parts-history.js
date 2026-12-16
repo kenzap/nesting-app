@@ -101,7 +101,7 @@ async function launch() {
     },
     setTimeout: setTimer, setInterval: () => 1, clearInterval() {},
   });
-  for (const filename of ['renderer/helpers.js', 'renderer/state/store.js', 'renderer/views/parts-history.js', 'renderer/views/files-pane.js']) {
+  for (const filename of ['renderer/helpers.js', 'renderer/state/store.js', 'renderer/views/parts-history.js', 'renderer/views/qty-stepper.js', 'renderer/views/files-pane.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, filename), 'utf8'), context);
   }
   const store = window.NestStore.createAppStore();

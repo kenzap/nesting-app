@@ -128,8 +128,7 @@
     function renderList() {
       shapesListView.renderList({
         onSelectShape: selectShape,
-        onChangeQty: changeQty,
-        onSetQty: setQty,
+        onQtyChange: setShapeQty,
         onRestoreShape: restoreShape,
       });
     }
@@ -146,29 +145,12 @@
       }
     }
 
-    // Adjusts a shape's copy count by delta, enforcing a minimum of 1 so the
-    // user can never reduce a quantity below a single instance.
-    function changeQty(id, delta) {
+    // Saves a quantity from a shape row's control (already a whole number
+    // ≥ 1). The list redraws only its totals, so the control keeps focus and
+    // hold-to-repeat keeps going.
+    function setShapeQty(id, qty) {
       const shape = pv.shapes.find(entry => entry.id === id);
-      if (shape) {
-        shape.qty = Math.max(1, shape.qty + delta);
-        renderList();
-      }
-    }
-
-    // Validates a quantity typed directly into the input field. Rejects
-    // non-integer or sub-1 values by re-rendering without saving, which
-    // visually restores the previous valid number.
-    function setQty(id, value) {
-      const shape = pv.shapes.find(entry => entry.id === id);
-      if (!shape) return;
-      const parsed = Number.parseInt(String(value), 10);
-      if (!Number.isFinite(parsed) || parsed < 1) {
-        renderList();
-        return;
-      }
-      shape.qty = parsed;
-      renderList();
+      if (shape) shape.qty = Math.max(1, qty);
     }
 
     // Soft-deletes a shape by flagging it invisible rather than removing it from

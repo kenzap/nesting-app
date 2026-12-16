@@ -244,7 +244,9 @@
     "layerCount_other": "{{count}} layer",
     "pieceCount_one": "{{count}} parte",
     "pieceCount_many": "{{count}} parti",
-    "pieceCount_other": "{{count}} parti"
+    "pieceCount_other": "{{count}} parti",
+    "stepHint": "Tieni premuto per ripetere · Maiusc per ±{{step}}",
+    "editShapeQuantities": "Modifica quantità per contorno"
   },
   "canvas": {
     "sheets": "Fogli",
@@ -268,7 +270,9 @@
     "waitingGeometry": "In attesa della geometria",
     "partsPlaced_one": "{{count}} parte posizionata",
     "partsPlaced_many": "{{count}} parti posizionate",
-    "partsPlaced_other": "{{count}} parti posizionate"
+    "partsPlaced_other": "{{count}} parti posizionate",
+    "layoutOutdated": "Layout non aggiornato",
+    "renest": "Riavvia"
   },
   "export": {
     "title": "Esporta fogli",

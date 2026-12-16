@@ -262,7 +262,9 @@
     "pieceCount_two": "{{count}} قطعتان",
     "pieceCount_few": "{{count}} قطع",
     "pieceCount_many": "{{count}} قطعة",
-    "pieceCount_other": "{{count}} قطعة"
+    "pieceCount_other": "{{count}} قطعة",
+    "stepHint": "اضغط مطولًا للتكرار · Shift للتغيير بمقدار ±{{step}}",
+    "editShapeQuantities": "تعديل الكميات لكل كفاف"
   },
   "canvas": {
     "sheets": "الصفائح",
@@ -289,7 +291,9 @@
     "partsPlaced_two": "تم وضع {{count}} قطعتين",
     "partsPlaced_few": "تم وضع {{count}} قطع",
     "partsPlaced_many": "تم وضع {{count}} قطعة",
-    "partsPlaced_other": "تم وضع {{count}} قطعة"
+    "partsPlaced_other": "تم وضع {{count}} قطعة",
+    "layoutOutdated": "التخطيط غير محدَّث",
+    "renest": "إعادة التشغيل"
   },
   "export": {
     "title": "تصدير الصفائح",

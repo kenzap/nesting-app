@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} लेयर",
     "layerCount_other": "{{count}} लेयर",
     "pieceCount_one": "{{count}} पार्ट",
-    "pieceCount_other": "{{count}} पार्ट्स"
+    "pieceCount_other": "{{count}} पार्ट्स",
+    "stepHint": "दोहराने के लिए दबाए रखें · ±{{step}} के लिए Shift",
+    "editShapeQuantities": "प्रति कंटूर मात्रा संपादित करें"
   },
   "canvas": {
     "sheets": "शीट",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "उपलब्ध नहीं",
     "waitingGeometry": "ज्योमेट्री का इंतज़ार है",
     "partsPlaced_one": "{{count}} पार्ट रखा गया",
-    "partsPlaced_other": "{{count}} पार्ट्स रखे गए"
+    "partsPlaced_other": "{{count}} पार्ट्स रखे गए",
+    "layoutOutdated": "लेआउट पुराना है",
+    "renest": "फिर से चलाएँ"
   },
   "export": {
     "title": "शीट एक्सपोर्ट करें",

@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} layer",
     "layerCount_other": "{{count}} layer",
     "pieceCount_one": "{{count}} komponen",
-    "pieceCount_other": "{{count}} komponen"
+    "pieceCount_other": "{{count}} komponen",
+    "stepHint": "Tahan untuk mengulang · Shift untuk ±{{step}}",
+    "editShapeQuantities": "Edit jumlah per kontur"
   },
   "canvas": {
     "sheets": "Lembar",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "tidak tersedia",
     "waitingGeometry": "Menunggu geometri",
     "partsPlaced_one": "{{count}} komponen ditempatkan",
-    "partsPlaced_other": "{{count}} komponen ditempatkan"
+    "partsPlaced_other": "{{count}} komponen ditempatkan",
+    "layoutOutdated": "Tata letak usang",
+    "renest": "Jalankan ulang"
   },
   "export": {
     "title": "Ekspor lembar",

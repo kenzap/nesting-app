@@ -244,7 +244,9 @@
     "imported_many": "Se importaron {{count}} archivos DXF",
     "shapeCount_many": "{{count}} contornos",
     "layerCount_many": "{{count}} capas",
-    "pieceCount_many": "{{count}} piezas"
+    "pieceCount_many": "{{count}} piezas",
+    "stepHint": "Mantenga pulsado para repetir · Mayús para ±{{step}}",
+    "editShapeQuantities": "Editar cantidades por contorno"
   },
   "canvas": {
     "sheets": "Hojas",
@@ -268,7 +270,9 @@
     "waitingGeometry": "Esperando la geometría",
     "partsPlaced_one": "{{count}} pieza colocada",
     "partsPlaced_other": "{{count}} piezas colocadas",
-    "partsPlaced_many": "{{count}} piezas colocadas"
+    "partsPlaced_many": "{{count}} piezas colocadas",
+    "layoutOutdated": "Distribución desactualizada",
+    "renest": "Volver a ejecutar"
   },
   "export": {
     "title": "Exportar hojas",

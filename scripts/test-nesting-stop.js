@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../renderer/services/nesting-service.js'), 'utf8');
+const helpersSource = fs.readFileSync(path.join(__dirname, '../renderer/helpers.js'), 'utf8');
 const deferred = () => {
   let resolve; let reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -29,8 +30,10 @@ function setup(overrides = {}) {
       ...overrides.api,
     },
   };
-  vm.runInNewContext(source, { window, clearInterval: id => calls.intervals.delete(id),
+  const context = vm.createContext({ window, clearInterval: id => calls.intervals.delete(id),
     console: { error() {}, debug() {}, groupCollapsed() {}, groupEnd() {} } });
+  vm.runInContext(helpersSource, context);
+  vm.runInContext(source, context);
   window.NestNestingService.createNestingService({ state, dom,
     getCurrentNestingSettings: () => ({}),
     exportPlacementJSON: overrides.export || (async () => ({ payload: { items: [] } })),

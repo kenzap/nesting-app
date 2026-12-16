@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} Ebene",
     "layerCount_other": "{{count}} Ebenen",
     "pieceCount_one": "{{count}} Stück",
-    "pieceCount_other": "{{count}} Stück"
+    "pieceCount_other": "{{count}} Stück",
+    "stepHint": "Gedrückt halten zum Wiederholen · Umschalt für ±{{step}}",
+    "editShapeQuantities": "Mengen pro Kontur bearbeiten"
   },
   "canvas": {
     "sheets": "Tafeln",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "nicht verfügbar",
     "waitingGeometry": "Warten auf Geometrie",
     "partsPlaced_one": "{{count}} Teil platziert",
-    "partsPlaced_other": "{{count}} Teile platziert"
+    "partsPlaced_other": "{{count}} Teile platziert",
+    "layoutOutdated": "Verschachtelung veraltet",
+    "renest": "Neu starten"
   },
   "export": {
     "title": "Tafeln exportieren",

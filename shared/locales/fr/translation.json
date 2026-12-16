@@ -244,7 +244,9 @@
     "imported_many": "{{count}} fichiers DXF importés",
     "shapeCount_many": "{{count}} contours",
     "layerCount_many": "{{count}} calques",
-    "pieceCount_many": "{{count}} pièces"
+    "pieceCount_many": "{{count}} pièces",
+    "stepHint": "Maintenir pour répéter · Maj pour ±{{step}}",
+    "editShapeQuantities": "Modifier les quantités par contour"
   },
   "canvas": {
     "sheets": "Tôles",
@@ -268,7 +270,9 @@
     "waitingGeometry": "En attente de la géométrie",
     "partsPlaced_one": "{{count}} pièce placée",
     "partsPlaced_other": "{{count}} pièces placées",
-    "partsPlaced_many": "{{count}} pièces placées"
+    "partsPlaced_many": "{{count}} pièces placées",
+    "layoutOutdated": "Imbrication obsolète",
+    "renest": "Relancer"
   },
   "export": {
     "title": "Exporter les tôles",

@@ -3,7 +3,7 @@
 (function defineFilesPane(globalScope) {
   function createFilesPane({ state, dom, schedulePersistJobState, hydrateFileShapesForList }) {
     const t = globalScope.NestI18n.t;
-    const { uid, formatBytes, effectiveFileQty } = globalScope.NestHelpers;
+    const { uid, formatBytes, effectiveFileQty, totalPartCount } = globalScope.NestHelpers;
     state.partFitWarnings = Array.isArray(state.partFitWarnings) ? state.partFitWarnings : [];
 
     function fitWarningForFile(fileId) {
@@ -35,10 +35,100 @@
       });
     }
 
+    // The one visible shape whose quantity the sidebar stepper edits. Files
+    // with several shapes keep a read-only total (their quantities are per
+    // shape, edited in the preview); files still parsing have no shapes yet,
+    // and a quantity set then would be dropped once the shapes load.
+    function steppableShape(file) {
+      if (!Array.isArray(file?.shapes)) return null;
+      const visible = file.shapes.filter(shape => shape.visible !== false);
+      return visible.length === 1 ? visible[0] : null;
+    }
+
+    // Quantity edits fire often (holding + repeats every 70 ms), so the
+    // cutout preparation they invalidate is told once things settle. The
+    // parts-changed event is cheap and goes out at once, so the out-of-date
+    // banner and the totals row keep up with every step.
+    let cutoutNotifyTimer = null;
+    function notifyQtyChanged() {
+      updateTotals();
+      window.dispatchEvent(new CustomEvent('nest-parts-changed'));
+      clearTimeout(cutoutNotifyTimer);
+      cutoutNotifyTimer = setTimeout(() => window.dispatchEvent(new CustomEvent('nest-cutout-input-changed')), 250);
+    }
+
+    // "7 files · 612 parts" under the list, the count right-aligned with the
+    // quantity column so it reads as the column's sum.
+    function updateTotals() {
+      const totals = dom.partsTotals;
+      if (!totals) return;
+      totals.hidden = state.files.length === 0;
+      if (totals.hidden) return;
+      totals.querySelector('.parts-totals-files').textContent = t('history.fileCount', { count: state.files.length });
+      totals.querySelector('.parts-totals-count').textContent = t('history.partCount', { count: totalPartCount(state.files) });
+    }
+
+    // Wires one row's quantity control (see qty-stepper.js). Edits update the
+    // row in place rather than rebuilding the list.
+    function bindQtyStepper(li, file) {
+      return window.NestQtyStepper.bind(li, {
+        get: () => steppableShape(file)?.qty || 1,
+        set: qty => {
+          const shape = steppableShape(file);
+          if (!shape) return;
+          shape.qty = qty;
+          file.qty = effectiveFileQty(file);
+          schedulePersistJobState();
+          notifyQtyChanged();
+        },
+        label: t('preview.quantityFor', { name: file.name }),
+        onLeave: () => li.focus(),
+      });
+    }
+
+    // Keyboard: the list is one Tab stop (the last-used row); arrows move
+    // between rows, Enter or Space opens the preview, and typing a digit
+    // starts editing that row's quantity. Tab from a row walks through the
+    // quantity fields.
+    let activeRowId = null;
+    function setActiveRow(li, { focus = false } = {}) {
+      dom.fileList.querySelectorAll('.file-item').forEach(row => { row.tabIndex = row === li ? 0 : -1; });
+      activeRowId = li?.dataset.fileId || null;
+      if (focus) li?.focus();
+    }
+
+    function bindRowKeys(li, file) {
+      li.addEventListener('focus', () => setActiveRow(li));
+      li.addEventListener('keydown', event => {
+        if (event.target !== li || event.altKey || event.ctrlKey || event.metaKey) return;
+        const rows = [...dom.fileList.querySelectorAll('.file-item')];
+        const index = rows.indexOf(li);
+        const target = { ArrowDown: rows[index + 1], ArrowUp: rows[index - 1], Home: rows[0], End: rows[rows.length - 1] }[event.key];
+        if (target !== undefined) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (target) setActiveRow(target, { focus: true });
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          window.openDXFPreview?.(file.id, file.name);
+        } else if (/^[0-9]$/.test(event.key)) {
+          const stepper = li.qtyStepper;
+          if (!stepper) return;
+          event.preventDefault();
+          stepper.typeDigit(event.key);
+        }
+      });
+    }
+
     // Rebuilds the DXF files sidebar so it matches current state.
     // Shows each file's shape count, size, and total qty, wires up the ✕ remove buttons,
     // and disables the Clear button when the list is empty.
     function renderFiles() {
+      // Keep keyboard focus on the same row (or its quantity) across rebuilds,
+      // e.g. after applying the preview or a language change.
+      const focused = dom.fileList.contains(document.activeElement) ? document.activeElement : null;
+      const focusedRowId = focused?.closest('.file-item')?.dataset.fileId || null;
+      const focusedQty = !!focused?.classList.contains('qty-stepper-input');
       dom.fileList.innerHTML = '';
       if (dom.clearFilesBtn) dom.clearFilesBtn.disabled = state.files.length === 0;
       state.files.forEach(f => {
@@ -50,10 +140,30 @@
         const li = document.createElement('li');
         li.className = `file-item${fitWarning ? ' part-fit-error' : ''}`;
         li.dataset.fileId = f.id;
+        li.tabIndex = -1;
         if (fitWarning) {
           li.setAttribute('aria-invalid', 'true');
           li.setAttribute('aria-label', `${f.name}. ${fitWarning.message}`);
         }
+        // Several visible shapes: the total opens the preview, where each
+        // shape's quantity is set. Still parsing: a plain number.
+        // The number always sits flush right and never moves: the controls
+        // that appear on hover or focus (− | + for one shape, an "edit per
+        // shape" chip for several) open to its left, over the end of the name.
+        const qtyChars = String(effectiveFileQty(f)).length;
+        const qtyMarkup = steppableShape(f) ? window.NestQtyStepper.markup(effectiveFileQty(f)) : shapeCount > 1 ? `
+          <button type="button" class="file-qty-open" style="--qty-chars:${qtyChars}">
+            <span class="file-qty-edit" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M4.5 3h6M4.5 6h6M4.5 9h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+                <circle cx="1.8" cy="3" r=".9" fill="currentColor"/>
+                <circle cx="1.8" cy="6" r=".9" fill="currentColor"/>
+                <circle cx="1.8" cy="9" r=".9" fill="currentColor"/>
+              </svg>
+            </span>
+            ${effectiveFileQty(f)}
+          </button>` : `
+          <div class="file-qty-total" style="--qty-chars:${qtyChars}">${effectiveFileQty(f)}</div>`;
         li.innerHTML = `
           <div class="file-icon">DXF</div>
           <div class="file-info">
@@ -61,7 +171,7 @@
               <span class="fit-pill" role="status">${t('parts.tooLarge')}</span>` : ''}</div>
             <div class="file-size">${shapeLabel} · ${formatBytes(f.size)}</div>
           </div>
-          <div class="file-qty-total">${effectiveFileQty(f)}</div>
+          ${qtyMarkup}
           <button class="file-remove" data-id="${f.id}" title="${t('common.remove')}">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
               <path d="M9 1L1 9M1 1l8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -69,6 +179,14 @@
           </button>`;
         const fitPill = li.querySelector('.fit-pill');
         if (fitPill) fitPill.title = fitWarning.message;
+        const openButton = li.querySelector('.file-qty-open');
+        if (openButton) {
+          const hint = t('parts.editShapeQuantities');
+          openButton.title = hint;
+          openButton.setAttribute('aria-label', `${hint}: ${f.name}`);
+        }
+        li.qtyStepper = bindQtyStepper(li, f);
+        bindRowKeys(li, f);
         li.addEventListener('click', e => {
           if (!e.target.closest('.file-remove')) {
             if (window.openDXFPreview) window.openDXFPreview(f.id, f.name);
@@ -87,8 +205,15 @@
         });
       });
 
+      const rows = [...dom.fileList.querySelectorAll('.file-item')];
+      const activeRow = rows.find(row => row.dataset.fileId === (focusedRowId || activeRowId)) || rows[0] || null;
+      setActiveRow(activeRow);
+      if (focusedRowId && activeRow) (focusedQty && activeRow.querySelector('.qty-stepper-input') || activeRow).focus();
+
       syncFileColors();
+      updateTotals();
       dom.dropZone.style.display = 'flex';
+      window.dispatchEvent(new CustomEvent('nest-parts-changed'));
       window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
     }
 

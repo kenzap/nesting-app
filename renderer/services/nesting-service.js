@@ -502,6 +502,10 @@
         // No-op if the list hasn't changed since the previous run, so back-to-back
         // runs on the same configuration don't add duplicate entries.
         partsHistory?.recordRunStart();
+        // What this run nests, so the canvas can flag the layout as out of
+        // date once the parts list changes (stale-result-banner.js).
+        state.nestPartsSignature = globalScope.NestHelpers.partsSignature(state.files);
+        state.nestPartCount = globalScope.NestHelpers.totalPartCount(state.files);
 
         setStatus('running');
         sparrowRunAborted = false;

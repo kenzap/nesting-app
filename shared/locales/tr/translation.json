@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} katman",
     "layerCount_other": "{{count}} katman",
     "pieceCount_one": "{{count}} parça",
-    "pieceCount_other": "{{count}} parça"
+    "pieceCount_other": "{{count}} parça",
+    "stepHint": "Tekrarlamak için basılı tutun · ±{{step}} için Shift",
+    "editShapeQuantities": "Kontur başına miktarları düzenle"
   },
   "canvas": {
     "sheets": "Levhalar",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "kullanılamıyor",
     "waitingGeometry": "Geometri bekleniyor",
     "partsPlaced_one": "{{count}} parça yerleştirildi",
-    "partsPlaced_other": "{{count}} parça yerleştirildi"
+    "partsPlaced_other": "{{count}} parça yerleştirildi",
+    "layoutOutdated": "Yerleşim güncel değil",
+    "renest": "Yeniden çalıştır"
   },
   "export": {
     "title": "Levhaları Dışa Aktar",

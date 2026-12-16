@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} layer",
     "layerCount_other": "{{count}} layers",
     "pieceCount_one": "{{count}} piece",
-    "pieceCount_other": "{{count}} pieces"
+    "pieceCount_other": "{{count}} pieces",
+    "stepHint": "Hold to repeat · Shift for ±{{step}}",
+    "editShapeQuantities": "Edit quantities per shape"
   },
   "canvas": {
     "sheets": "Sheets",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "unavailable",
     "waitingGeometry": "Waiting for geometry",
     "partsPlaced_one": "{{count}} part placed",
-    "partsPlaced_other": "{{count}} parts placed"
+    "partsPlaced_other": "{{count}} parts placed",
+    "layoutOutdated": "Layout out of date",
+    "renest": "Re-nest"
   },
   "export": {
     "title": "Export Sheets",

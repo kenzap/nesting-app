@@ -29,6 +29,8 @@ const dom = {
   feedbackBannerAction: document.getElementById('feedbackBannerAction'),
   feedbackBannerClose: document.getElementById('feedbackBannerClose'),
   fileList: document.getElementById('fileList'),
+  partsTotals: document.getElementById('partsTotals'),
+  staleResultNotices: document.querySelectorAll('.stale-result'),
   sheetList: document.getElementById('sheetList'),
   dropZone: document.getElementById('dropZone'),
   clearFilesBtn: document.getElementById('clearFilesBtn'),
@@ -391,6 +393,10 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
   schedulePersistJobState,
   hydrateFileShapesForList: dxfServiceApi.hydrateFileShapesForList,
 });
+
+// Out-of-date notice over the canvas once the parts list no longer matches
+// the layout on screen.
+const staleResultBannerApi = window.NestStaleResultBanner.createStaleResultBanner({ state, dom });
 
 // Parts history — persisted snapshot stack that powers the revert popover
 // in the Parts header. Snapshots only fire when a nesting run starts, so this
@@ -757,6 +763,7 @@ function bindOverlayClose() {
   }
   await window.NestI18n?.initialize?.();
   filesPaneApi.bind();
+  staleResultBannerApi.bind();
   sheetsPaneApi.renderSheets();
   sheetModalApi.bind();
   settingsModalApi.bind();

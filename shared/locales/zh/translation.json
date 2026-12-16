@@ -238,7 +238,9 @@
     "layerCount_one": "{{count}} 个图层",
     "layerCount_other": "{{count}} 个图层",
     "pieceCount_one": "{{count}} 件",
-    "pieceCount_other": "{{count}} 件"
+    "pieceCount_other": "{{count}} 件",
+    "stepHint": "按住可连续调整 · 按住 Shift 以 ±{{step}} 调整",
+    "editShapeQuantities": "按轮廓编辑数量"
   },
   "canvas": {
     "sheets": "板材",
@@ -261,7 +263,9 @@
     "sharedEdgesUnavailable": "不可用",
     "waitingGeometry": "等待几何数据",
     "partsPlaced_one": "已放置 {{count}} 个零件",
-    "partsPlaced_other": "已放置 {{count}} 个零件"
+    "partsPlaced_other": "已放置 {{count}} 个零件",
+    "layoutOutdated": "布局已过期",
+    "renest": "重新运行"
   },
   "export": {
     "title": "导出板材",

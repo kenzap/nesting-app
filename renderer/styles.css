@@ -776,7 +776,7 @@ body.platform-linux .linux-menubar {
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+  box-shadow: 0 2px 6px rgba(0,0,0,.12);
   font: 500 12px/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   pointer-events: none;
   user-select: none;
@@ -968,18 +968,199 @@ body.platform-linux .linux-menubar {
   font-size: 10.5px;
   color: var(--text-muted);
   margin-top: 1px;
+  /* Long translations and wide quantities must not wrap the row. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Quantity column. The number sits flush right in a box that grows with
+   its digits (--qty-chars, set from files-pane.js, times 1ch — exactly one
+   tabular digit — plus padding and border) and never moves. Controls that
+   appear on row hover or keyboard focus open to its LEFT, laid over the end
+   of the file name, so there is no reserved space at rest and no shift. */
+.qty-stepper,
+.file-qty-open,
 .file-qty-total {
-  min-width: 18px;
-  text-align: center;
+  --qty-width: max(28px, calc(var(--qty-chars, 1) * 1ch + 12px));
+  box-sizing: border-box;
   flex-shrink: 0;
+  width: var(--qty-width);
+  height: 22px;
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
-  transition: opacity .12s;
 }
-/* .file-item:hover .file-qty-total { opacity: 0; } */
+
+/* The quantity control (qty-stepper.js), used by single-shape files in the
+   Parts sidebar and by shape rows in the DXF preview. On row hover or focus,
+   − | + join onto the left of the number as one segmented control
+   [ − | + | 6 ]. The number's own box never changes size, so it never moves. */
+.qty-stepper { position: relative; }
+.qty-stepper-control {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  border-radius: 6px;
+}
+.qty-stepper-buttons {
+  display: none;
+  border: 1px solid var(--border);
+  border-inline-end: none;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.qty-stepper-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background .1s, color .1s;
+}
+.qty-stepper-buttons svg { display: block; flex-shrink: 0; }
+.qty-stepper-buttons button + button { border-inline-start: 1px solid var(--border); }
+.qty-stepper-buttons button:hover:not(:disabled) {
+  background: linear-gradient(var(--surface2), var(--surface2)), var(--surface);
+  color: var(--text);
+}
+.qty-stepper-buttons button:active:not(:disabled) { background: var(--surface3); }
+.qty-stepper-buttons button:disabled { color: var(--text-dim); opacity: .45; cursor: default; }
+.file-item:hover .qty-stepper-control,
+.pvw-shape-row:hover .qty-stepper-control,
+.qty-stepper-control:focus-within {
+  /* Fades the truncated name out instead of cutting it off at the control. */
+  box-shadow: -16px 0 10px -6px var(--surface);
+}
+.file-item:hover .qty-stepper-buttons,
+.pvw-shape-row:hover .qty-stepper-buttons,
+.qty-stepper-control:focus-within .qty-stepper-buttons { display: flex; }
+.qty-stepper-input {
+  box-sizing: border-box;
+  width: var(--qty-width);
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: text;
+  transition: border-color .12s, background .12s;
+}
+.file-item:hover .qty-stepper-input,
+.pvw-shape-row:hover .qty-stepper-input,
+.qty-stepper-control:focus-within .qty-stepper-input {
+  border-color: var(--border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--surface);
+}
+/* Focus rings the whole control, not just the number. */
+.qty-stepper-control:focus-within .qty-stepper-buttons,
+.qty-stepper-control:focus-within .qty-stepper-buttons button + button,
+.qty-stepper-control:focus-within .qty-stepper-input { border-color: var(--accent); }
+.qty-stepper-control:focus-within {
+  box-shadow: -16px 0 10px -6px var(--surface), 0 0 0 2px rgba(79,142,247,.14);
+}
+.qty-stepper-input:focus { outline: none; }
+
+/* Files still being parsed: a plain number. */
+.file-qty-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Multi-shape files: the total opens the preview, where each shape's quantity
+   is set. On hover it gets the same box as an editable number, plus a list
+   icon to its left (where − | + would be) saying "per shape". */
+.file-qty-open {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .12s, background .12s;
+}
+.file-qty-edit {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  right: 100%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-inline-end: none;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  box-shadow: -16px 0 10px -6px var(--surface);
+  transition: color .1s, background .1s;
+}
+.file-item:hover .file-qty-open,
+.file-qty-open:focus-visible {
+  border-color: var(--border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--surface);
+}
+.file-item:hover .file-qty-edit,
+.file-qty-open:focus-visible .file-qty-edit { display: flex; }
+.file-qty-open:hover .file-qty-edit {
+  background: linear-gradient(var(--surface2), var(--surface2)), var(--surface);
+  color: var(--text);
+}
+.file-qty-open:focus-visible .file-qty-edit { border-color: var(--accent); }
+.file-qty-open:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(79,142,247,.14);
+}
+
+/* Keyboard focus on a row (arrows move it; see files-pane.js). */
+.file-item:focus { outline: none; }
+.file-item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Job totals under the list; the count ends where the quantity boxes do. */
+.parts-totals {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 8px;
+  padding: 7px 8px 3px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.parts-totals[hidden] { display: none; }
+.parts-totals-count {
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
 
 .qty-control {
   display: flex;
@@ -1098,6 +1279,7 @@ body.platform-linux .linux-menubar {
 }
 
 .sheet-dimension-badge[hidden] { display: none; }
+
 .sheet-dimension-badge.is-fallback { box-shadow: 0 2px 8px rgba(0,0,0,.16); }
 
 .sr-only {
@@ -1444,6 +1626,64 @@ body.platform-linux .linux-menubar {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* "● Layout out of date · 56 → 55 parts · Re-nest" (stale-result-banner.js).
+   In the status bar it leads the line and the stats it no longer matches
+   dim; in the export dialog it sits above the summary. */
+.stale-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--text);
+}
+.stale-result[hidden], .stale-result-counts[hidden] { display: none; }
+.stale-result-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warning);
+  flex-shrink: 0;
+}
+.stale-result-label { font-weight: 500; }
+.stale-result-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.stale-result-counts::before { content: "·"; margin-inline-end: 2px; }
+[dir="rtl"] .stale-result-counts svg { transform: scaleX(-1); }
+.stale-result-rerun {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.stale-result-sep { color: var(--text-muted); }
+.stale-result-rerun:hover:not(:disabled) { text-decoration: underline; }
+.stale-result-rerun:disabled { color: var(--text-muted); cursor: default; }
+.stale-result-rerun:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+/* Status bar: a hairline divides the notice from the stats, which dim. */
+.canvas-statusbar .stale-result {
+  padding-inline-end: 10px;
+  border-inline-end: 1px solid var(--border);
+}
+.canvas-statusbar.stale #nestStats { opacity: .5; }
+/* Export dialog: a full-width row above the summary, indented like it. */
+.export-modal-body > .stale-result {
+  display: flex;
+  padding: 8px 20px;
+  border-bottom: 1px solid color-mix(in oklab, var(--warning) 25%, var(--border));
+  background: color-mix(in oklab, var(--warning) 8%, var(--surface));
+  font-size: 12px;
+}
+.export-modal-body > .stale-result[hidden] { display: none; }
 
 .canvas-statusbar.error .canvas-statusbar-icon {
   display: inline-flex;
@@ -3055,37 +3295,6 @@ body.platform-linux .linux-menubar {
 .pvw-remove-selected:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.pvw-controls .qty-value {
-  min-width: 22px;
-}
-
-.pvw-controls .qty-input {
-  appearance: textfield;
-  width: 52px;
-  min-width: 52px;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  text-align: center;
-}
-
-.pvw-controls .qty-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(79,142,247,.14);
-}
-
-.pvw-controls .qty-input::-webkit-outer-spin-button,
-.pvw-controls .qty-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 .pvw-restore {

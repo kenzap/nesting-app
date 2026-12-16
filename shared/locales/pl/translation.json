@@ -250,7 +250,9 @@
     "pieceCount_one": "{{count}} część",
     "pieceCount_few": "{{count}} części",
     "pieceCount_many": "{{count}} części",
-    "pieceCount_other": "{{count}} części"
+    "pieceCount_other": "{{count}} części",
+    "stepHint": "Przytrzymaj, aby powtarzać · Shift: ±{{step}}",
+    "editShapeQuantities": "Edytuj liczby dla konturów"
   },
   "canvas": {
     "sheets": "Arkusze",
@@ -275,7 +277,9 @@
     "partsPlaced_one": "Rozmieszczono {{count}} część",
     "partsPlaced_few": "Rozmieszczono {{count}} części",
     "partsPlaced_many": "Rozmieszczono {{count}} części",
-    "partsPlaced_other": "Rozmieszczono {{count}} części"
+    "partsPlaced_other": "Rozmieszczono {{count}} części",
+    "layoutOutdated": "Rozkład nieaktualny",
+    "renest": "Uruchom ponownie"
   },
   "export": {
     "title": "Eksport arkuszy",

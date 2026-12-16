@@ -278,6 +278,26 @@
     return `nesting-job-${stamp}`;
   }
 
+  /**
+   * A fingerprint of what a nesting run would place: each file and, once
+   * parsed, its visible shapes and their quantities. Two lists with the same
+   * signature nest the same parts, so comparing the one taken when a run
+   * started with the current one tells whether the shown layout is out of date.
+   */
+  function partsSignature(files) {
+    return JSON.stringify((Array.isArray(files) ? files : []).map(file => [
+      file?.id || file?.name || '',
+      Array.isArray(file?.shapes) && file.shapes.length
+        ? file.shapes.map(shape => (shape?.visible === false ? 0 : Math.max(1, parseInt(shape?.qty || 1, 10))))
+        : effectiveFileQty(file),
+    ]));
+  }
+
+  // Total parts across the job, as the sidebar quantities add up.
+  function totalPartCount(files) {
+    return (Array.isArray(files) ? files : []).reduce((sum, file) => sum + effectiveFileQty(file), 0);
+  }
+
   globalScope.NestHelpers = {
     uid,
     formatBytes,
@@ -291,6 +311,8 @@
     sanitizePolygonPoints,
     clonePlain,
     effectiveFileQty,
+    partsSignature,
+    totalPartCount,
     buildJobName,
   };
 })(window);
