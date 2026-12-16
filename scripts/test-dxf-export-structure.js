@@ -157,6 +157,40 @@ function inspect(text) {
       if (process.argv[3]) fs.writeFileSync(process.argv[3], rewritten, { flag: 'wx' });
       console.log(`Supplied DXF: ${original.length} entities re-exported with consistent polyline types and unchanged geometry.`);
     }
+    fs.writeFileSync(jsonPath, JSON.stringify({ solution: { layout: { placed_items: [{ item_id: 0,
+      transformation: { rotation: 0, translation: [0, 0] } }] } } }));
+    const svgResult = await exportDxf(null, { outputDir: dir, inputPath, exportFormat: 'svg',
+      exportItems: { 0: { polygon, entities: [
+        { type: 'LINE', layer: '0', start: { x: 0, y: 0 }, end: { x: 100, y: 0 } },
+        { type: 'ARC', layer: '0', center: { x: 50, y: 50 }, radius: 10, startAngle: 0, endAngle: 90 },
+        { type: 'CIRCLE', layer: '0', center: { x: 20, y: 20 }, radius: 5 },
+      ] } }, joinConnectedLinework: false, removeSharedEdges: false,
+      strips: [{ index: 1, json_path: jsonPath, sheet_width: 1000, strip_height: 1000 }] });
+    assert.equal(svgResult.success, true, svgResult.error);
+    const svg = fs.readFileSync(path.join(dir, '01_sheet_1000x1000.svg'), 'utf8');
+    assert.match(svg, /width="1000mm" height="1000mm" viewBox="0 0 1000 1000"/, 'SVG is sized in millimetres');
+    assert.match(svg, /<line x1="0.000" y1="1000.000" x2="100.000" y2="1000.000"/, 'DXF Y-up is flipped to SVG Y-down');
+    assert.match(svg, / A10.000,10.000,/, 'arcs stay true arcs');
+    assert.match(svg, /<circle cx="20.000" cy="980.000" r="5.000"/);
+    assert.doesNotMatch(svg, /stroke="#ffffff"/i, 'white (DXF color 7) is drawn black so it is visible on paper');
+    assert.match(svg, /stroke="#FF0000"/, 'laser SVGs cut in red by default');
+    const svgModule = require('../main/utils/dxf-to-svg');
+    assert.equal(svgModule.polylinePath({ type: 'LWPOLYLINE', shape: false,
+      vertices: [{ x: 0, y: 0, bulge: 1 }, { x: 10, y: 0 }] }, 0, 0), 'M0.000,0.000 A5.000,5.000,0,0,0,10.000,0.000',
+      'a bulge becomes a true SVG arc with the flipped sweep');
+    const box = (minX, minY, size) => ({ minX, minY, maxX: minX + size, maxY: minY + size });
+    const route = (name, minX, minY, size, kind = 'cut') => ({ name, kind, box: box(minX, minY, size),
+      start: { x: minX, y: minY }, end: { x: minX, y: minY } });
+    const order = (corner, paths) => svgModule.orderForLaser(paths, corner).map(p => p.name).join(',');
+    assert.equal(order({ x: 0, y: 0 }, [route('outer', 0, 0, 100), route('hole', 40, 40, 10), route('text', 80, 80, 5, 'engrave')]),
+      'text,hole,outer', 'engraving first, then holes before the contour that frees them');
+    assert.equal(order({ x: 0, y: 0 }, [route('far', 200, 0, 10), route('near', 20, 0, 10)]), 'near,far');
+    assert.equal(order({ x: 300, y: 0 }, [route('far', 200, 0, 10), route('near', 20, 0, 10)]), 'far,near',
+      'the chosen start corner decides where the path begins');
+    const lineDxf = await write([{ type: 'LINE', layer: '0', start: { x: 0, y: 0 }, end: { x: 5, y: 0 } }]);
+    const layerSvg = svgModule.dxfToSvg(lineDxf, { minX: 0, minY: 0, maxX: 10, maxY: 10 }, { style: 'layers' });
+    assert.match(layerSvg, /stroke="#000000"/, 'layer colors keep DXF color 7 visible as black');
+    console.log('SVG export: millimetre sizing, Y flip, lines, arcs and circles, laser colors, arcs in joined paths and cut order passed.');
     console.log('DXF structure: polyline types, geometry, small/large handle counters, ownership links, and linetype records passed.');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

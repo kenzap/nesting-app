@@ -5,6 +5,7 @@ const { normalizeSettings } = require('../../shared/settings');
 const { sheetCutLength, sheetPierceCount } = require('../utils/cut-length');
 const { removeSharedEdges: removeDuplicateSharedEdges } = require('../utils/dxf-shared-edges');
 const { expandPlacements } = require('../../shared/cutout-packages');
+const { dxfToSvg } = require('../utils/dxf-to-svg');
 const {
   layoutEngravingLabel,
   DEFAULT_LAYOUT: ENGRAVING_LAYOUT_DEFAULTS,
@@ -62,6 +63,9 @@ function processSheets({
     includeSheetOutline,
     joinConnectedLinework,
     removeSharedEdges,
+    exportFormat = 'dxf',
+    svgStyle = 'laser',
+    svgStartCorner = 'top-left',
   }, estimateOnly) {
     try {
       if (!estimateOnly) fs.mkdirSync(outputDir, { recursive: true });
@@ -82,6 +86,8 @@ function processSheets({
       }
       if (typeof joinConnectedLinework === 'boolean') exportSettings.joinConnectedLinework = joinConnectedLinework;
       if (typeof removeSharedEdges === 'boolean') exportSettings.removeSharedEdges = removeSharedEdges;
+      // Laser SVGs cut each connected outline as one continuous path.
+      if (exportFormat === 'svg' && svgStyle === 'laser') exportSettings.joinConnectedLinework = true;
 
       const RAD = Math.PI / 180;
       const DEG = 180 / Math.PI;
@@ -1580,9 +1586,17 @@ function processSheets({
           includeSheetOutline,
         );
         const fileBase = exportSheetFileBase(strip, exportIndex);
-        const outPath = path.join(outputDir, `${fileBase}.dxf`);
+        const asSvg = exportFormat === 'svg';
+        const outPath = path.join(outputDir, `${fileBase}.${asSvg ? 'svg' : 'dxf'}`);
         const debugPath = path.join(outputDir, `${fileBase}.debug.json`);
-        overwriteTextFile(outPath, dxf);
+        // The sheet frame keeps SVG coordinates aligned with the sheet origin.
+        const bbox = asSvg && (sheetFrame || computeSheetBbox(sheetEntities) || { minX: 0, minY: 0, maxX: 0, maxY: 0 });
+        overwriteTextFile(outPath, asSvg ? dxfToSvg(dxf, bbox, {
+          style: svgStyle,
+          startCorner: svgStartCorner,
+          engravingLayers: engravings.map(engraving => engraving.engravingLayer).filter(Boolean),
+          sheetLayer: SHEET_BOUNDARY_LAYER.name,
+        }) : dxf);
         if (exportSettings.exportDebug) {
           overwriteTextFile(debugPath, JSON.stringify({
             strip_index: strip.index,

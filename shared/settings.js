@@ -85,6 +85,8 @@
     rngSeed: 42,
     workers: 3,
     exportFormat: 'dxf',
+    svgStyle: 'laser',
+    svgStartCorner: 'top-left',
     exportDebug: false,
     joinConnectedLinework: false,
     removeSharedEdges: false,
@@ -201,6 +203,10 @@
 
     if (!['svg', 'dxf', 'pdf'].includes(normalized.exportFormat)) {
       normalized.exportFormat = SETTINGS_DEFAULTS.exportFormat;
+    }
+    if (!['laser', 'layers'].includes(normalized.svgStyle)) normalized.svgStyle = SETTINGS_DEFAULTS.svgStyle;
+    if (!['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(normalized.svgStartCorner)) {
+      normalized.svgStartCorner = SETTINGS_DEFAULTS.svgStartCorner;
     }
 
     if (normalized.engravingStyle === 'last-digit') {

@@ -380,6 +380,23 @@
           <label data-i18n="settings.exportFormat">File format</label>
           <select data-setting-key="exportFormat">
             <option value="dxf">DXF</option>
+            <option value="svg">SVG</option>
+          </select>
+        </div>
+        <div class="setting-row" data-svg-only>
+          <label data-i18n="settings.svgStyle">SVG type</label>
+          <select data-setting-key="svgStyle">
+            <option value="laser" data-i18n="settings.svgStyleLaser">Laser (cut red, engrave blue)</option>
+            <option value="layers" data-i18n="settings.svgStyleLayers">Layer colors</option>
+          </select>
+        </div>
+        <div class="setting-row" data-svg-only>
+          <label title="The laser path starts at this sheet corner and moves to the nearest next path." data-i18n="settings.svgStartCorner" data-i18n-title="settings.svgStartCornerHelp">Start from</label>
+          <select data-setting-key="svgStartCorner">
+            <option value="top-left" data-i18n="settings.cornerTopLeft">Top left</option>
+            <option value="top-right" data-i18n="settings.cornerTopRight">Top right</option>
+            <option value="bottom-left" data-i18n="settings.cornerBottomLeft">Bottom left</option>
+            <option value="bottom-right" data-i18n="settings.cornerBottomRight">Bottom right</option>
           </select>
         </div>
         <div class="setting-row" data-dev-only-setting="exportDebug" hidden style="display: none;">
@@ -396,6 +413,7 @@
             <span class="toggle-track"></span>
           </label>
         </div>
+        <div class="setting-hint" id="joinLineworkLaserHint" data-i18n="settings.joinLineworkLaserSvg" hidden>Always on for laser SVG: each connected outline is cut as one path.</div>
         <div class="setting-row">
           <label title="Exports overlapping straight outer edges once, including partial overlaps, using a 0.001 mm tolerance. Curved polylines are unchanged. May produce open contours; enable only if your CAM supports this workflow." data-i18n="settings.removeSharedEdges" data-i18n-title="settings.removeSharedEdgesHelp">Deduplicate shared edges</label>
           <label class="toggle">
