@@ -48,36 +48,51 @@ function formatDateTime(date = new Date()) {
   }
 }
 
+function utilizationCell(density) {
+  const numeric = Number(density);
+  const text = escapeHtml(formatUtilization(density));
+  if (!(Number.isFinite(numeric) && numeric > 0)) return text;
+  const share = Math.min(1, numeric);
+  return `<span class="util"><span class="util-bar"><span style="inline-size:${(share * 100).toFixed(1)}%"></span></span>${text}</span>`;
+}
+
 function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
   const lengthUnit = unitLabel(measurementSystem);
   const pageSize = measurementSystem === 'imperial' ? 'Letter portrait' : 'A4 portrait';
   const pageMargin = measurementSystem === 'imperial' ? '0.5in' : '12mm';
+  const { language } = getLocalizationState();
   const rows = strips.map((strip, index) => `
     <tr>
-      <td class="num">${strip.sheetNumber ?? index + 1}</td>
+      <td class="sheet-no">${strip.sheetNumber ?? index + 1}</td>
       <td class="num">${formatReportDimension(strip.sheetWidth, measurementSystem)}</td>
       <td class="num">${formatReportDimension(strip.sheetLength, measurementSystem)}</td>
       <td class="num">${strip.parts}</td>
       <td>${escapeHtml(strip.material)}</td>
-      <td class="num">${escapeHtml(formatUtilization(strip.density))}</td>
+      <td class="num">${utilizationCell(strip.density)}</td>
       <td class="num">${escapeHtml(formatCutLength(strip.estimatedCutLengthMm, measurementSystem))}</td>
     </tr>
   `).join('');
+  const stat = (value, label) => `
+    <div class="stat">
+      <span class="stat-label">${escapeHtml(label)}</span>
+      <strong class="stat-value">${escapeHtml(value)}</strong>
+    </div>`;
 
   return `
     <!doctype html>
-    <html lang="${getLocalizationState().language}" dir="${getLocalizationState().language === 'ar' ? 'rtl' : 'ltr'}">
+    <html lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}">
       <head>
         <meta charset="utf-8">
         <title>${escapeHtml(t('report.title'))}</title>
         <style>
+          /* Black ink only: no colour, no tinted fills, and greys dark
+             enough to survive a mono laser printer or a photocopy. */
           :root {
             color-scheme: light;
-            --text: #1f2937;
-            --muted: #64748b;
-            --border: #dfe6ee;
-            --accent: #2563eb;
-            --surface: #f8fafc;
+            --text: #000000;
+            --muted: #404040;
+            --border: #a3a3a3;
+            --rule: #000000;
           }
 
           @page {
@@ -92,133 +107,212 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
           body {
             margin: 0;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 11.5px;
+            line-height: 1.4;
             color: var(--text);
             background: #ffffff;
           }
 
           .page {
-            padding: 4mm 2mm 0;
+            padding: 2mm 1mm 0;
           }
 
-          .eyebrow {
-            margin: 0 0 6px;
-            font-size: 11px;
+          /* One-line header: brand and title on the start side, job details
+             on the end side, closed by a single rule. */
+          .header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            padding-block-end: 8px;
+            margin-block-end: 12px;
+            border-block-end: 2px solid var(--rule);
+          }
+
+          .brand {
+            display: block;
+            margin-block-end: 2px;
+            font-size: 9px;
             font-weight: 700;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--accent);
+            color: var(--muted);
           }
 
           h1 {
-            margin: 0 0 8px;
-            font-size: 26px;
-            line-height: 1.15;
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.2;
+            letter-spacing: -0.01em;
           }
 
           .meta {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px 18px;
-            margin-bottom: 18px;
-            color: var(--muted);
-            font-size: 12px;
+            display: grid;
+            grid-template-columns: auto auto;
+            gap: 1px 8px;
+            font-size: 10.5px;
+            text-align: end;
+            white-space: nowrap;
           }
 
-          .summary {
+          .meta dt {
+            color: var(--muted);
+          }
+
+          .meta dd {
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+          }
+
+          /* Key figures as one divided strip rather than separate cards. */
+          .stats {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 10px;
-            margin-bottom: 20px;
+            margin-block-end: 14px;
+            border-block: 1px solid var(--rule);
           }
 
-          .summary-card {
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px 14px;
-            background: #ffffff;
+          .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+            padding: 7px 10px;
           }
 
-          .summary-card strong {
-            display: block;
-            margin-bottom: 4px;
-            font-size: 20px;
-            line-height: 1.2;
+          .stat + .stat {
+            border-inline-start: 1px solid var(--border);
           }
 
-          .summary-card span {
-            font-size: 12px;
+          .stat:first-child {
+            padding-inline-start: 4px;
+          }
+
+          .stat-label {
+            font-size: 9.5px;
             color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .stat-value {
+            font-size: 15px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
           }
 
           table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+          }
+
+          thead {
+            display: table-header-group;
+          }
+
+          tr {
+            break-inside: avoid;
           }
 
           th,
           td {
-            border: 1px solid var(--border);
-            padding: 10px 12px;
+            padding: 6px 10px;
             text-align: start;
-            vertical-align: top;
+            vertical-align: middle;
+            border-block-end: 1px solid var(--border);
           }
 
           th {
-            background: var(--surface);
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text);
+            border-block-end: 1px solid var(--rule);
+            white-space: nowrap;
+          }
+
+          th:first-child,
+          td:first-child {
+            padding-inline-start: 4px;
+          }
+
+          th:last-child,
+          td:last-child {
+            padding-inline-end: 4px;
+          }
+
+          th.num,
+          td.num {
+            text-align: end;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+          }
+
+          .sheet-no {
+            inline-size: 1%;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+          }
+
+          td.sheet-no {
             font-weight: 600;
           }
 
-          tbody tr:nth-child(even) {
-            background: #fbfdff;
+          .util {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
           }
 
-          .num {
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
+          /* An outlined gauge filled solid black, so it reads in mono. */
+          .util-bar {
+            display: inline-block;
+            inline-size: 36px;
+            block-size: 6px;
+            border: 1px solid var(--text);
+            overflow: hidden;
+          }
+
+          .util-bar span {
+            display: block;
+            block-size: 100%;
+            background: var(--text);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
           }
         </style>
       </head>
       <body>
         <main class="page">
-          <p class="eyebrow">Kenzap Nesting</p>
-          <h1>${escapeHtml(t('report.title'))}</h1>
-          <div class="meta">
-            <div><strong>${escapeHtml(t('report.job'))}:</strong> ${escapeHtml(jobName || '—')}</div>
-            <div><strong>${escapeHtml(t('report.generated'))}:</strong> ${escapeHtml(formatDateTime())}</div>
-          </div>
-          <div class="summary">
-            <div class="summary-card">
-              <strong>${summary.sheetCount}</strong>
-              <span>${escapeHtml(t('report.sheets'))}</span>
+          <header class="header">
+            <div>
+              <span class="brand">Kenzap Nesting</span>
+              <h1>${escapeHtml(t('report.title'))}</h1>
             </div>
-            <div class="summary-card">
-              <strong>${summary.totalParts}</strong>
-              <span>${escapeHtml(t('report.parts'))}</span>
-            </div>
-            <div class="summary-card">
-              <strong>${escapeHtml(formatUtilization(summary.avgUtilization))}</strong>
-              <span>${escapeHtml(t('report.averageUtilization'))}</span>
-            </div>
-            <div class="summary-card">
-              <strong>${escapeHtml(formatLongLength(summary.totalLengthMm, measurementSystem))}</strong>
-              <span>${escapeHtml(t('report.totalLength'))}</span>
-            </div>
-            <div class="summary-card">
-              <strong>${escapeHtml(formatCutLength(summary.estimatedCutLengthMm, measurementSystem))}</strong>
-              <span>${escapeHtml(t('report.estimatedCutLength'))}</span>
-            </div>
-          </div>
+            <dl class="meta">
+              <dt>${escapeHtml(t('report.job'))}</dt><dd>${escapeHtml(jobName || '—')}</dd>
+              <dt>${escapeHtml(t('report.generated'))}</dt><dd>${escapeHtml(formatDateTime())}</dd>
+            </dl>
+          </header>
+          <section class="stats">
+            ${stat(String(summary.sheetCount), t('report.sheets'))}
+            ${stat(String(summary.totalParts), t('report.parts'))}
+            ${stat(formatUtilization(summary.avgUtilization), t('report.averageUtilization'))}
+            ${stat(formatLongLength(summary.totalLengthMm, measurementSystem), t('report.totalLength'))}
+            ${stat(formatCutLength(summary.estimatedCutLengthMm, measurementSystem), t('report.estimatedCutLength'))}
+          </section>
           <table>
             <thead>
               <tr>
-                <th>${escapeHtml(t('report.sheet'))}</th>
-                <th>${escapeHtml(t('report.sheetWidth', { unit: lengthUnit }))}</th>
-                <th>${escapeHtml(t('report.sheetLength', { unit: lengthUnit }))}</th>
-                <th>${escapeHtml(t('report.parts'))}</th>
+                <th class="sheet-no">${escapeHtml(t('report.sheet'))}</th>
+                <th class="num">${escapeHtml(t('report.sheetWidth', { unit: lengthUnit }))}</th>
+                <th class="num">${escapeHtml(t('report.sheetLength', { unit: lengthUnit }))}</th>
+                <th class="num">${escapeHtml(t('report.parts'))}</th>
                 <th>${escapeHtml(t('report.material'))}</th>
-                <th>${escapeHtml(t('report.utilization'))}</th>
-                <th>${escapeHtml(t('report.estimatedCutLength'))}</th>
+                <th class="num">${escapeHtml(t('report.utilization'))}</th>
+                <th class="num">${escapeHtml(t('report.estimatedCutLength'))}</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
