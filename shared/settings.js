@@ -74,6 +74,7 @@
     partSpacing: 0,
     sheetMargin: 0,
     rotationStep: '90',
+    mirrorMode: 'original',
     mirrorParts: false,
     earlyStopping: false,
     preferredAlignment: 'bottom-left',
@@ -240,6 +241,9 @@
 
     if (normalized.rotationStep !== 'none') {
       normalized.rotationStep = String(normalized.rotationStep);
+    }
+    if (!['original', 'mirrored', 'both'].includes(normalized.mirrorMode)) {
+      normalized.mirrorMode = SETTINGS_DEFAULTS.mirrorMode;
     }
 
     normalized.timeLimit = Math.max(10, Number(normalized.timeLimit) || SETTINGS_DEFAULTS.timeLimit);

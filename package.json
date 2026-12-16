@@ -13,6 +13,7 @@
     "test:dxf-grouping": "node scripts/test-dxf-grouping.js",
     "test:dxf-units": "node scripts/test-dxf-units.js",
     "test:placement-editor": "node scripts/test-placement-editor.js",
+    "test:part-mirroring": "node scripts/test-part-mirroring.js",
     "test:placement-editor-collisions": "node scripts/test-placement-editor-collisions.js",
     "test:cutout-nesting": "node scripts/test-cutout-nesting.js",
     "test:cutout-editing": "node scripts/test-cutout-editing.js",

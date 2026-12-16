@@ -226,6 +226,7 @@ const settingsModalApi = window.NestSettingsModal.createSettingsModal({
   state,
   dom,
   onSettingsApplied: () => {
+    window.dispatchEvent(new CustomEvent('nest-parts-changed'));
     if (typeof window.refreshDXFPreview === 'function') window.refreshDXFPreview();
     sheetsPaneApi?.renderSheets();
     sheetModalApi?.syncUnits();

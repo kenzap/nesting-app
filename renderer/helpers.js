@@ -284,13 +284,14 @@
    * signature nest the same parts, so comparing the one taken when a run
    * started with the current one tells whether the shown layout is out of date.
    */
-  function partsSignature(files) {
-    return JSON.stringify((Array.isArray(files) ? files : []).map(file => [
+  function partsSignature(files, mirrorMode = 'original') {
+    const parts = (Array.isArray(files) ? files : []).map(file => [
       file?.id || file?.name || '',
       Array.isArray(file?.shapes) && file.shapes.length
         ? file.shapes.map(shape => (shape?.visible === false ? 0 : Math.max(1, parseInt(shape?.qty || 1, 10))))
         : effectiveFileQty(file),
-    ]));
+    ]);
+    return JSON.stringify([mirrorMode, parts]);
   }
 
   // Total parts across the job, as the sidebar quantities add up.

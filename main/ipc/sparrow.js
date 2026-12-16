@@ -625,15 +625,9 @@ function registerSparrowIpc() {
       const stopFilePath = await supportsEngineFlag(packingPath, runDir, '--stop-file')
         ? path.join(runDir, '.stop-requested') : null;
 
-      const inputPath = path.join(runDir, `${safeName}.json`);
-      fs.writeFileSync(inputPath, JSON.stringify(payload, null, 2), 'utf-8');
-
-      const args = ['--input', inputPath];
+      const args = [];
       if (stopFilePath) {
         args.push('--stop-file', stopFilePath);
-      }
-      if (Number.isFinite(options.globalTime) && options.globalTime > 0) {
-        args.push('--global-time', String(options.globalTime));
       }
       if (Number.isFinite(options.rngSeed)) {
         args.push('--rng-seed', String(options.rngSeed));
@@ -693,114 +687,151 @@ function registerSparrowIpc() {
       }[options.align];
       if (sparrowAlignment) args.push(`--align-${sparrowAlignment}`);
 
-      if (isDevMode()) {
-        const cargoCommand = buildCargoRunCommand(args);
-        console.info('[Packing][dev] Working directory:', runDir);
-        if (cargoCommand) {
-          console.info('[Packing][dev] Cargo command:\n' + cargoCommand);
-        } else {
-          console.info('[Packing][dev] Cargo manifest not found. Set PACKING_CARGO_MANIFEST_PATH to enable cargo command logging.');
-        }
-        console.info('[Packing][dev] Spawn command:\n' + buildSpawnCommand(packingPath, args));
-      }
-
       const runId = `${safeName}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      const diagnosticId = Math.random().toString(36).slice(2, 10);
-      const child = spawn(packingPath, args, { cwd: runDir });
-      sparrowRuns.set(runId, {
-        id: runId,
-        safeName,
-        runDir,
-        inputPath,
-        stopFilePath,
-        stdout: '',
-        stderr: '',
-        status: 'running',
-        stopRequested: false,
-        exitCode: null,
-        error: null,
-        diagnosticId,
-        startedAt: Date.now(),
-      });
-      activeSparrowProcesses.set(runId, child);
-      logDiagnostic('nesting-helper-started', {
-        diagnosticId,
-        pid: child.pid,
-        options: {
-          globalTime: options.globalTime,
-          workers: options.workers,
-          earlyTermination: Boolean(options.earlyTermination),
-          favorSharedEdges: !!options.favorSharedEdges && options.minItemSeparation === 0,
-          exactFitAssist,
-          maxStripLength: options.maxStripLength,
-          stripMargin: options.stripMargin,
-          minItemSeparation: options.minItemSeparation,
-          multiStripMode: options.multiStripMode,
-          align: options.align,
-        },
-      });
-
-      child.stdout.on('data', chunk => {
-        const run = sparrowRuns.get(runId);
-        if (!run) return;
-        const text = chunk.toString();
-        run.stdout += text;
-        // Big jobs spend a while setting up (choosing the sheet count, laying
-        // out a first placement) before the solver starts optimizing; the app
-        // shows "Preparing…" until then. Searches only the new text plus a
-        // marker's length before it, in case the line was split across chunks.
-        if (!run.optimizing) {
-          const from = Math.max(0, run.stdout.length - text.length - OPTIMIZING_MARKER.length);
-          run.optimizing = run.stdout.indexOf(OPTIMIZING_MARKER, from) !== -1;
-        }
-      });
-      child.stderr.on('data', chunk => {
-        const run = sparrowRuns.get(runId);
-        if (run) run.stderr += chunk.toString();
-      });
-
-      child.on('error', error => {
-        const run = sparrowRuns.get(runId);
-        if (run) {
-          run.status = 'error';
-          run.error = error.message;
-          logDiagnostic('nesting-helper-spawn-error', {
-            diagnosticId: run.diagnosticId,
-            durationMs: Date.now() - run.startedAt,
-            error,
-          });
-        }
-        activeSparrowProcesses.delete(runId);
-      });
-
-      child.on('close', (code, signal) => {
-        const run = sparrowRuns.get(runId);
-        if (run) {
-          run.exitCode = code;
-          run.status = run.stopRequested
-            ? 'stopped'
-            : (code === 0 ? 'completed' : 'error');
-          if (code !== 0 && !run.error && run.status !== 'stopped') {
-            run.error = `Packing exited with code ${code}`;
+      const search = payload.items?.some(item => item.allow_mirror)
+        ? require('../utils/mirror-search').createMirrorSearch(payload, options) : null;
+      const rootDir = runDir;
+      let attempt = 0;
+      function launch(trial) {
+        attempt++;
+        const runDir = attempt === 1 ? rootDir : path.join(rootDir, 'trial-' + attempt);
+        if (attempt > 1) fs.mkdirSync(runDir, { recursive: true });
+        const inputPath = path.join(runDir, `${safeName}.json`);
+        fs.writeFileSync(inputPath, JSON.stringify(trial?.input ?? payload, null, 2), 'utf-8');
+        const trialArgs = ['--input', inputPath, ...args];
+        const time = trial?.time ?? options.globalTime;
+        if (Number.isFinite(time) && time > 0) trialArgs.push('--global-time', String(time));
+        if (isDevMode()) {
+          const cargoCommand = buildCargoRunCommand(trialArgs);
+          console.info('[Packing][dev] Working directory:', runDir);
+          if (cargoCommand) {
+            console.info('[Packing][dev] Cargo command:\n' + cargoCommand);
+          } else {
+            console.info('[Packing][dev] Cargo manifest not found. Set PACKING_CARGO_MANIFEST_PATH to enable cargo command logging.');
           }
-          logDiagnostic('nesting-helper-finished', {
-            diagnosticId: run.diagnosticId,
-            durationMs: Date.now() - run.startedAt,
-            status: run.status,
-            exitCode: code,
-            signal,
-            stopRequested: run.stopRequested,
-            stderrTail: code === 0 ? '' : stderrTail(run.stderr),
-          });
+          console.info('[Packing][dev] Spawn command:\n' + buildSpawnCommand(packingPath, trialArgs));
         }
-        activeSparrowProcesses.delete(runId);
-      });
+
+        const diagnosticId = Math.random().toString(36).slice(2, 10);
+        const child = spawn(packingPath, trialArgs, { cwd: runDir });
+        sparrowRuns.set(runId, {
+          id: runId,
+          safeName,
+          runDir,
+          inputPath,
+          mirrorSources: trial?.mirrorSources,
+          stopFilePath,
+          stdout: '',
+          stderr: '',
+          status: 'running',
+          stopRequested: false,
+          exitCode: null,
+          error: null,
+          diagnosticId,
+          startedAt: Date.now(),
+        });
+        activeSparrowProcesses.set(runId, child);
+        logDiagnostic('nesting-helper-started', {
+          diagnosticId,
+          pid: child.pid,
+          options: {
+            globalTime: time,
+            workers: options.workers,
+            earlyTermination: Boolean(options.earlyTermination),
+            favorSharedEdges: !!options.favorSharedEdges && options.minItemSeparation === 0,
+            exactFitAssist,
+            maxStripLength: options.maxStripLength,
+            stripMargin: options.stripMargin,
+            minItemSeparation: options.minItemSeparation,
+            multiStripMode: options.multiStripMode,
+            align: options.align,
+          },
+        });
+
+        child.stdout.on('data', chunk => {
+          const run = sparrowRuns.get(runId);
+          if (!run) return;
+          const text = chunk.toString();
+          run.stdout += text;
+          // Big jobs spend a while setting up (choosing the sheet count, laying
+          // out a first placement) before the solver starts optimizing; the app
+          // shows "Preparing…" until then. Searches only the new text plus a
+          // marker's length before it, in case the line was split across chunks.
+          if (!run.optimizing) {
+            const from = Math.max(0, run.stdout.length - text.length - OPTIMIZING_MARKER.length);
+            run.optimizing = run.stdout.indexOf(OPTIMIZING_MARKER, from) !== -1;
+          }
+        });
+        child.stderr.on('data', chunk => {
+          const run = sparrowRuns.get(runId);
+          if (run) run.stderr += chunk.toString();
+        });
+
+        child.on('error', error => {
+          const run = sparrowRuns.get(runId);
+          if (run) {
+            if (!search) run.status = 'error';
+            run.error = error.message;
+            logDiagnostic('nesting-helper-spawn-error', {
+              diagnosticId: run.diagnosticId,
+              durationMs: Date.now() - run.startedAt,
+              error,
+            });
+          }
+          activeSparrowProcesses.delete(runId);
+        });
+
+        child.on('close', (code, signal) => {
+          const run = sparrowRuns.get(runId);
+          if (run) {
+            run.exitCode = code;
+            run.status = run.stopRequested
+              ? 'stopped'
+              : (code === 0 ? 'completed' : 'error');
+            if (code !== 0 && !run.error && run.status !== 'stopped') {
+              run.error = `Packing exited with code ${code}`;
+            }
+            logDiagnostic('nesting-helper-finished', {
+              diagnosticId: run.diagnosticId,
+              durationMs: Date.now() - run.startedAt,
+              status: run.status,
+              exitCode: code,
+              signal,
+              stopRequested: run.stopRequested,
+              stderrTail: code === 0 ? '' : stderrTail(run.stderr),
+            });
+          }
+          activeSparrowProcesses.delete(runId);
+          if (search && run) {
+            try {
+              if (code === 0 || run.stopRequested) {
+                search.consider(collectSparrowArtifacts(runDir, safeName).summary, run);
+              }
+              const next = !run.stopRequested && !run.error && search.next();
+              if (next) {
+                launch(next);
+                return;
+              }
+            } catch (error) {
+              run.error = error.message;
+            }
+            const winner = search.winner();
+            if (winner) {
+              Object.assign(run, winner, { status: run.stopRequested ? 'stopped' : 'completed', error: null, exitCode: 0 });
+            } else if (!run.stopRequested) {
+              run.status = 'error';
+              run.error ||= 'No complete layout was produced for the requested quantities.';
+            }
+          }
+        });
+      }
+      launch(search?.next());
 
       return {
         success: true,
         runId,
         runDir,
-        inputPath,
+        inputPath: sparrowRuns.get(runId).inputPath,
         stdout: '',
         stderr: '',
       };
@@ -864,6 +895,7 @@ function registerSparrowIpc() {
       status,
       runDir: run.runDir,
       inputPath: run.inputPath,
+      mirrorSources: run.mirrorSources,
       stdout: run.stdout,
       stderr: run.stderr,
       optimizing: !!run.optimizing,

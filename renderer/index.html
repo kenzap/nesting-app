@@ -276,6 +276,14 @@
             <option value="5">5°</option>
           </select>
         </div>
+        <div class="setting-row">
+          <label for="mirrorMode" data-i18n="settings.mirroring">Mirroring</label>
+          <select id="mirrorMode" data-setting-key="mirrorMode">
+            <option value="original" data-i18n="settings.originalOnly" selected>Original only</option>
+            <option value="mirrored" data-i18n="settings.mirroredOnly">Mirrored only</option>
+            <option value="both" data-i18n="settings.allowBoth">Allow both</option>
+          </select>
+        </div>
       </div>
 
       <div class="settings-section">
@@ -1198,6 +1206,7 @@
 <script src="views/onboarding-stage.js"></script>
 <script src="views/onboarding-modal.js"></script>
 <script src="../shared/cutout-packages.js"></script>
+<script src="../shared/part-mirroring.js"></script>
 <script src="services/dxf-service.js"></script>
 <script src="services/dxf-layer-service.js"></script>
 <script src="../shared/dxf-units.js"></script>

@@ -18,7 +18,7 @@
       return !!state.nestResult
         && state.status !== 'running'
         && typeof state.nestPartsSignature === 'string'
-        && partsSignature(state.files) !== state.nestPartsSignature;
+        && partsSignature(state.files, state.settings?.mirrorMode) !== state.nestPartsSignature;
     }
 
     function sync() {

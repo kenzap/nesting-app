@@ -113,6 +113,7 @@
       for (let gx = 0; gx <= width; gx += 24) grid.push(`<line x1="${gx}" y1="0" x2="${gx}" y2="${height}" stroke="${gridStroke}" stroke-width="0.5"/>`);
       for (let gy = 0; gy <= height; gy += 24) grid.push(`<line x1="0" y1="${gy}" x2="${width}" y2="${gy}" stroke="${gridStroke}" stroke-width="0.5"/>`);
 
+      const mirrored = global.getCurrentNestingSettings?.().mirrorMode === 'mirrored';
       const shapeEls = shapes.map((shape, index) => {
         const pos = positions[index];
         const isSelected = shape.id === selectedId;
@@ -137,14 +138,15 @@
         const baseStrokeOpacity = isSelected ? dimmedStrokeOpacity : 0.85;
         const baseStrokeWidth = isSelected ? 1.2 : 0.8;
         const previewLabel = getLayerConfig(shape);
+        const labelRing = ring => mirrored ? ring?.map(p => ({ x: shape.bbox.w - p.x, y: p.y })) : ring;
         const previewLabelSvg = previewLabel.enabled && shape.partLabel
           ? buildPreviewLabelSvg(
             String(shape.partLabel || ''),
             shape.bbox,
             previewLabel.color,
             previewLabel.style,
-            shape.engravingPolygonPoints,
-            shape.engravingHoles || []
+            labelRing(shape.engravingPolygonPoints),
+            (shape.engravingHoles || []).map(labelRing)
           )
           : '';
 
@@ -191,6 +193,7 @@
    transform="translate(${f(pos.x)},${f(pos.y)})"
    opacity="${isDimmed ? 0.12 : 1}" style="cursor:pointer">
   <g transform="scale(${f(displayScale)})">
+    ${mirrored ? `<g transform="translate(${f(shape.bbox.w)} 0) scale(-1 1)">` : ''}
     ${fitWarning && fitPath ? `<path class="pvw-fit-error-outline" d="${fitPath}" fill="#f75f5f" fill-opacity="0.1" fill-rule="${shape.fillRule}" stroke="#f75f5f" stroke-width="${fitStrokeW}" stroke-linejoin="round"/>` : ''}
     ${sheetOutlineMarkup}
     ${showOuter && isSelected && allowSelectionFill && selectionPath ? `<path d="${selectionPath}" fill="white" fill-opacity="0.06" fill-rule="${shape.fillRule}" stroke="none"/>` : ''}
@@ -200,6 +203,7 @@
       ${normBoundaryItems.join('\n')}
       ${normDecorItems.join('\n')}
     </g>
+    ${mirrored ? '</g>' : ''}
     ${adjustedPreviewLabelSvg}
   </g>
   <text x="${f(displayW / 2)}" y="${f(displayH + 11)}" text-anchor="middle" font-size="8" fill="${dynamicColor}" opacity="0.6" font-family="monospace">${shape.name}</text>

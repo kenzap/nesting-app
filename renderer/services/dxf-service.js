@@ -235,6 +235,12 @@
             cutout_holes: holeRings(eligibleHoles),
             material_holes: holeRings(materialHoles),
           };
+          if (settings.mirrorMode === 'mirrored') {
+            items[itemId] = globalScope.NestPartMirroring.mirrorItem(items[itemId]);
+            exportItems[itemId] = globalScope.NestPartMirroring.mirrorExport(exportItems[itemId]);
+          } else if (settings.mirrorMode === 'both') {
+            items[itemId].allow_mirror = true;
+          }
         });
       }
 
@@ -251,6 +257,10 @@
           [...cutouts.preparationJobs(items, exportItems, settings.partSpacing, preparedCutouts)], preparedCutouts);
         items = packaged.items;
         exportItems = packaged.exports;
+        // Keep assembled geometry intact; loose copies can still be mirrored.
+        for (const item of items) {
+          if (exportItems[item.id].cutout_children?.length) delete item.allow_mirror;
+        }
       }
       state.lastPlacementExportItems = exportItems;
 

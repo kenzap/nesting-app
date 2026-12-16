@@ -24,6 +24,7 @@ const files = () => [
 ];
 const base = partsSignature(files());
 assert.equal(partsSignature(files()), base, 'same parts, same signature');
+assert.equal(partsSignature(files(), 'original'), base, 'legacy jobs default to original only');
 const more = files(); more[0].shapes[0].qty = 4;
 assert.notEqual(partsSignature(more), base, 'a quantity change is a different job');
 const shown = files(); shown[0].shapes[1].visible = true;
@@ -58,6 +59,13 @@ const dom = {
 };
 window.NestStaleResultBanner.createStaleResultBanner({ state, dom }).bind();
 assert.equal(bar.hidden, true, 'matching layout: no notice');
+state.settings = { mirrorMode: 'both' };
+window.fire('nest-parts-changed');
+assert.equal(bar.hidden, false, 'global mirroring changes require re-nesting');
+assert.equal(bar.counts.hidden, true, 'quantities have not changed');
+state.settings.mirrorMode = 'original';
+window.fire('nest-parts-changed');
+assert.equal(bar.hidden, true, 'restoring the previous mode clears the warning');
 assert.equal(statusbarClasses.has('stale'), false);
 
 state.files[0].shapes[0].qty = 9;

@@ -202,7 +202,8 @@ async function testBackground() {
       _multiSketchDetection:false,_sketchContourMethod:'auto',shapes:[{id:`shape${i.id}`,qty:i.demand,polygonPoints:i.shape.data.map(([x,y])=>({x,y})),
         exportEntities:exportsById[i.id].entities,holes:exportsById[i.id].holes.map(h=>({points:h.map(([x,y])=>({x,y})),
           nestingEligible:true,sourceLayers:['Parent']}))}]})),sheets:[]};
-  const win={NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
+  const win={NestPartMirroring:require('../shared/part-mirroring'),
+    NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
     NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
     electronAPI:{cancelCutoutPreparation(){},prepareCutout(){calls++;return new Promise(resolve=>pending.push(resolve));}},
@@ -224,6 +225,23 @@ async function testBackground() {
   pending.shift()({success:true,placements:pattern}); await next;
   await service.buildPlacementPayload();
   assert.equal(state.lastPlacementExportItems[0].cutout_children.length,4,'completed exact-key preparation is used');
+  state.settings.mirrorMode = 'both';
+  const flexible = await service.buildPlacementPayload({prepareOnly:true});
+  assert.ok(flexible.items.every(item => item.allow_mirror), 'global mode applies across files');
+  const grouped = await service.buildPlacementPayload();
+  assert.equal(grouped.items[0].allow_mirror, undefined, 'prepared assemblies retain their orientation');
+  assert.equal(grouped.items[1].allow_mirror, true, 'loose copies remain flexible');
+  assert.equal(state.lastPlacementExportItems[0].cutout_children.length, 4);
+  state.settings.mirrorMode = 'mirrored';
+  const flipped = await service.buildPlacementPayload();
+  assert.ok(flipped.items.every(item => state.lastPlacementExportItems[item.id].mirrored));
+  assert.equal(flipped.items[0].shape.data[1][0], -100);
+  assert.equal(state.lastPlacementExportItems[0].cutout_holes[0][1][0], -90);
+  assert.equal(state.lastPlacementExportItems[0].entities[0].vertices[1].x, -100);
+  assert.equal(state.lastPlacementExportItems[0].cutout_children, undefined, 'no reuse of unmirrored placements');
+  state.settings.mirrorMode = 'original';
+  const restored = await service.buildPlacementPayload({prepareOnly:true});
+  assert.ok(restored.items.every(item => !item.allow_mirror && !restored.exportItems[item.id].mirrored));
   state.files[0].shapes[0].holes.push({points:frameRing.map(([x,y])=>({x,y})),sourceLayers:['BEND'],nestingEligible:false});
   const framedPayload=await service.buildPlacementPayload({prepareOnly:true});
   assert.equal(framedPayload.exportItems[0].holes.length,2,'raw frame contours remain available');

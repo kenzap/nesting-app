@@ -27,6 +27,8 @@
       let nestInterval = null;
       let sparrowRunAborted = false;
       let activeSparrowRunId = null;
+      let originalExports = null;
+      let displayedTrial = null;
       let completedFinalizationPolls = 0;
       // Whether this run's "now optimizing" signal has been sent (run-countdown.js).
       let optimizingAnnounced = false;
@@ -334,6 +336,13 @@
         && !isCanonicalFinalSummary(result.summary);
 
       if (result.summary?.strips?.length && !isFinalizationLimbo) {
+        // A trial can reuse the same item IDs for different sides. Always
+        // reflect the untouched source, never the previous preview's data.
+        if (result.mirrorSources && displayedTrial !== result.inputPath) {
+          state.lastPlacementExportItems = globalScope.NestPartMirroring
+            .exportsForLayout(originalExports, result.mirrorSources);
+          displayedTrial = result.inputPath;
+        }
         const previousCount = state.nestResult?.strips?.length || 0;
         const previousIndex = state.activeStripIndex || 0;
         state.nestResult = globalScope.NestCutoutPackages?.decorateSummary(result.summary, state.lastPlacementExportItems)
@@ -513,7 +522,7 @@
         partsHistory?.recordRunStart();
         // What this run nests, so the canvas can flag the layout as out of
         // date once the parts list changes (stale-result-banner.js).
-        state.nestPartsSignature = globalScope.NestHelpers.partsSignature(state.files);
+        state.nestPartsSignature = globalScope.NestHelpers.partsSignature(state.files, getCurrentNestingSettings().mirrorMode);
         state.nestPartCount = globalScope.NestHelpers.totalPartCount(state.files);
 
         setStatus('running');
@@ -532,6 +541,8 @@
         let exported;
         try {
           exported = await exportPlacementJSON();
+          originalExports = state.lastPlacementExportItems;
+          displayedTrial = null;
           if (sparrowRunAborted) { finishStartupCancellation(); return; }
           setNestStatsTone('');
           dom.nestStats.textContent = t('nesting.placementPrepared');

@@ -3204,6 +3204,7 @@ body.platform-linux .linux-menubar {
   position: relative;
 }
 .pvw-shape-row:hover { background: var(--surface2); }
+.mirrored .pvw-thumb svg { transform: scaleX(-1); }
 .pvw-shape-row.selected {
   background: var(--surface2);
   border-color: var(--accent);

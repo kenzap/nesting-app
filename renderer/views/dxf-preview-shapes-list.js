@@ -39,6 +39,7 @@
       renderSummary();
 
       const listEl = getShapesList();
+      listEl.classList.toggle('mirrored', global.getCurrentNestingSettings?.().mirrorMode === 'mirrored');
       listEl.innerHTML = '';
       const layerOrder = pv.layers.map(layer => layer.name);
       const grouped = [...pv.shapes].sort((a, b) => {
