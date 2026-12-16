@@ -144,6 +144,120 @@
     return { input, typeDigit };
   }
 
-  global.NestQtyStepper = { markup, bind, BIG_STEP };
+  // Gives a native number field (a Settings value with its unit) the same
+  // − | + segment, joined onto its start: [ − | + | 0   mm ]. The browser's
+  // own spin arrows are hidden (styles.css). The field stays the source of
+  // truth: steps write its value and fire `input` and `change`, so whoever
+  // reads it (Apply, live hints) sees an ordinary edit.
+  //   Step: data-stepper-step, else the field's step; Shift steps ×10. A
+  //   press steps once and holding repeats; ArrowUp/Down step the same way.
+  //   Results stay within min/max. refresh() re-reads value and disabled
+  //   state after code sets the value.
+  function enhanceNumberField(input) {
+    if (!input || input.nestStepper) return input?.nestStepper || null;
+    const box = input.parentElement;
+    box.classList.add('has-stepper');
+    const buttons = document.createElement('span');
+    buttons.className = 'qty-stepper-buttons';
+    buttons.innerHTML = `
+      <button type="button" class="qty-stepper-dec" tabindex="-1" aria-hidden="true">${MINUS}</button>
+      <button type="button" class="qty-stepper-inc" tabindex="-1" aria-hidden="true">${PLUS}</button>`;
+    box.insertBefore(buttons, box.firstChild);
+    const dec = buttons.querySelector('.qty-stepper-dec');
+    const inc = buttons.querySelector('.qty-stepper-inc');
+    const t = global.NestI18n?.t;
+
+    const bound = name => {
+      const value = Number.parseFloat(input[name]);
+      return Number.isFinite(value) ? value : null;
+    };
+    const decimals = value => (String(value).split('.')[1] || '').length;
+    const stepSize = () => {
+      const step = Number.parseFloat(input.dataset.stepperStep || input.step);
+      return Number.isFinite(step) && step > 0 ? step : 1;
+    };
+
+    // The value box fits its value, but always keeps room for the step's
+    // decimals ("0" reserves "0.5" when stepping by 0.5), so stepping
+    // doesn't make the field jump back and forth; it grows only when a
+    // whole-number digit is added (9.5 → 10).
+    function reserveWidth(value) {
+      const whole = String(Math.trunc(Math.abs(Number.isFinite(value) ? value : 0))).length + (value < 0 ? 1 : 0);
+      const places = decimals(stepSize());
+      box.style.setProperty('--value-chars', String(whole + (places ? places + 1 : 0)));
+    }
+
+    function refresh() {
+      const value = Number.parseFloat(input.value);
+      reserveWidth(value);
+      const min = bound('min');
+      const max = bound('max');
+      dec.disabled = input.disabled || (min !== null && Number.isFinite(value) && value <= min);
+      inc.disabled = input.disabled || (max !== null && Number.isFinite(value) && value >= max);
+      if (t) dec.title = inc.title = t('parts.stepHint', { step: BIG_STEP });
+    }
+
+    function stepBy(direction, big) {
+      const step = stepSize();
+      const delta = direction * step * (big ? BIG_STEP : 1);
+      const typed = Number.parseFloat(input.value);
+      const current = Number.isFinite(typed) ? typed : (bound('min') ?? 0);
+      const places = Math.max(decimals(step), decimals(current));
+      let next = Number((current + delta).toFixed(places));
+      const min = bound('min');
+      const max = bound('max');
+      if (min !== null) next = Math.max(min, next);
+      if (max !== null) next = Math.min(max, next);
+      if (next !== typed) {
+        input.value = String(next);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      refresh();
+      return direction < 0 ? !dec.disabled : !inc.disabled;
+    }
+
+    [[dec, -1], [inc, 1]].forEach(([button, direction]) => {
+      button.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || input.disabled) return;
+        event.preventDefault();
+        stopRepeat();
+        const big = event.shiftKey;
+        if (!stepBy(direction, big)) return;
+        const again = () => {
+          if (!stepBy(direction, big)) { stopRepeat(); return; }
+          if (repeatTimer) repeatTimer = setTimeout(again, STEP_REPEAT_EVERY);
+        };
+        repeatTimer = setTimeout(again, STEP_REPEAT_DELAY);
+        button.setPointerCapture?.(event.pointerId);
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, stopRepeat));
+    });
+
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      stepBy(event.key === 'ArrowUp' ? 1 : -1, event.shiftKey);
+    });
+    // The wheel must not silently change a focused value while scrolling.
+    input.addEventListener('wheel', event => { if (document.activeElement === input) input.blur(); }, { passive: true });
+    input.addEventListener('input', refresh);
+    // The value box fits its value, so a click anywhere else in the field
+    // (the unit, the padding) also starts editing.
+    box.addEventListener('mousedown', event => {
+      if (event.target === input || buttons.contains(event.target) || input.disabled) return;
+      event.preventDefault();
+      input.focus();
+      input.select();
+    });
+    box.addEventListener('pointerenter', refresh);
+    box.addEventListener('focusin', refresh);
+    refresh();
+
+    input.nestStepper = { refresh, stepBy };
+    return input.nestStepper;
+  }
+
+  global.NestQtyStepper = { markup, bind, enhanceNumberField, BIG_STEP };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.NestQtyStepper;
 })(typeof window !== 'undefined' ? window : globalThis);

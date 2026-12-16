@@ -94,7 +94,10 @@
       });
       settingsFields.forEach(field => {
         if (!lengthSettingKeys.has(field.dataset.settingKey)) return;
-        field.step = dialogUnitSystem === 'imperial' ? '0.001' : (field.dataset.settingKey === 'partSpacing' ? '0.5' : '1');
+        field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.5';
+        // Inches are typed to 0.001 but stepped by 0.01 with − / +.
+        field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '0.01' : '';
+        field.nestStepper?.refresh();
       });
     }
 
@@ -106,6 +109,7 @@
       settingsFields.forEach(field => {
         if (field === measurementSystemField) return;
         applySettingFieldValue(field, settings[field.dataset.settingKey], dialogUnitSystem);
+        field.nestStepper?.refresh();
       });
       updateSharedEdgesAvailability();
       updateExactFitAvailability();
@@ -250,6 +254,10 @@
     // Wires open, close, apply, and reset buttons for the settings modal.
     // Apply persists the form values and fires onSettingsApplied so previews refresh immediately.
     function bind() {
+      // Number fields get the same − | + stepper as part quantities.
+      settingsFields
+        .filter(field => field.type === 'number' && field.parentElement?.classList.contains('input-with-unit'))
+        .forEach(field => globalScope.NestQtyStepper?.enhanceNumberField(field));
       partSpacingField?.addEventListener('input', () => {
         updateSharedEdgesAvailability();
         updateExactFitAvailability();

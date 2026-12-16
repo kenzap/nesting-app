@@ -1964,6 +1964,45 @@ body.platform-linux .linux-menubar {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(79,142,247,.14);
 }
+/* Settings number fields: the quantity stepper's − | + segment joined onto
+   the field's start (qty-stepper.js enhanceNumberField) replaces the
+   browser's spin arrows. */
+.input-with-unit.has-stepper input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.input-with-unit.has-stepper input[type="number"]::-webkit-outer-spin-button,
+.input-with-unit.has-stepper input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* The buttons stay quieter than the value: dim icons and faint dividers
+   at rest, full strength under the pointer. */
+.input-with-unit > .qty-stepper-buttons {
+  display: flex;
+  align-self: stretch;
+  border: none;
+  border-inline-end: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+.input-with-unit > .qty-stepper-buttons button { width: 26px; color: color-mix(in oklab, var(--text-muted) 80%, transparent); }
+.input-with-unit > .qty-stepper-buttons button + button {
+  border-inline-start-color: color-mix(in oklab, var(--border) 55%, transparent);
+}
+.input-with-unit > .qty-stepper-buttons button:disabled { opacity: .35; }
+/* The value box fits its value, like the quantity stepper, so there is no
+   empty gap between − | + and the number; the value sits against its unit
+   ("0 mm") and the whole field grows as digits are typed. */
+.modal-body .input-with-unit.has-stepper input[type="number"] {
+  field-sizing: content;
+  width: auto;
+  /* Room for the value at its step's precision (qty-stepper.js sets
+     --value-chars), plus the left padding. */
+  min-width: calc(var(--value-chars, 1) * 1ch + 9px);
+  max-width: calc(9ch + 9px);
+  padding-left: 9px;
+  padding-right: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.input-with-unit.has-stepper .unit { padding-left: 4px; cursor: text; }
+.input-with-unit:focus-within > .qty-stepper-buttons { border-color: color-mix(in oklab, var(--accent) 45%, var(--border)); }
+.input-with-unit:has(input:disabled) > .qty-stepper-buttons { pointer-events: none; opacity: .5; }
 .modal-body input[type="text"] { flex: 1; }
 
 /* Toggle */
