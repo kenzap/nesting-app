@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} file disimpan ke {{folder}}",
     "filesExported_one": "{{count}} file disimpan",
     "filesExported_other": "{{count}} file disimpan",
+    "tooSmallToEngrave_one": "{{count}} komponen terlalu kecil untuk diukir",
+    "tooSmallToEngrave_other": "{{count}} komponen terlalu kecil untuk diukir",
     "error": "Kesalahan: {{message}}"
   },
   "preview": {

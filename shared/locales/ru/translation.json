@@ -332,6 +332,10 @@
     "filesExported_few": "{{count}} файла сохранено",
     "filesExported_many": "{{count}} файлов сохранено",
     "filesExported_other": "{{count}} файла сохранено",
+    "tooSmallToEngrave_one": "{{count}} деталь слишком мала для гравировки",
+    "tooSmallToEngrave_few": "{{count}} детали слишком малы для гравировки",
+    "tooSmallToEngrave_many": "{{count}} деталей слишком малы для гравировки",
+    "tooSmallToEngrave_other": "{{count}} детали слишком малы для гравировки",
     "error": "Ошибка: {{message}}"
   },
   "preview": {

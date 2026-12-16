@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} dosya {{folder}} klasörüne kaydedildi",
     "filesExported_one": "{{count}} dosya kaydedildi",
     "filesExported_other": "{{count}} dosya kaydedildi",
+    "tooSmallToEngrave_one": "{{count}} parça kazımak için çok küçük",
+    "tooSmallToEngrave_other": "{{count}} parça kazımak için çok küçük",
     "error": "Hata: {{message}}"
   },
   "preview": {

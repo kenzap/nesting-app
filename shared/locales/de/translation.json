@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} Dateien unter {{folder}} gespeichert",
     "filesExported_one": "{{count}} Datei gespeichert",
     "filesExported_other": "{{count}} Dateien gespeichert",
+    "tooSmallToEngrave_one": "{{count}} Teil zu klein zum Gravieren",
+    "tooSmallToEngrave_other": "{{count}} Teile zu klein zum Gravieren",
     "error": "Fehler: {{message}}"
   },
   "preview": {

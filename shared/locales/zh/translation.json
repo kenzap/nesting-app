@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} 个文件保存到 {{folder}}",
     "filesExported_one": "已保存 {{count}} 个文件",
     "filesExported_other": "已保存 {{count}} 个文件",
+    "tooSmallToEngrave_one": "{{count}} 个零件太小，无法雕刻",
+    "tooSmallToEngrave_other": "{{count}} 个零件太小，无法雕刻",
     "error": "错误：{{message}}"
   },
   "preview": {

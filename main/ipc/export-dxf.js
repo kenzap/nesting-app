@@ -742,29 +742,56 @@ function processSheets({
         ' ': [],
       };
 
-      function buildStrokeLabelEntities(text, layerName, placedPolygon, placedHoles = []) {
+      // Placed parts whose label didn't fit even at the smallest letter size;
+      // the export dialog reports them ("2 parts too small to engrave").
+      let unlabeledCount = 0;
+
+      // The label is laid out on the part as drawn, exactly as the DXF preview
+      // shows it, then moved onto the sheet with the part. So every copy has
+      // its label in the same place and size as the preview, whatever the
+      // nesting rotation; a label that would then read upside down is turned
+      // 180° about its own centre (the text box is symmetric, so it still fits).
+      function buildStrokeLabelEntities(text, layerName, { sourcePolygon, sourceHoles = [], rotation = 0, tx = 0, ty = 0 }) {
         // Apply the style-driven text transform before layout so the
         // engraving sizing reflects the actual rendered characters even when
         // the user chose one of the first/last-N-character modes.
         const engravedText = engravingLabelText(text, exportSettings.engravingStyle);
         if (!engravedText) return [];
-        const layout = layoutEngravingLabel({
+        const partLayout = layoutEngravingLabel({
           text: engravedText,
-          outerPolygon: placedPolygon,
-          holes: placedHoles,
+          outerPolygon: sourcePolygon,
+          holes: sourceHoles,
         });
-        if (!layout) return [];
+        if (!partLayout) {
+          unlabeledCount++;
+          return [];
+        }
+        const place = point => transformPoint(point, rotation, tx, ty);
+        const centre = place(partLayout.center);
+        const start = place(partLayout.point(0, 0));
+        const ahead = place(partLayout.point(1, 0));
+        const dx = ahead.x - start.x;
+        const dy = ahead.y - start.y;
+        const upsideDown = dx < -1e-9 || (Math.abs(dx) <= 1e-9 && dy < 0);
+        const layout = {
+          ...partLayout,
+          point(along, up) {
+            const p = place(partLayout.point(along, up));
+            return upsideDown ? { x: 2 * centre.x - p.x, y: 2 * centre.y - p.y } : p;
+          },
+        };
 
-        const { chars, charH, charW, startX, baseY } = layout;
+        const { chars, charH, charW } = layout;
         const entities = [];
         // Content-truncating modes affect what text is engraved, not how each
         // glyph is drawn — they all render as simple single-line strokes.
         const style = engravingVisualStyle(exportSettings.engravingStyle);
-        const glyphPoint = (point, ox) => ({
-          x: +(ox + point[0] * charW).toFixed(4),
-          y: +(baseY + (1 - point[1]) * charH).toFixed(4),
-          z: 0,
-        });
+        // Glyph points are in a unit box (y down); the layout places the text
+        // box, which may be turned to fit the part, on the sheet.
+        const glyphPoint = (point, ox) => {
+          const placed = layout.point(ox + point[0] * charW, (1 - point[1]) * charH);
+          return { x: +placed.x.toFixed(4), y: +placed.y.toFixed(4), z: 0 };
+        };
 
         const pushLoop = (loop, ox) => {
           if (!Array.isArray(loop) || loop.length < 2) return;
@@ -781,7 +808,7 @@ function processSheets({
         };
 
         chars.forEach((ch, idx) => {
-          const ox = startX + idx * charW * ENGRAVING_LAYOUT_DEFAULTS.charAdvance;
+          const ox = idx * charW * ENGRAVING_LAYOUT_DEFAULTS.charAdvance;
           const loops = style === 'stroked' ? OUTLINE_FONT[ch] : null;
           if (Array.isArray(loops) && loops.length) {
             loops.forEach(loop => pushLoop(loop, ox));
@@ -1349,8 +1376,7 @@ function processSheets({
             const labelEntities = buildStrokeLabelEntities(
               engraving.label,
               engraving.engravingLayer,
-              engraving.placedPolygon,
-              engraving.placedHoles || [],
+              engraving,
             );
             labelEntities.forEach(entity => {
               writeEntity(lines, entity, 0, 0, 0, emitDebug, nextHandle, modelSpaceHandle);
@@ -1451,16 +1477,17 @@ function processSheets({
             Math.abs(transformed[0][0] - transformed[transformed.length - 1][0]) < 0.01 &&
             Math.abs(transformed[0][1] - transformed[transformed.length - 1][1]) < 0.01
             ? transformed.slice(0, -1) : transformed;
-          const placedHoles = Array.isArray(item.export?.holes)
-            ? item.export.holes
-              .map(hole => applyTransform(hole, rotation, tx, ty)
-                .map(([x, y]) => ({ x, y })))
-              .filter(hole => hole.length >= 3)
-            : [];
+          // The part as drawn, for its label (see buildStrokeLabelEntities).
+          const closesOnItself = sourcePolygon.length > 3
+            && Math.abs(sourcePolygon[0][0] - sourcePolygon[sourcePolygon.length - 1][0]) < 0.01
+            && Math.abs(sourcePolygon[0][1] - sourcePolygon[sourcePolygon.length - 1][1]) < 0.01;
           engravings.push({
             rotation,
+            tx,
+            ty,
+            sourcePolygon: closesOnItself ? sourcePolygon.slice(0, -1) : sourcePolygon,
+            sourceHoles: Array.isArray(item.export?.holes) ? item.export.holes : [],
             placedPolygon: pts,
-            placedHoles,
             engravingLayer: getEngravingLayer(item)?.name || null,
             label: labelForItem(item),
           });
@@ -1584,7 +1611,7 @@ function processSheets({
         fileCount++;
       }
 
-      return estimateOnly ? { success: true, lengths, pierces } : { success: true, fileCount, outputDir };
+      return estimateOnly ? { success: true, lengths, pierces } : { success: true, fileCount, outputDir, unlabeledCount };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code };
     }

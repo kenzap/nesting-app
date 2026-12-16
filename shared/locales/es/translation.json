@@ -323,7 +323,10 @@
     "filesSaved_many": "{{count}} archivos guardados en {{folder}}",
     "filesExported_one": "{{count}} archivo guardado",
     "filesExported_other": "{{count}} archivos guardados",
-    "filesExported_many": "{{count}} archivos guardados"
+    "filesExported_many": "{{count}} archivos guardados",
+    "tooSmallToEngrave_one": "{{count}} pieza demasiado pequeña para grabar",
+    "tooSmallToEngrave_other": "{{count}} piezas demasiado pequeñas para grabar",
+    "tooSmallToEngrave_many": "{{count}} piezas demasiado pequeñas para grabar"
   },
   "preview": {
     "close": "Cerrar vista previa DXF",

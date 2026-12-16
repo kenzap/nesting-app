@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} files saved to {{folder}}",
     "filesExported_one": "{{count}} file saved",
     "filesExported_other": "{{count}} files saved",
+    "tooSmallToEngrave_one": "{{count}} part too small to engrave",
+    "tooSmallToEngrave_other": "{{count}} parts too small to engrave",
     "error": "Error: {{message}}"
   },
   "preview": {

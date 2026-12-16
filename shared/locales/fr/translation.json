@@ -323,7 +323,10 @@
     "filesSaved_many": "{{count}} fichiers enregistrés dans {{folder}}",
     "filesExported_one": "{{count}} fichier enregistré",
     "filesExported_other": "{{count}} fichiers enregistrés",
-    "filesExported_many": "{{count}} fichiers enregistrés"
+    "filesExported_many": "{{count}} fichiers enregistrés",
+    "tooSmallToEngrave_one": "{{count}} pièce trop petite pour la gravure",
+    "tooSmallToEngrave_other": "{{count}} pièces trop petites pour la gravure",
+    "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure"
   },
   "preview": {
     "close": "Fermer l'aperçu DXF",

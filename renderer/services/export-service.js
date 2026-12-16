@@ -536,7 +536,11 @@
           dom.exportSheetsBtn.classList.add('btn-success');
           setActionButtonLabel(dom.exportSheetsBtn, t('export.exported'), DOWNLOAD_ICON);
           // The folder is already named in the footer ("Export to …").
-          showStatus('success', t('export.filesExported', { count: result.fileCount }));
+          // Parts whose label didn't fit are exported without one; say so.
+          const exported = t('export.filesExported', { count: result.fileCount });
+          showStatus('success', result.unlabeledCount > 0
+            ? `${exported} · ${t('export.tooSmallToEngrave', { count: result.unlabeledCount })}`
+            : exported);
 
           setTimeout(() => {
             refreshActionButtons();

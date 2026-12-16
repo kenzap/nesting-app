@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} 個のファイルが {{folder}} に保存されました",
     "filesExported_one": "{{count}} ファイルを保存しました",
     "filesExported_other": "{{count}} 個のファイルを保存しました",
+    "tooSmallToEngrave_one": "{{count}} 個の部品は小さすぎて刻印できません",
+    "tooSmallToEngrave_other": "{{count}} 個の部品は小さすぎて刻印できません",
     "error": "エラー: {{message}}"
   },
   "preview": {

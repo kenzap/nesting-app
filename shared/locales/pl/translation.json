@@ -332,6 +332,10 @@
     "filesExported_few": "Zapisano {{count}} pliki",
     "filesExported_many": "Zapisano {{count}} plików",
     "filesExported_other": "Zapisano {{count}} pliku",
+    "tooSmallToEngrave_one": "{{count}} część za mała do grawerowania",
+    "tooSmallToEngrave_few": "{{count}} części za małe do grawerowania",
+    "tooSmallToEngrave_many": "{{count}} części za małych do grawerowania",
+    "tooSmallToEngrave_other": "{{count}} części za małe do grawerowania",
     "error": "Błąd: {{message}}"
   },
   "preview": {

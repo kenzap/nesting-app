@@ -314,6 +314,8 @@
     "filesSaved_other": "{{count}} फ़ाइलें {{folder}} में सहेजी गईं",
     "filesExported_one": "{{count}} फ़ाइल सहेजी गई",
     "filesExported_other": "{{count}} फ़ाइलें सहेजी गईं",
+    "tooSmallToEngrave_one": "{{count}} पार्ट उकेरने के लिए बहुत छोटा है",
+    "tooSmallToEngrave_other": "{{count}} पार्ट उकेरने के लिए बहुत छोटे हैं",
     "error": "त्रुटि: {{message}}"
   },
   "preview": {

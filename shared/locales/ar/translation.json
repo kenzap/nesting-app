@@ -350,6 +350,12 @@
     "filesExported_few": "تم حفظ {{count}} ملفات",
     "filesExported_many": "تم حفظ {{count}} ملفًا",
     "filesExported_other": "تم حفظ {{count}} ملف",
+    "tooSmallToEngrave_zero": "{{count}} قطع صغيرة جدًا للنقش",
+    "tooSmallToEngrave_one": "{{count}} قطعة صغيرة جدًا للنقش",
+    "tooSmallToEngrave_two": "{{count}} قطعتان صغيرتان جدًا للنقش",
+    "tooSmallToEngrave_few": "{{count}} قطع صغيرة جدًا للنقش",
+    "tooSmallToEngrave_many": "{{count}} قطعة صغيرة جدًا للنقش",
+    "tooSmallToEngrave_other": "{{count}} قطعة صغيرة جدًا للنقش",
     "error": "خطأ: {{message}}"
   },
   "preview": {

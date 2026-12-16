@@ -323,6 +323,9 @@
     "filesExported_one": "{{count}} file salvato",
     "filesExported_many": "{{count}} file salvati",
     "filesExported_other": "{{count}} file salvati",
+    "tooSmallToEngrave_one": "{{count}} pezzo troppo piccolo da incidere",
+    "tooSmallToEngrave_many": "{{count}} pezzi troppo piccoli da incidere",
+    "tooSmallToEngrave_other": "{{count}} pezzi troppo piccoli da incidere",
     "error": "Errore: {{message}}"
   },
   "preview": {

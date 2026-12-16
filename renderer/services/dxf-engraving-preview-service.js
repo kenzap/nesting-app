@@ -207,23 +207,34 @@
         text: engravedText,
         outerPolygon: Array.isArray(outerPolygon) && outerPolygon.length >= 3 ? outerPolygon : fallbackOuter,
         holes,
+        // SVG space: y grows downward.
+        yDown: true,
       })
       : null;
     if (!layout) return '';
-    const { chars, charH, charW, startX, baseY } = layout;
+    const { chars, charH, charW } = layout;
     const parts = [];
+    // Glyph points are in a unit box (y down); the layout places the text
+    // box, which may be turned to fit the part.
+    const at = (point, ox) => layout.point(ox + point[0] * charW, (1 - point[1]) * charH);
 
-    const lineSvg = (a, b, ox, width, opacity = 0.96) =>
-      `<line x1="${f(ox + a[0] * charW)}" y1="${f(baseY + a[1] * charH)}" x2="${f(ox + b[0] * charW)}" y2="${f(baseY + b[1] * charH)}" stroke="${color}" stroke-width="${f(width)}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}" pointer-events="none"/>`;
+    const lineSvg = (a, b, ox, width, opacity = 0.96) => {
+      const p = at(a, ox);
+      const q = at(b, ox);
+      return `<line x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}" stroke="${color}" stroke-width="${f(width)}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}" pointer-events="none"/>`;
+    };
 
     const pathSvg = (loop, ox, width, opacity = 0.92) => {
       if (!Array.isArray(loop) || loop.length < 2) return '';
-      const d = loop.map((point, index) => `${index === 0 ? 'M' : 'L'} ${f(ox + point[0] * charW)} ${f(baseY + point[1] * charH)}`).join(' ') + ' Z';
+      const d = loop.map((point, index) => {
+        const p = at(point, ox);
+        return `${index === 0 ? 'M' : 'L'} ${f(p.x)} ${f(p.y)}`;
+      }).join(' ') + ' Z';
       return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${f(width)}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}" pointer-events="none"/>`;
     };
 
     chars.forEach((ch, index) => {
-      const ox = startX + index * charW * ENGRAVING_LAYOUT_DEFAULTS.charAdvance;
+      const ox = index * charW * ENGRAVING_LAYOUT_DEFAULTS.charAdvance;
       if (visualStyle === 'stroked') {
         const loops = LABEL_OUTLINE_FONT[ch];
         if (Array.isArray(loops) && loops.length) {

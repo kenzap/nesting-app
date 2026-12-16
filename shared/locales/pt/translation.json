@@ -323,7 +323,10 @@
     "filesSaved_many": "{{count}} arquivos salvos em {{folder}}",
     "filesExported_one": "{{count}} arquivo salvo",
     "filesExported_other": "{{count}} arquivos salvos",
-    "filesExported_many": "{{count}} arquivos salvos"
+    "filesExported_many": "{{count}} arquivos salvos",
+    "tooSmallToEngrave_one": "{{count}} peça pequena demais para gravar",
+    "tooSmallToEngrave_other": "{{count}} peças pequenas demais para gravar",
+    "tooSmallToEngrave_many": "{{count}} peças pequenas demais para gravar"
   },
   "preview": {
     "close": "Fechar pré-visualização DXF",
