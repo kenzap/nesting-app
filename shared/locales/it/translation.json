@@ -42,6 +42,7 @@
     "run": "Avvia",
     "stop": "Interrompi",
     "startNesting": "Avvia nesting",
+    "preparingCutouts": "Preparazione dei fori…",
     "stopNesting": "Interrompi nesting",
     "status": {
       "idle": "Inattivo",

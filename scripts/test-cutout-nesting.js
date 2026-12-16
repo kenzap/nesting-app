@@ -33,6 +33,9 @@ assert.equal(cutouts.candidateJobs(items, {...exportsById, 0:{...exportsById[0],
 assert.equal(cutouts.candidateJobs(items, {...exportsById, 0:{...exportsById[0],cutout_holes:undefined}},1).length,0,
   'legacy metadata cannot bypass eligibility checks');
 assert.equal(jobs[0].request.other_holes.length,0,'selected hole is excluded from obstacles');
+const crowded=[items[0],{...items[1],demand:40}];
+assert.equal([...cutouts.preparationJobs(crowded,exportsById,1,new Map())][0].request.items[0].demand,16,
+  'batches are capped at what fits by area: native search returns nothing for oversized batches');
 const frameRing=rect(5,5,90,90);
 const framedExports={...exportsById,0:{...exportsById[0],holes:[hole,frameRing],material_holes:[hole],
   entities:[...exportsById[0].entities,entity(frameRing,'BEND')]}};

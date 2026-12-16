@@ -42,6 +42,7 @@
     "run": "Çalıştır",
     "stop": "Durdur",
     "startNesting": "Yerleşimi başlat",
+    "preparingCutouts": "Boşluklar hazırlanıyor…",
     "stopNesting": "Yerleşimi durdur",
     "status": {
       "idle": "Hazır",

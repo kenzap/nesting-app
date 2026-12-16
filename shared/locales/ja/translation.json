@@ -42,6 +42,7 @@
     "run": "実行",
     "stop": "停止",
     "startNesting": "ネスティングを開始",
+    "preparingCutouts": "穴を準備中…",
     "stopNesting": "ネスティングを停止",
     "status": {
       "idle": "待機中",

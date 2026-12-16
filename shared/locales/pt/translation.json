@@ -42,6 +42,7 @@
     "run": "Executar",
     "stop": "Parar",
     "startNesting": "Iniciar nesting",
+    "preparingCutouts": "Preparando recortes…",
     "stopNesting": "Parar nesting",
     "status": {
       "idle": "Pronto",

@@ -42,6 +42,7 @@
     "run": "运行",
     "stop": "停止",
     "startNesting": "开始排料",
+    "preparingCutouts": "正在准备孔洞…",
     "stopNesting": "停止排料",
     "status": {
       "idle": "就绪",

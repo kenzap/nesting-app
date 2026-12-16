@@ -42,6 +42,7 @@
     "run": "Starten",
     "stop": "Stoppen",
     "startNesting": "Verschachtelung starten",
+    "preparingCutouts": "Ausschnitte werden vorbereitet…",
     "stopNesting": "Verschachtelung anhalten",
     "status": {
       "idle": "Bereit",

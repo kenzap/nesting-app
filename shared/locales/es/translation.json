@@ -42,6 +42,7 @@
     "run": "Ejecutar",
     "stop": "Detener",
     "startNesting": "Iniciar anidado",
+    "preparingCutouts": "Preparando huecos…",
     "stopNesting": "Detener anidado",
     "status": {
       "idle": "Inactivo",

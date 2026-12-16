@@ -63,7 +63,7 @@ function registerCutoutIpc(ipcMain, resolveExecutable, app) {
       timer = setTimeout(() => {
         finish({ success: false, error: 'Cutout preparation timed out' });
         worker.terminate();
-      }, 5000);
+      }, 6000);
     });
   });
 }

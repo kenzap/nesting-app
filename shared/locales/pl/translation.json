@@ -42,6 +42,7 @@
     "run": "Uruchom",
     "stop": "Zatrzymaj",
     "startNesting": "Rozpocznij rozkład",
+    "preparingCutouts": "Przygotowywanie otworów…",
     "stopNesting": "Zatrzymaj rozkład",
     "status": {
       "idle": "Bezczynny",

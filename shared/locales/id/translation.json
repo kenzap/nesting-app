@@ -42,6 +42,7 @@
     "run": "Jalankan",
     "stop": "Hentikan",
     "startNesting": "Mulai nesting",
+    "preparingCutouts": "Menyiapkan lubang…",
     "stopNesting": "Hentikan nesting",
     "status": {
       "idle": "Siap",

@@ -42,6 +42,7 @@
     "run": "Run",
     "stop": "Stop",
     "startNesting": "Start nesting",
+    "preparingCutouts": "Preparing holes…",
     "stopNesting": "Stop nesting",
     "status": {
       "idle": "Idle",

@@ -42,6 +42,7 @@
     "run": "تشغيل",
     "stop": "إيقاف",
     "startNesting": "بدء التعشيق",
+    "preparingCutouts": "جارٍ تجهيز الفتحات…",
     "stopNesting": "إيقاف التعشيق",
     "status": {
       "idle": "جاهز",

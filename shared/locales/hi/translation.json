@@ -42,6 +42,7 @@
     "run": "चलाएँ",
     "stop": "रोकें",
     "startNesting": "नेस्टिंग शुरू करें",
+    "preparingCutouts": "छेद तैयार हो रहे हैं…",
     "stopNesting": "नेस्टिंग रोकें",
     "status": {
       "idle": "तैयार",

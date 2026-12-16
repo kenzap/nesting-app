@@ -18,14 +18,35 @@
     let cutoutTimer;
     let preparingCutouts = false;
 
+    // Run is held (nesting-service checks the flag) until holes are prepared,
+    // otherwise the run would nest every hole empty.
+    function showCutoutsBusy(busy) {
+      state.preparingCutouts = busy;
+      const document = window.document;
+      const button = document?.getElementById('startBtn');
+      if (!button) return;
+      const t = globalScope.NestI18n.t;
+      button.classList.toggle('cutouts-preparing', busy);
+      button.title = t(busy ? 'app.preparingCutouts' : 'app.startNesting');
+      const dot = document.querySelector('#statusChip .status-dot');
+      const label = document.querySelector('#statusChip .status-label');
+      if (!dot || !label) return;
+      const key = busy ? 'app.preparingCutouts' : `app.status.${state.status}`;
+      dot.className = 'status-dot ' + (busy ? 'running' : state.status);
+      label.textContent = t(key);
+      label.dataset.i18n = key;
+    }
+
     function scheduleCutouts() {
       clearTimeout(cutoutTimer);
       cutoutGeneration++;
       window.electronAPI?.cancelCutoutPreparation?.();
       if (!getCurrentNestingSettings().allowCutoutNesting) {
         preparedCutouts.clear();
+        showCutoutsBusy(false);
         return;
       }
+      showCutoutsBusy(state.status !== 'running');
       cutoutTimer = setTimeout(prepareCutouts, 400);
     }
 
@@ -34,6 +55,16 @@
         cutoutTimer = setTimeout(prepareCutouts, 400);
         return;
       }
+      const generation = cutoutGeneration;
+      try {
+        await runCutoutPreparation(generation);
+      } finally {
+        // A newer schedule keeps the indicator on until its own pass ends.
+        if (generation === cutoutGeneration) showCutoutsBusy(false);
+      }
+    }
+
+    async function runCutoutPreparation(generation) {
       if (!getCurrentNestingSettings().allowCutoutNesting || state.supportsCutoutNesting === false || state.status === 'running'
           || !state.files.length || !state.files.every(file => file.shapes?.length)
           || !window.electronAPI?.prepareCutout) return;
@@ -41,7 +72,6 @@
       if (shapes.length > 512 || shapes.reduce((sum, shape) => sum + (shape.polygonPoints?.length || 0)
           + (shape.holes || []).reduce((n, hole) => n + (hole.points?.length || 0), 0), 0) > 20000
           || shapes.reduce((sum, shape) => sum + (shape.exportEntities?.length || 0), 0) > 10000) return;
-      const generation = cutoutGeneration;
       preparingCutouts = true;
       try {
         const currentSettings = getCurrentNestingSettings();
@@ -57,7 +87,15 @@
         for (const job of cutouts.preparationJobs(items, exportItems, settings.partSpacing, preparedCutouts)) {
           if (generation !== cutoutGeneration || state.status === 'running') break;
           if (preparedCutouts.has(job.key)) continue;
-          const result = await window.electronAPI.prepareCutout(job.request);
+          // The native search returns nothing when a batch is too hard for its
+          // budget, so retry with the larger half of the candidates.
+          let items = job.request.items, result;
+          for (;;) {
+            result = await window.electronAPI.prepareCutout({ ...job.request, items });
+            if (generation !== cutoutGeneration || !result.success || result.placements?.length
+                || items.length === 1) break;
+            items = items.slice(0, Math.ceil(items.length / 2));
+          }
           if (generation !== cutoutGeneration) break;
           // Sampling failure is only an exhausted attempt, not a geometric impossibility.
           preparedCutouts.set(job.key, result.success ? result : { placements: [] });
@@ -251,6 +289,7 @@
       if (prepareOnly) return { items, exportItems, settings };
       clearTimeout(cutoutTimer);
       cutoutGeneration++;
+      showCutoutsBusy(false);
       window.electronAPI?.cancelCutoutPreparation?.();
       if (settings.allowCutoutNesting && preparedCutouts.size) {
         const packaged = cutouts.packageItems(items, exportItems,

@@ -59,7 +59,7 @@
         const request = { hole, parent: host.shape.data, other_holes: otherHoles, items: candidates.map(item => ({
           id: item.id, demand: Math.min(item.demand, 64), shape: item.shape,
           allowed_orientations: item.allowed_orientations,
-        })), spacing, budget_ms: 500 };
+        })), spacing, budget_ms: 2000 }; // ponytail: tight frame-in-frame fits need ~1s of native search
         // Exact keys intentionally include coordinates, rotations, spacing and demands.
         jobs.push({ hostId: host.id, key: JSON.stringify(request), request });
         if (jobs.length >= 32) return jobs;
@@ -115,9 +115,16 @@
     for (const job of candidateJobs(items, exports, spacing)) {
       const packed = packageItems(items, exports, previous, ready);
       if (!packed.remaining || !(packed.remaining.get(job.hostId) || packed.packagedHosts.get(job.hostId))) continue;
-      const request = { ...job.request, items: job.request.items.map(item => ({
-        ...item, demand: Math.min(item.demand, packed.remaining.get(item.id) || 0),
-      })).filter(item => item.demand > 0) };
+      // Native search returns nothing at all when it times out on an oversized
+      // batch, so only offer what could fit by area (largest candidates first).
+      // ponytail: area is a loose bound; a smarter batch split if holes stay underfilled.
+      let room = area(job.request.hole);
+      const request = { ...job.request, items: job.request.items.map(item => {
+        const itemArea = area(item.shape.data);
+        const demand = Math.min(item.demand, packed.remaining.get(item.id) || 0, Math.floor(room / itemArea));
+        room -= demand * itemArea;
+        return { ...item, demand };
+      }).filter(item => item.demand > 0) };
       if (!request.items.length) continue;
       const resolved = { ...job, request, key: JSON.stringify(request) };
       previous.push(resolved);

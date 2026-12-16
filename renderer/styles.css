@@ -3665,3 +3665,17 @@ body.platform-linux .linux-menubar {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Inner-cutout preparation still running: Run works, but holes may stay empty. */
+.start-btn.cutouts-preparing:not(.running) {
+  opacity: .6;
+  cursor: wait;
+}
+.start-btn.cutouts-preparing:not(.running)::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1s ease-in-out infinite;
+}

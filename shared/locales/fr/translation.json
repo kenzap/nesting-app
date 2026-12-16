@@ -42,6 +42,7 @@
     "run": "Lancer",
     "stop": "Arrêter",
     "startNesting": "Lancer l’imbrication",
+    "preparingCutouts": "Préparation des découpes…",
     "stopNesting": "Arrêter l’imbrication",
     "status": {
       "idle": "Prêt",

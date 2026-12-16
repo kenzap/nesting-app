@@ -495,7 +495,7 @@
     function bind() {
       // Start button — exports placement JSON, runs Sparrow, and starts polling for results.
       dom.startBtn.addEventListener('click', async () => {
-        if (state.status === 'running') return;
+        if (state.status === 'running' || state.preparingCutouts) return;
 
         const hasFiles = state.files.length > 0;
         const hasSheets = state.sheets.length > 0;
