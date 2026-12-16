@@ -74,6 +74,7 @@
           path: file.path || null,
           bookmark: file.bookmark || null,
           qty: effectiveFileQty(file),
+          colorIndex: Number.isInteger(file.colorIndex) ? file.colorIndex : null,
           shapes: copyGeometry ? clonePlain(file.shapes || null) : file.shapes || null,
           layers: copyGeometry ? clonePlain(file.layers || null) : file.layers || null,
           _multiSketchDetection: typeof file._multiSketchDetection === 'boolean' ? file._multiSketchDetection : null,

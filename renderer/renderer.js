@@ -229,6 +229,7 @@ const settingsModalApi = window.NestSettingsModal.createSettingsModal({
     measureToolApi?.onLanguageChanged();
     partsHistoryApi?.onLanguageChanged();
     exportServiceApi?.refreshUnits();
+    filesPaneApi?.syncFileColors();
     if (state.nestResult && state.sheets.length) canvasViewApi.showNestResult(state.activeStripIndex || 0);
   },
 });
@@ -346,6 +347,7 @@ const canvasViewApi = window.NestCanvasView.createCanvasView({
 });
 
 window.addEventListener('nest-theme-changed', () => {
+  filesPaneApi?.syncFileColors();
   if (typeof window.refreshDXFPreview === 'function') window.refreshDXFPreview();
   if (state.sheets.length) {
     canvasViewApi.showNestResult(state.activeStripIndex || 0);

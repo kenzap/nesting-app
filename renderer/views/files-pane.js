@@ -15,6 +15,26 @@
       };
     }
 
+    // Tints each file's DXF tile with the color its parts get on the canvas.
+    // Cheap enough to rerun on every theme or settings change without
+    // rebuilding the list. With "Color parts by source" off, tiles go back to
+    // the neutral accent style, matching the single-color canvas.
+    function syncFileColors() {
+      const { assignFileColors, colorForFile } = globalScope.NestPartColors;
+      assignFileColors(state.files);
+      const enabled = state.settings?.colorPartsBySource !== false;
+      const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      dom.fileList.querySelectorAll('.file-item[data-file-id]').forEach(li => {
+        const icon = li.querySelector('.file-icon');
+        if (!icon) return;
+        const file = state.files.find(entry => entry.id === li.dataset.fileId);
+        const color = enabled ? colorForFile(file, theme) : null;
+        icon.classList.toggle('part-tinted', !!color);
+        icon.style.setProperty('--part-fill', color ? color.fill : '');
+        icon.style.setProperty('--part-stroke', color ? color.stroke : '');
+      });
+    }
+
     // Rebuilds the DXF files sidebar so it matches current state.
     // Shows each file's shape count, size, and total qty, wires up the ✕ remove buttons,
     // and disables the Clear button when the list is empty.
@@ -29,6 +49,7 @@
         const shapeLabel = t('parts.shapeCount', { count: shapeCount });
         const li = document.createElement('li');
         li.className = `file-item${fitWarning ? ' part-fit-error' : ''}`;
+        li.dataset.fileId = f.id;
         if (fitWarning) {
           li.setAttribute('aria-invalid', 'true');
           li.setAttribute('aria-label', `${f.name}. ${fitWarning.message}`);
@@ -66,6 +87,7 @@
         });
       });
 
+      syncFileColors();
       dom.dropZone.style.display = 'flex';
       window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
     }
@@ -147,6 +169,7 @@
 
     return {
       renderFiles,
+      syncFileColors,
       addFiles,
       removeJobFileById,
       setFitWarnings,

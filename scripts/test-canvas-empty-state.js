@@ -76,6 +76,8 @@ function assertEmpty(hintKey) {
     /window\.addEventListener\('nest-theme-changed', \(\) => \{[\s\S]*?\n\}\);/,
   );
   assert.ok(listener);
+  let fileColorSyncs = 0;
+  context.filesPaneApi = { syncFileColors: () => { fileColorSyncs += 1; } };
   vm.runInContext(listener[0], context);
 
   dom.svgContainer.innerHTML = '<svg>stale geometry</svg>';
@@ -87,6 +89,7 @@ function assertEmpty(hintKey) {
   dom.nestStats.title = 'stale statistics';
   systemThemeChanged({ theme: 'light' });
   assertEmpty('canvas.runToView');
+  assert.equal(fileColorSyncs, 1, 'Parts sidebar tiles follow the theme with the canvas');
   assert.equal(emptyTitle.textContent, i18n.t('canvas.emptyTitle'));
   assert.equal(dom.nestStats.textContent, i18n.t('canvas.runToView'));
   assert.equal(dom.nestStats.title, '');

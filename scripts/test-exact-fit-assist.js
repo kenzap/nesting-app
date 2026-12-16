@@ -41,7 +41,7 @@ async function checkModal() {
     resolveMeasurementSystem: () => 'metric', unitLabel: () => 'mm', fromDisplayLength: Number, formatInputLength: String,
   }, NestI18n: { t: key => key }, electronAPI: { async saveAppSettings(value) { saved = structuredClone(value); return { success: true }; } } };
   vm.runInNewContext(fs.readFileSync(path.join(root, 'renderer/views/settings-modal.js'), 'utf8'), {
-    window, CustomEvent, document: {
+    window, CustomEvent, performance, document: {
       documentElement: { dataset: {} }, querySelectorAll: () => [],
       getElementById: id => ({ exactFitAssistHint: hint, exactFitAssistUnavailableHint: unavailableHint })[id] || null,
     },

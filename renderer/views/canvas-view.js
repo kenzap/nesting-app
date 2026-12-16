@@ -30,63 +30,30 @@
         && document.documentElement.getAttribute('data-theme') === 'light';
     }
 
-    // Per-source part palettes. Each source DXF gets one entry; if more than 8
-    // sources are loaded the palette wraps. Ordering alternates warm/cool so
-    // consecutive sources stay perceptually distinct. Blue (index 0) matches
-    // the app accent so single-file jobs look identical to the pre-coloring
-    // behavior.
-    const PART_PALETTE_LIGHT = Object.freeze([
-      { fill: '#bfdbfe', stroke: '#3b7de8' },
-      { fill: '#fde68a', stroke: '#f59e0b' },
-      { fill: '#a7f3d0', stroke: '#10b981' },
-      { fill: '#fecdd3', stroke: '#f43f5e' },
-      { fill: '#ddd6fe', stroke: '#8b5cf6' },
-      { fill: '#fed7aa', stroke: '#f97316' },
-      { fill: '#bae6fd', stroke: '#0ea5e9' },
-      { fill: '#cbd5e1', stroke: '#64748b' },
-    ]);
-    const PART_PALETTE_DARK = Object.freeze([
-      { fill: '#1a2744', stroke: '#4f8ef7' },
-      { fill: '#3a2c0d', stroke: '#fbbf24' },
-      { fill: '#12332a', stroke: '#34d399' },
-      { fill: '#3a1e26', stroke: '#fb7185' },
-      { fill: '#241f3a', stroke: '#a78bfa' },
-      { fill: '#3a2617', stroke: '#fb923c' },
-      { fill: '#0f2b3a', stroke: '#38bdf8' },
-      { fill: '#252c37', stroke: '#94a3b8' },
-    ]);
-
-    // Assigns a palette entry to each item_id based on its source DXF.
-    // Items sharing a source file share a color; new sources cycle through
-    // the palette in the order they first appear. Returns Map<itemId, color>.
-    // Returns null when the Appearance → "Color parts by source" toggle is off
-    // so callers fall back to the theme default (single color for all parts).
+    // Maps each placed item_id to its source file's color. Colors belong to
+    // the file (see utils/part-colors.js), so a file looks the same on every
+    // sheet and matches its tile in the Parts sidebar. Returns null when the
+    // Appearance → "Color parts by source" toggle is off so callers fall back
+    // to the theme default (single color for all parts). Items whose file is
+    // no longer in the job also get the default.
     function buildItemColorMap() {
       const settings = getCurrentNestingSettings();
       if (settings?.colorPartsBySource === false) return null;
       const items = globalScope.layoutEditorApi?.exportItemsForStrip?.(state.nestResult?.strips?.[state.activeStripIndex || 0])
         || state.lastPlacementExportItems;
       if (!items || typeof items !== 'object') return null;
-      const ids = Object.keys(items).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-      if (!ids.length) return null;
 
-      const palette = isLightTheme() ? PART_PALETTE_LIGHT : PART_PALETTE_DARK;
-      const sourceColor = new Map();
+      const { assignFileColors, colorForFile, fileForItem } = globalScope.NestPartColors;
+      assignFileColors(state.files);
+      const theme = isLightTheme() ? 'light' : 'dark';
       const itemColor = new Map();
-      let nextIndex = 0;
-
-      ids.forEach(id => {
-        const src = items[id]?.source_file || items[id]?.source_name || `__id_${id}`;
-        let color = sourceColor.get(src);
-        if (!color) {
-          color = palette[nextIndex % palette.length];
-          sourceColor.set(src, color);
-          nextIndex += 1;
-        }
-        itemColor.set(id, color);
+      Object.keys(items).forEach(key => {
+        const id = Number(key);
+        if (!Number.isFinite(id)) return;
+        const color = colorForFile(fileForItem(state.files, items[key]), theme);
+        if (color) itemColor.set(id, color);
       });
-
-      return itemColor;
+      return itemColor.size ? itemColor : null;
     }
 
     // Sparrow nests outer contours only, so its SVG part definitions have no
@@ -796,14 +763,11 @@
         const sameStrip = previousIndex === String(sheetIndex);
         const sourcePath = String(strip.svg_path || '');
         const sourcePreviewState = String(!!(strip.is_preview || state.nestResult.is_preview));
-        const isRemainder = !!(strip.is_remainder_preview || strip.is_retained_preview);
-        const needsExactComparison = isRemainder || strip.manual_edits !== undefined
-          || !!globalScope.layoutEditorApi?.isActive();
-        // Small placement changes can fall between sampled hash positions.
-        // Editing (including undo/reset) must compare the actual SVG as well.
-        const sameSvg = sameStrip && dom.svgContainer.dataset.svgLen === String(styled.length)
-          && dom.svgContainer.dataset.svgHash === quickSvgHash(styled)
-          && (!needsExactComparison || displayedExactSvg === styled);
+        // Compare the actual SVG, not just the sampled hash: small placement
+        // edits and recolors (theme, "Color parts by source", one hex color
+        // swapped for another of the same length) fall between the sampled
+        // hash positions and would otherwise leave the old drawing up.
+        const sameSvg = sameStrip && displayedExactSvg === styled;
         const sameSource = sameStrip
           && dom.svgContainer.dataset.svgSource === sourcePath
           && dom.svgContainer.dataset.svgPreview === sourcePreviewState;
@@ -826,7 +790,7 @@
           dom.svgContainer.dataset.svgHash = quickSvgHash(styled);
           dom.svgContainer.dataset.svgSource = sourcePath;
           dom.svgContainer.dataset.svgPreview = sourcePreviewState;
-          displayedExactSvg = needsExactComparison ? styled : null;
+          displayedExactSvg = styled;
         }
         dom.svgContainer.style.display = 'grid';
         dom.emptyState.style.display = 'none';

@@ -27,6 +27,7 @@ const window = {
   dispatchEvent() {},
   NestHelpers: {},
   NestCutoutPackages: require('../shared/cutout-packages'),
+  NestPartColors: require('../renderer/utils/part-colors'),
   NestUnits: {
     resolveMeasurementSystem: () => 'metric',
     formatDimensions: require('../shared/units').formatDimensions,

@@ -941,6 +941,18 @@ body.platform-linux .linux-menubar {
   letter-spacing: .04em;
 }
 
+/* Tile tinted with the file's part color, so the list doubles as the canvas
+   legend. --part-fill / --part-stroke are set per row from part-colors.js. */
+.file-icon.part-tinted {
+  background: var(--part-fill);
+  border-color: var(--part-stroke);
+  color: var(--part-stroke);
+}
+/* Light fills are pastel; the raw stroke color is too faint as label text. */
+[data-theme="light"] .file-item:not(.part-fit-error) .file-icon.part-tinted {
+  color: color-mix(in srgb, var(--part-stroke) 55%, #000);
+}
+
 .file-info { flex: 1; min-width: 0; }
 
 .file-name {
