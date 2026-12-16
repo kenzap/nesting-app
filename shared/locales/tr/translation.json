@@ -47,7 +47,13 @@
       "idle": "Hazır",
       "running": "Çalışıyor…",
       "done": "Tamamlandı",
-      "error": "Hata"
+      "error": "Hata",
+      "timeLeft": "{{time}} kaldı",
+      "finishing": "Tamamlanıyor…",
+      "stopping": "Durduruluyor…",
+      "timeLimit": "Süre sınırı {{time}}",
+      "timeLimitEarly": "Süre sınırı {{time}} · daha erken bitebilir",
+      "preparing": "Hazırlanıyor…"
     }
   },
   "language": {

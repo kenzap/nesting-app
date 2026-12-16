@@ -47,7 +47,13 @@
       "idle": "Siap",
       "running": "Berjalan…",
       "done": "Selesai",
-      "error": "Kesalahan"
+      "error": "Kesalahan",
+      "timeLeft": "Sisa {{time}}",
+      "finishing": "Menyelesaikan…",
+      "stopping": "Menghentikan…",
+      "timeLimit": "Batas waktu {{time}}",
+      "timeLimitEarly": "Batas waktu {{time}} · bisa selesai lebih cepat",
+      "preparing": "Menyiapkan…"
     }
   },
   "language": {

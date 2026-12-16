@@ -47,7 +47,13 @@
       "idle": "جاهز",
       "running": "قيد التشغيل…",
       "done": "مكتمل",
-      "error": "خطأ"
+      "error": "خطأ",
+      "timeLeft": "متبقٍ {{time}}",
+      "finishing": "جارٍ الإنهاء…",
+      "stopping": "جارٍ الإيقاف…",
+      "timeLimit": "الحد الزمني {{time}}",
+      "timeLimitEarly": "الحد الزمني {{time}} · قد ينتهي مبكرًا",
+      "preparing": "جارٍ التحضير…"
     }
   },
   "language": {

@@ -18,11 +18,12 @@ function setup(overrides = {}) {
     addEventListener(_, fn) { this.click = fn; } });
   const state = { status: 'idle', files: [{}], sheets: [{ width: 400, height: 400, widthMode: 'fixed' }] };
   const dom = { startBtn: button(), stopBtn: button(), nestStats: {} };
-  const calls = { run: 0, stop: [], intervals: new Set() };
+  const calls = { run: 0, stop: [], intervals: new Set(), events: [] };
   const window = {
     NestI18n: { t: key => key },
     setInterval: fn => { calls.intervals.add(fn); return fn; },
     setTimeout: fn => setTimeout(fn, 0),
+    dispatchEvent: event => calls.events.push(event.type),
     electronAPI: {
       async runSparrow() { calls.run++; return { success: true, runId: `run-${calls.run}` }; },
       async stopSparrow(id) { calls.stop.push(id); return { success: true }; },
@@ -31,6 +32,7 @@ function setup(overrides = {}) {
     },
   };
   const context = vm.createContext({ window, clearInterval: id => calls.intervals.delete(id),
+    CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
     console: { error() {}, debug() {}, groupCollapsed() {}, groupEnd() {} } });
   vm.runInContext(helpersSource, context);
   vm.runInContext(source, context);
@@ -54,6 +56,7 @@ async function tests() {
     exported.resolve({ payload: {} });
     await running;
     assert.equal(calls.run, 0, 'Stop during preparation must prevent launch');
+    assert.deepEqual(calls.events, ['nest-run-stopping'], 'the countdown never starts for a run stopped before launch');
     assert.equal(state.status, 'idle');
     assert.equal(dom.startBtn.disabled, false);
   }
@@ -68,17 +71,34 @@ async function tests() {
     else launch.resolve({ success: true, runId: 'delayed-run' });
     await running;
     assert.deepEqual(calls.stop, failedLaunch ? [] : ['delayed-run']);
+    assert.deepEqual(calls.events, ['nest-run-stopping'], 'a launch that arrives after Stop starts no countdown');
     assert.equal(state.status, 'idle');
     assert.equal(dom.startBtn.disabled, false);
     assert.equal(calls.intervals.size, 0);
   }
   {
+    // The status chip leaves "Preparing…" once the engine reports it is
+    // optimizing; the signal is sent once per run.
+    let optimizing = false;
+    const { dom, calls } = setup({ api: {
+      async pollSparrow() { return { success: true, status: 'running', optimizing }; },
+    } });
+    await dom.startBtn.click();
+    assert.deepEqual(calls.events, ['nest-run-started'], 'still setting up');
+    optimizing = true;
+    for (const poll of calls.intervals) await poll();
+    for (const poll of calls.intervals) await poll();
+    assert.deepEqual(calls.events, ['nest-run-started', 'nest-run-optimizing']);
+    await dom.stopBtn.click();
+  }
+  {
     let attempts = 0;
-    const { state, dom } = setup({ api: {
+    const { state, dom, calls } = setup({ api: {
       async stopSparrow() { return { success: ++attempts > 1, error: 'temporary failure' }; },
       async pollSparrow() { return { success: true, status: attempts > 1 ? 'stopped' : 'running' }; },
     } });
     await dom.startBtn.click();
+    assert.deepEqual(calls.events, ['nest-run-started'], 'a launched run starts the countdown');
     await dom.stopBtn.click();
     assert.equal(state.status, 'running');
     assert.equal(dom.stopBtn.disabled, false, 'failed Stop must be retryable');

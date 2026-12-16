@@ -32,6 +32,7 @@
     "test:part-hover-tooltip": "node scripts/test-part-hover-tooltip.js",
     "test:part-colors": "node scripts/test-part-colors.js",
     "test:stale-result-banner": "node scripts/test-stale-result-banner.js",
+    "test:run-countdown": "node scripts/test-run-countdown.js",
     "test:parts-history": "node scripts/test-parts-history.js",
     "test:shared-edges": "node scripts/test-shared-edges.js",
     "test:dxf-shared-edges": "node scripts/test-dxf-shared-edge-export.js",

@@ -47,7 +47,13 @@
       "idle": "待機中",
       "running": "実行中…",
       "done": "完了",
-      "error": "エラー"
+      "error": "エラー",
+      "timeLeft": "残り {{time}}",
+      "finishing": "仕上げ中…",
+      "stopping": "停止中…",
+      "timeLimit": "制限時間 {{time}}",
+      "timeLimitEarly": "制限時間 {{time}} · 早く終わる場合があります",
+      "preparing": "準備中…"
     }
   },
   "language": {

@@ -47,7 +47,13 @@
       "idle": "Bereit",
       "running": "Wird ausgeführt…",
       "done": "Abgeschlossen",
-      "error": "Fehler"
+      "error": "Fehler",
+      "timeLeft": "Noch {{time}}",
+      "finishing": "Wird abgeschlossen…",
+      "stopping": "Wird gestoppt…",
+      "timeLimit": "Zeitlimit {{time}}",
+      "timeLimitEarly": "Zeitlimit {{time}} · kann früher enden",
+      "preparing": "Wird vorbereitet…"
     }
   },
   "language": {

@@ -119,6 +119,8 @@ function setStatus(status) {
     error: t('app.status.error'),
   };
   label.textContent = labels[status] || status;
+  // Keeps a later translation pass from putting back the initial "Idle".
+  if (labels[status]) label.dataset.i18n = `app.status.${status}`;
   window.dispatchEvent(new CustomEvent('nest-status-changed'));
 }
 
@@ -397,6 +399,7 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
 // Out-of-date notice over the canvas once the parts list no longer matches
 // the layout on screen.
 const staleResultBannerApi = window.NestStaleResultBanner.createStaleResultBanner({ state, dom });
+const runCountdownApi = window.NestRunCountdown.createRunCountdown({ state, dom });
 
 // Parts history — persisted snapshot stack that powers the revert popover
 // in the Parts header. Snapshots only fire when a nesting run starts, so this
@@ -764,6 +767,7 @@ function bindOverlayClose() {
   await window.NestI18n?.initialize?.();
   filesPaneApi.bind();
   staleResultBannerApi.bind();
+  runCountdownApi.bind();
   sheetsPaneApi.renderSheets();
   sheetModalApi.bind();
   settingsModalApi.bind();

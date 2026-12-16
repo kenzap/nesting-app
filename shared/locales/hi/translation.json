@@ -47,7 +47,13 @@
       "idle": "तैयार",
       "running": "चल रहा है…",
       "done": "पूर्ण",
-      "error": "त्रुटि"
+      "error": "त्रुटि",
+      "timeLeft": "{{time}} शेष",
+      "finishing": "पूरा हो रहा है…",
+      "stopping": "रोका जा रहा है…",
+      "timeLimit": "समय सीमा {{time}}",
+      "timeLimitEarly": "समय सीमा {{time}} · पहले भी पूरा हो सकता है",
+      "preparing": "तैयारी हो रही है…"
     }
   },
   "language": {

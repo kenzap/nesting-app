@@ -47,7 +47,13 @@
       "idle": "就绪",
       "running": "运行中…",
       "done": "完成",
-      "error": "错误"
+      "error": "错误",
+      "timeLeft": "剩余 {{time}}",
+      "finishing": "正在完成…",
+      "stopping": "正在停止…",
+      "timeLimit": "时间限制 {{time}}",
+      "timeLimitEarly": "时间限制 {{time}} · 可能提前完成",
+      "preparing": "正在准备…"
     }
   },
   "language": {

@@ -47,7 +47,13 @@
       "idle": "Ожидание",
       "running": "Выполняется…",
       "done": "Готово",
-      "error": "Ошибка"
+      "error": "Ошибка",
+      "timeLeft": "Осталось {{time}}",
+      "finishing": "Завершение…",
+      "stopping": "Остановка…",
+      "timeLimit": "Лимит времени {{time}}",
+      "timeLimitEarly": "Лимит времени {{time}} · может завершиться раньше",
+      "preparing": "Подготовка…"
     }
   },
   "language": {

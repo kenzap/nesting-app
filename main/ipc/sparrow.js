@@ -57,6 +57,10 @@ function nativeBaseDir() {
   return path.join(__dirname, '..', '..', ...relativeParts);
 }
 
+// The engine logs this once setup is done and the solver starts optimizing
+// (the time limit has been running since the process started).
+const OPTIMIZING_MARKER = '[EXPL] starting optimization';
+
 function resolveNativeExecutable(baseName) {
   return path.join(nativeBaseDir(), nativeExecutableName(baseName));
 }
@@ -738,7 +742,17 @@ function registerSparrowIpc() {
 
       child.stdout.on('data', chunk => {
         const run = sparrowRuns.get(runId);
-        if (run) run.stdout += chunk.toString();
+        if (!run) return;
+        const text = chunk.toString();
+        run.stdout += text;
+        // Big jobs spend a while setting up (choosing the sheet count, laying
+        // out a first placement) before the solver starts optimizing; the app
+        // shows "Preparing…" until then. Searches only the new text plus a
+        // marker's length before it, in case the line was split across chunks.
+        if (!run.optimizing) {
+          const from = Math.max(0, run.stdout.length - text.length - OPTIMIZING_MARKER.length);
+          run.optimizing = run.stdout.indexOf(OPTIMIZING_MARKER, from) !== -1;
+        }
       });
       child.stderr.on('data', chunk => {
         const run = sparrowRuns.get(runId);
@@ -852,6 +866,7 @@ function registerSparrowIpc() {
       inputPath: run.inputPath,
       stdout: run.stdout,
       stderr: run.stderr,
+      optimizing: !!run.optimizing,
       exitCode: run.exitCode,
       summaryPath: artifacts.summaryPath,
       summary: artifacts.summary,

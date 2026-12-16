@@ -28,6 +28,8 @@
       let sparrowRunAborted = false;
       let activeSparrowRunId = null;
       let completedFinalizationPolls = 0;
+      // Whether this run's "now optimizing" signal has been sent (run-countdown.js).
+      let optimizingAnnounced = false;
       const MAX_COMPLETED_FINALIZATION_POLLS = 8;
       const STOP_FINALIZATION_POLL_MS = 250;
       const MAX_STOP_FINALIZATION_POLLS = 300;
@@ -307,6 +309,13 @@
         err.sparrowDetails = failure.details;
         throw err;
       }
+      // The engine has finished setting up and is optimizing (or, with an
+      // engine that doesn't log that, has drawn its first preview): the status
+      // chip switches from "Preparing…" to counting down.
+      if (!optimizingAnnounced && (result.optimizing || result.summary?.strips?.length)) {
+        optimizingAnnounced = true;
+        globalScope.dispatchEvent(new CustomEvent('nest-run-optimizing'));
+      }
       if (sparrowRunAborted && ['running', 'stopping'].includes(result.status)) return result;
 
       if (result.status !== 'completed') {
@@ -510,6 +519,7 @@
         setStatus('running');
         sparrowRunAborted = false;
         activeSparrowRunId = null;
+        optimizingAnnounced = false;
         dom.startBtn.classList.add('running');
         dom.startBtn.disabled = true;
         dom.stopBtn.disabled = false;
@@ -624,6 +634,11 @@
           activeSparrowRunId = result.runId;
           state.nestRunId = result.runId;
           if (sparrowRunAborted) { await stopActiveRun(result.runId); return; }
+          // The engine is running: the status chip counts down its time
+          // budget from here (run-countdown.js).
+          globalScope.dispatchEvent(new CustomEvent('nest-run-started', {
+            detail: { seconds: sparrowOptions.globalTime, earlyStop: sparrowOptions.earlyTermination },
+          }));
           setNestStatsTone('');
           dom.nestStats.textContent = t('nesting.placementRunning');
           dom.nestStats.title = result.inputPath || '';
@@ -654,6 +669,7 @@
         const runId = activeSparrowRunId;
 
         sparrowRunAborted = true;
+        globalScope.dispatchEvent(new CustomEvent('nest-run-stopping'));
         clearInterval(nestInterval);
         nestInterval = null;
         setNestStatsTone('');

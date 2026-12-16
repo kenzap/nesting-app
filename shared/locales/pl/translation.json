@@ -47,7 +47,13 @@
       "idle": "Bezczynny",
       "running": "W toku…",
       "done": "Ukończono",
-      "error": "Błąd"
+      "error": "Błąd",
+      "timeLeft": "Pozostało {{time}}",
+      "finishing": "Kończenie…",
+      "stopping": "Zatrzymywanie…",
+      "timeLimit": "Limit czasu {{time}}",
+      "timeLimitEarly": "Limit czasu {{time}} · może skończyć wcześniej",
+      "preparing": "Przygotowywanie…"
     }
   },
   "language": {
