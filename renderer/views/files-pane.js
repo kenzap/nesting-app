@@ -15,6 +15,19 @@
       };
     }
 
+    // Nesting outline of the file's largest visible shape, drawn in the tile's
+    // own color (currentColor), or the plain "DXF" label while still parsing.
+    function fileThumbnail(file) {
+      const shapes = (file.shapes || []).filter(shape => shape.visible !== false && shape.pathData
+        && shape.bbox?.w > 0 && shape.bbox?.h > 0);
+      if (!shapes.length) return 'DXF';
+      const shape = shapes.reduce((a, b) => (b.bbox.w * b.bbox.h > a.bbox.w * a.bbox.h ? b : a));
+      const pad = Math.max(shape.bbox.w, shape.bbox.h) * 0.06;
+      return `<svg class="file-thumb" viewBox="${-pad} ${-pad} ${shape.bbox.w + pad * 2} ${shape.bbox.h + pad * 2}" aria-hidden="true">`
+        + `<path d="${shape.pathData}" fill="currentColor" fill-opacity="0.18" fill-rule="${shape.fillRule || 'evenodd'}"`
+        + ` stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+    }
+
     // Tints each file's DXF tile with the color its parts get on the canvas.
     // Cheap enough to rerun on every theme or settings change without
     // rebuilding the list. With "Color parts by source" off, tiles go back to
@@ -165,7 +178,7 @@
           </button>` : `
           <div class="file-qty-total" style="--qty-chars:${qtyChars}">${effectiveFileQty(f)}</div>`;
         li.innerHTML = `
-          <div class="file-icon">DXF</div>
+          <div class="file-icon">${fileThumbnail(f)}</div>
           <div class="file-info">
             <div class="file-name" title="${f.name}">${f.name}${fitWarning ? `
               <span class="fit-pill" role="status">${t('parts.tooLarge')}</span>` : ''}</div>
