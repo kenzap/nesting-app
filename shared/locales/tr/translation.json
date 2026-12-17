@@ -267,7 +267,10 @@
     "pieceCount_one": "{{count}} parça",
     "pieceCount_other": "{{count}} parça",
     "stepHint": "Tekrarlamak için basılı tutun · ±{{step}} için Shift",
-    "editShapeQuantities": "Kontur başına miktarları düzenle"
+    "editShapeQuantities": "Kontur başına miktarları düzenle",
+    "multiply": "Siparişi tekrarla: tüm miktarları çarp",
+    "multiplyBy": "Tüm miktarları şununla çarp",
+    "multiplyApply": "Uygula"
   },
   "canvas": {
     "sheets": "Levhalar",

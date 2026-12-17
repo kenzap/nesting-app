@@ -267,7 +267,10 @@
     "pieceCount_one": "{{count}} 件",
     "pieceCount_other": "{{count}} 件",
     "stepHint": "按住可连续调整 · 按住 Shift 以 ±{{step}} 调整",
-    "editShapeQuantities": "按轮廓编辑数量"
+    "editShapeQuantities": "按轮廓编辑数量",
+    "multiply": "重复订单：所有数量乘以倍数",
+    "multiplyBy": "所有数量乘以",
+    "multiplyApply": "应用"
   },
   "canvas": {
     "sheets": "板材",

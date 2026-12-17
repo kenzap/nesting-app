@@ -279,7 +279,10 @@
     "pieceCount_many": "{{count}} деталей",
     "pieceCount_other": "{{count}} детали",
     "stepHint": "Удерживайте для повтора · Shift — шаг ±{{step}}",
-    "editShapeQuantities": "Изменить количество по контурам"
+    "editShapeQuantities": "Изменить количество по контурам",
+    "multiply": "Повторить заказ: умножить все количества",
+    "multiplyBy": "Умножить все количества на",
+    "multiplyApply": "Применить"
   },
   "canvas": {
     "sheets": "Листы",

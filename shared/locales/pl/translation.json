@@ -279,7 +279,10 @@
     "pieceCount_many": "{{count}} części",
     "pieceCount_other": "{{count}} części",
     "stepHint": "Przytrzymaj, aby powtarzać · Shift: ±{{step}}",
-    "editShapeQuantities": "Edytuj liczby dla konturów"
+    "editShapeQuantities": "Edytuj liczby dla konturów",
+    "multiply": "Powtórz zamówienie: pomnóż wszystkie ilości",
+    "multiplyBy": "Pomnóż wszystkie ilości przez",
+    "multiplyApply": "Zastosuj"
   },
   "canvas": {
     "sheets": "Arkusze",

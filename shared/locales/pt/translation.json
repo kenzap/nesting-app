@@ -273,7 +273,10 @@
     "layerCount_many": "{{count}} camadas",
     "pieceCount_many": "{{count}} peças",
     "stepHint": "Mantenha pressionado para repetir · Shift para ±{{step}}",
-    "editShapeQuantities": "Editar quantidades por contorno"
+    "editShapeQuantities": "Editar quantidades por contorno",
+    "multiply": "Repetir pedido: multiplicar todas as quantidades",
+    "multiplyBy": "Multiplicar todas as quantidades por",
+    "multiplyApply": "Aplicar"
   },
   "canvas": {
     "sheets": "Folhas",

@@ -267,7 +267,10 @@
     "pieceCount_one": "{{count}} piece",
     "pieceCount_other": "{{count}} pieces",
     "stepHint": "Hold to repeat · Shift for ±{{step}}",
-    "editShapeQuantities": "Edit quantities per shape"
+    "editShapeQuantities": "Edit quantities per shape",
+    "multiply": "Repeat order: multiply all quantities",
+    "multiplyBy": "Multiply all quantities by",
+    "multiplyApply": "Apply"
   },
   "canvas": {
     "sheets": "Sheets",
