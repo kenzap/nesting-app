@@ -211,7 +211,14 @@
     "pierceTime": "ピアス1回の時間",
     "machineRate": "マシン時間単価",
     "machineRateHelp": "マシン1時間あたりのコスト。0 でコスト見積もりを非表示。",
-    "perHour": "/時間"
+    "perHour": "/時間",
+    "pierceTimeHelp": "各輪郭は材料を貫通するピアスから始まります。短い停止と次の輪郭への移動も含みます。",
+    "pierceNone": "なし (0 秒)",
+    "pierceWood": "木材・段ボール・紙 (0.1 秒)",
+    "pierceAcrylic": "アクリル・樹脂 (0.2 秒)",
+    "pierceThinMetal": "薄い金属 3 mm まで (0.5 秒)",
+    "pierceMetal": "金属 3–6 mm (1 秒)",
+    "pierceThickMetal": "厚い金属 6 mm 超 (2 秒)"
   },
   "sheet": {
     "add": "シートを追加",

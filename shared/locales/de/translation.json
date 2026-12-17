@@ -211,7 +211,14 @@
     "pierceTime": "Zeit pro Einstich",
     "machineRate": "Maschinenstundensatz",
     "machineRateHelp": "Was Sie eine Maschinenstunde kostet. 0 blendet die Kostenschätzung aus.",
-    "perHour": "pro Stunde"
+    "perHour": "pro Stunde",
+    "pierceTimeHelp": "Jede Kontur beginnt mit dem Durchstechen des Materials. Enthält den kurzen Halt und die Fahrt zur nächsten Kontur.",
+    "pierceNone": "Keine (0 s)",
+    "pierceWood": "Holz, Karton, Papier (0,1 s)",
+    "pierceAcrylic": "Acryl, Kunststoffe (0,2 s)",
+    "pierceThinMetal": "Dünnes Metall, bis 3 mm (0,5 s)",
+    "pierceMetal": "Metall 3–6 mm (1 s)",
+    "pierceThickMetal": "Dickes Metall, über 6 mm (2 s)"
   },
   "sheet": {
     "add": "Tafel hinzufügen",

@@ -213,7 +213,14 @@
     "pierceTime": "Temps par perçage",
     "machineRate": "Taux horaire machine",
     "machineRateHelp": "Ce que vous coûte une heure de machine. 0 masque l’estimation du coût.",
-    "perHour": "par heure"
+    "perHour": "par heure",
+    "pierceTimeHelp": "Chaque contour commence par percer la matière. Inclut le bref arrêt et le déplacement vers le contour suivant.",
+    "pierceNone": "Aucun (0 s)",
+    "pierceWood": "Bois, carton, papier (0,1 s)",
+    "pierceAcrylic": "Acrylique, plastiques (0,2 s)",
+    "pierceThinMetal": "Métal fin, jusqu’à 3 mm (0,5 s)",
+    "pierceMetal": "Métal 3–6 mm (1 s)",
+    "pierceThickMetal": "Métal épais, plus de 6 mm (2 s)"
   },
   "sheet": {
     "add": "Ajouter une tôle",

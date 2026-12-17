@@ -213,7 +213,14 @@
     "pierceTime": "Tempo per foratura",
     "machineRate": "Costo orario macchina",
     "machineRateHelp": "Quanto ti costa un’ora di macchina. 0 nasconde la stima del costo.",
-    "perHour": "all’ora"
+    "perHour": "all’ora",
+    "pierceTimeHelp": "Ogni contorno inizia forando il materiale. Include la breve sosta e lo spostamento al contorno successivo.",
+    "pierceNone": "Nessuno (0 s)",
+    "pierceWood": "Legno, cartone, carta (0,1 s)",
+    "pierceAcrylic": "Acrilico, plastica (0,2 s)",
+    "pierceThinMetal": "Metallo sottile, fino a 3 mm (0,5 s)",
+    "pierceMetal": "Metallo 3–6 mm (1 s)",
+    "pierceThickMetal": "Metallo spesso, oltre 6 mm (2 s)"
   },
   "sheet": {
     "add": "Aggiungi foglio",

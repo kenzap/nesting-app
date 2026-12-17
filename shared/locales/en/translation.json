@@ -211,7 +211,14 @@
     "pierceTime": "Time per pierce",
     "machineRate": "Machine rate",
     "machineRateHelp": "What an hour of machine time costs you. 0 hides the cost estimate.",
-    "perHour": "per hour"
+    "perHour": "per hour",
+    "pierceTimeHelp": "Each contour starts by burning through the material. Includes the short stop and move to the next contour.",
+    "pierceNone": "None (0 s)",
+    "pierceWood": "Wood, cardboard, paper (0.1 s)",
+    "pierceAcrylic": "Acrylic, plastics (0.2 s)",
+    "pierceThinMetal": "Thin metal, up to 3 mm (0.5 s)",
+    "pierceMetal": "Metal 3–6 mm (1 s)",
+    "pierceThickMetal": "Thick metal, over 6 mm (2 s)"
   },
   "sheet": {
     "add": "Add Sheet",

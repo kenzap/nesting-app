@@ -211,7 +211,14 @@
     "pierceTime": "Waktu per tembus",
     "machineRate": "Tarif mesin",
     "machineRateHelp": "Biaya satu jam mesin. 0 menyembunyikan perkiraan biaya.",
-    "perHour": "per jam"
+    "perHour": "per jam",
+    "pierceTimeHelp": "Setiap kontur dimulai dengan menembus bahan. Termasuk jeda singkat dan perpindahan ke kontur berikutnya.",
+    "pierceNone": "Tidak ada (0 dtk)",
+    "pierceWood": "Kayu, karton, kertas (0,1 dtk)",
+    "pierceAcrylic": "Akrilik, plastik (0,2 dtk)",
+    "pierceThinMetal": "Logam tipis, hingga 3 mm (0,5 dtk)",
+    "pierceMetal": "Logam 3–6 mm (1 dtk)",
+    "pierceThickMetal": "Logam tebal, di atas 6 mm (2 dtk)"
   },
   "sheet": {
     "add": "Tambah lembar",

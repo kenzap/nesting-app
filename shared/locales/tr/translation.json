@@ -211,7 +211,14 @@
     "pierceTime": "Delme başına süre",
     "machineRate": "Makine saat ücreti",
     "machineRateHelp": "Bir makine saatinin size maliyeti. 0 maliyet tahminini gizler.",
-    "perHour": "saat başına"
+    "perHour": "saat başına",
+    "pierceTimeHelp": "Her kontur malzemeyi delerek başlar. Kısa duruşu ve sonraki kontura geçişi de içerir.",
+    "pierceNone": "Yok (0 sn)",
+    "pierceWood": "Ahşap, karton, kâğıt (0,1 sn)",
+    "pierceAcrylic": "Akrilik, plastik (0,2 sn)",
+    "pierceThinMetal": "İnce metal, 3 mm’ye kadar (0,5 sn)",
+    "pierceMetal": "Metal 3–6 mm (1 sn)",
+    "pierceThickMetal": "Kalın metal, 6 mm üzeri (2 sn)"
   },
   "sheet": {
     "add": "Levha Ekle",

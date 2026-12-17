@@ -213,7 +213,14 @@
     "pierceTime": "Tiempo por perforado",
     "machineRate": "Tarifa de máquina",
     "machineRateHelp": "Lo que te cuesta una hora de máquina. 0 oculta la estimación de coste.",
-    "perHour": "por hora"
+    "perHour": "por hora",
+    "pierceTimeHelp": "Cada contorno empieza atravesando el material. Incluye la pequeña parada y el movimiento al siguiente contorno.",
+    "pierceNone": "Ninguno (0 s)",
+    "pierceWood": "Madera, cartón, papel (0,1 s)",
+    "pierceAcrylic": "Metacrilato, plásticos (0,2 s)",
+    "pierceThinMetal": "Metal fino, hasta 3 mm (0,5 s)",
+    "pierceMetal": "Metal de 3 a 6 mm (1 s)",
+    "pierceThickMetal": "Metal grueso, más de 6 mm (2 s)"
   },
   "sheet": {
     "add": "Añadir hoja",

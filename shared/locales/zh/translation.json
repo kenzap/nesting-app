@@ -211,7 +211,14 @@
     "pierceTime": "每次穿孔时间",
     "machineRate": "机器费率",
     "machineRateHelp": "机器每小时的成本。0 表示不显示成本估算。",
-    "perHour": "每小时"
+    "perHour": "每小时",
+    "pierceTimeHelp": "每个轮廓都从穿透材料开始。包含短暂停顿和移动到下一个轮廓的时间。",
+    "pierceNone": "无 (0 秒)",
+    "pierceWood": "木材、纸板、纸 (0.1 秒)",
+    "pierceAcrylic": "亚克力、塑料 (0.2 秒)",
+    "pierceThinMetal": "薄金属，3 mm 以内 (0.5 秒)",
+    "pierceMetal": "金属 3–6 mm (1 秒)",
+    "pierceThickMetal": "厚金属，超过 6 mm (2 秒)"
   },
   "sheet": {
     "add": "添加板材",
