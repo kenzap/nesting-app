@@ -54,7 +54,7 @@ function writeFinal(dir, widths) {
     fs.writeFileSync(path.join(dir, svgPath), `<svg data-width="${width}"/>`);
     return { index: i + 1, svg_path: svgPath, json_path: svgPath.replace('.svg', '.json'), strip_width: width, item_count: i ? 1 : 3 - (widths.length - 1) };
   });
-  fs.writeFileSync(path.join(finalDir, 'summary.json'), JSON.stringify({ strip_count: strips.length, strips }));
+  fs.writeFileSync(path.join(finalDir, 'summary.json'), JSON.stringify({ max_strip_length: 300, strip_count: strips.length, strips }));
 }
 
 const arg = (args, flag) => args[args.indexOf(flag) + 1];
@@ -76,7 +76,7 @@ const arg = (args, flag) => args[args.indexOf(flag) + 1];
 
     writeFinal(spawned[0].cwd, [300, 240]);
     writeFinal(spawned[1].cwd, [300, 300, 10]);
-    writeFinal(spawned[2].cwd, [300, 131]);
+    writeFinal(spawned[2].cwd, [131, 300]);
     spawned[0].child.emit('close', 0, null);
     spawned[1].child.emit('close', 0, null);
     let result = await handlers.get('poll-sparrow')(null, run.runId);
@@ -87,7 +87,7 @@ const arg = (args, flag) => args[args.indexOf(flag) + 1];
     assert.equal(result.status, 'completed');
     assert.equal(result.runDir, spawned[2].cwd, 'fewest sheets, then the shortest last sheet, wins');
     assert.equal(result.inputPath, arg(spawned[2].args, '--input'));
-    assert.deepEqual([...result.summary.strips].map(s => s.strip_width), [300, 131]);
+    assert.deepEqual([...result.summary.strips].map(s => s.strip_width), [300, 131], 'the fullest sheet comes first');
 
     spawned.length = 0;
     const single = await handlers.get('run-sparrow')(null, payload, { rngSeed: 7 });

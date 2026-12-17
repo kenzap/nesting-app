@@ -5,7 +5,6 @@ const { spawn, execFile } = require('child_process');
 const { cleanupTempArtifacts } = require('../utils/temp-retention');
 const { logDiagnostic, stderrTail } = require('../utils/diagnostics');
 const { EventEmitter } = require('events');
-const { scoreLayout, better } = require('../utils/mirror-search');
 
 const activeSparrowProcesses = new Map();
 const sparrowRuns = new Map();
@@ -372,7 +371,10 @@ function collectSparrowArtifacts(runDir, safeName) {
               svg: fs.existsSync(svgPath) ? fs.readFileSync(svgPath, 'utf-8') : '',
               is_preview: false,
             };
-          }),
+          })
+            // Fixed-size sheets are interchangeable, but the engine may leave
+            // the nearly empty one first. Show and export the fullest first.
+            .sort((a, b) => (summary.max_strip_length ? (b.strip_width || 0) - (a.strip_width || 0) : 0)),
         },
       };
     }
@@ -767,6 +769,7 @@ function registerSparrowIpc() {
           let winner = 0;
           let bestScore = null;
           const demand = ((trial?.input ?? payload).items || []).reduce((n, item) => n + item.demand, 0);
+          const { scoreLayout, better } = require('../utils/mirror-search');
           if (attemptDirs.length > 1) codes.forEach((code, k) => {
             if (code !== 0 && !run?.stopRequested) return;
             let score = null;
