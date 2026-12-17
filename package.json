@@ -10,6 +10,8 @@
     "dev:crash-dialog": "electron . --dev --preview-crash-dialog",
     "dev:dxf": "electron . --dev --dxf-debug",
     "debug:dxf-contour": "node scripts/debug-dxf-contour.js",
+    "test": "node scripts/run-tests.js",
+    "test:ui": "electron scripts/test-placement-editor-ui.js",
     "test:dxf-grouping": "node scripts/test-dxf-grouping.js",
     "test:dxf-units": "node scripts/test-dxf-units.js",
     "test:placement-editor": "node scripts/test-placement-editor.js",
@@ -75,10 +77,7 @@
     "dxf-parser": "^1.1.2",
     "i18next": "^25.10.10",
     "jsts": "^2.12.1",
-    "makerjs": "^0.18.2",
-    "planar-face-discovery": "^2.0.7",
-    "rbush": "^4.0.1",
-    "to-planar-graph": "^3.0.1"
+    "rbush": "^4.0.1"
   },
   "build": {
     "appId": "com.kenzap.nesting",
