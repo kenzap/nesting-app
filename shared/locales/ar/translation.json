@@ -212,7 +212,14 @@
     "automaticCrashReportsHelp": "عند التمكين، تُرسل تقارير الأعطال المحفوظة محليًا بعد إعادة تشغيل التطبيق إثر حدوث عطل. لا تتضمن هذه التقارير ملفات DXF أو مشاريع التعشيق عن قصد.",
     "resetDefaults": "إعادة تعيين الإعدادات الافتراضية",
     "apply": "تطبيق",
-    "saveFailed": "فشل في حفظ الإعدادات"
+    "saveFailed": "فشل في حفظ الإعدادات",
+    "cutCost": "زمن وتكلفة القص",
+    "cutSpeed": "سرعة القص",
+    "cutSpeedHelp": "متوسط سرعة القص لآلتك لهذه المادة. تُستخدم لتقدير زمن القص؛ القيمة 0 تخفي التقدير.",
+    "pierceTime": "زمن كل ثقب",
+    "machineRate": "أجرة الآلة",
+    "machineRateHelp": "تكلفة ساعة تشغيل الآلة. القيمة 0 تخفي تقدير التكلفة.",
+    "perHour": "في الساعة"
   },
   "sheet": {
     "add": "إضافة صفيحة",
@@ -360,7 +367,9 @@
     "tooSmallToEngrave_few": "{{count}} قطع صغيرة جدًا للنقش",
     "tooSmallToEngrave_many": "{{count}} قطعة صغيرة جدًا للنقش",
     "tooSmallToEngrave_other": "{{count}} قطعة صغيرة جدًا للنقش",
-    "error": "خطأ: {{message}}"
+    "error": "خطأ: {{message}}",
+    "cutTime": "زمن القص",
+    "cutCost": "تكلفة القص"
   },
   "preview": {
     "close": "إغلاق معاينة DXF",
@@ -447,7 +456,9 @@
     "material": "المادة",
     "utilization": "نسبة الاستغلال",
     "noSheets": "لا توجد صفائح متاحة للطباعة",
-    "defaultJob": "مهمة التعشيق"
+    "defaultJob": "مهمة التعشيق",
+    "cutTime": "زمن القص",
+    "cutCost": "تكلفة القص"
   },
   "diagnostics": {
     "unexpectedTitle": "إغلاق غير متوقع",

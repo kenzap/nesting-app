@@ -206,7 +206,14 @@
     "apply": "Appliquer",
     "saveFailed": "Échec de l'enregistrement des paramètres",
     "lastCharacters_many": "{{count}} derniers caractères",
-    "firstCharacters_many": "{{count}} premiers caractères"
+    "firstCharacters_many": "{{count}} premiers caractères",
+    "cutCost": "Temps et coût de découpe",
+    "cutSpeed": "Vitesse de découpe",
+    "cutSpeedHelp": "Vitesse moyenne de découpe de votre machine pour ce matériau. Sert à estimer le temps de découpe ; 0 masque l’estimation.",
+    "pierceTime": "Temps par perçage",
+    "machineRate": "Taux horaire machine",
+    "machineRateHelp": "Ce que vous coûte une heure de machine. 0 masque l’estimation du coût.",
+    "perHour": "par heure"
   },
   "sheet": {
     "add": "Ajouter une tôle",
@@ -330,7 +337,9 @@
     "filesExported_many": "{{count}} fichiers enregistrés",
     "tooSmallToEngrave_one": "{{count}} pièce trop petite pour la gravure",
     "tooSmallToEngrave_other": "{{count}} pièces trop petites pour la gravure",
-    "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure"
+    "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure",
+    "cutTime": "Temps de découpe",
+    "cutCost": "Coût de découpe"
   },
   "preview": {
     "close": "Fermer l'aperçu DXF",
@@ -408,7 +417,9 @@
     "material": "Matériau",
     "utilization": "Utilisation",
     "noSheets": "Aucune tôle disponible à imprimer",
-    "defaultJob": "Projet d’imbrication"
+    "defaultJob": "Projet d’imbrication",
+    "cutTime": "Temps de découpe",
+    "cutCost": "Coût de découpe"
   },
   "diagnostics": {
     "unexpectedTitle": "Fermeture inattendue",

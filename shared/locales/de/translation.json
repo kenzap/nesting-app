@@ -204,7 +204,14 @@
     "automaticCrashReportsHelp": "Wenn diese Option aktiviert ist, werden lokal gespeicherte Absturzberichte nach dem Neustart der App gesendet. DXF-Dateien und Verschachtelungsprojekte sind grundsätzlich nicht enthalten.",
     "resetDefaults": "Standardeinstellungen zurücksetzen",
     "apply": "Anwenden",
-    "saveFailed": "Einstellungen konnten nicht gespeichert werden"
+    "saveFailed": "Einstellungen konnten nicht gespeichert werden",
+    "cutCost": "Schneidzeit & Kosten",
+    "cutSpeed": "Schneidgeschwindigkeit",
+    "cutSpeedHelp": "Durchschnittliche Schneidgeschwindigkeit Ihrer Maschine für dieses Material. Dient zur Schätzung der Schneidzeit; 0 blendet sie aus.",
+    "pierceTime": "Zeit pro Einstich",
+    "machineRate": "Maschinenstundensatz",
+    "machineRateHelp": "Was Sie eine Maschinenstunde kostet. 0 blendet die Kostenschätzung aus.",
+    "perHour": "pro Stunde"
   },
   "sheet": {
     "add": "Tafel hinzufügen",
@@ -320,7 +327,9 @@
     "filesExported_other": "{{count}} Dateien gespeichert",
     "tooSmallToEngrave_one": "{{count}} Teil zu klein zum Gravieren",
     "tooSmallToEngrave_other": "{{count}} Teile zu klein zum Gravieren",
-    "error": "Fehler: {{message}}"
+    "error": "Fehler: {{message}}",
+    "cutTime": "Schneidzeit",
+    "cutCost": "Schneidkosten"
   },
   "preview": {
     "close": "DXF-Vorschau schließen",
@@ -395,7 +404,9 @@
     "material": "Material",
     "utilization": "Auslastung",
     "noSheets": "Es sind keine Tafeln zum Drucken verfügbar",
-    "defaultJob": "Verschachtelungsauftrag"
+    "defaultJob": "Verschachtelungsauftrag",
+    "cutTime": "Schneidzeit",
+    "cutCost": "Schneidkosten"
   },
   "diagnostics": {
     "unexpectedTitle": "Unerwartetes Beenden",

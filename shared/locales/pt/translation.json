@@ -206,7 +206,14 @@
     "apply": "Aplicar",
     "saveFailed": "Falha ao salvar as configurações",
     "lastCharacters_many": "Últimos {{count}} caracteres",
-    "firstCharacters_many": "Primeiros {{count}} caracteres"
+    "firstCharacters_many": "Primeiros {{count}} caracteres",
+    "cutCost": "Tempo e custo de corte",
+    "cutSpeed": "Velocidade de corte",
+    "cutSpeedHelp": "Velocidade média de corte da máquina para este material. Usada para estimar o tempo de corte; 0 oculta a estimativa.",
+    "pierceTime": "Tempo por perfuração",
+    "machineRate": "Taxa da máquina",
+    "machineRateHelp": "Quanto custa uma hora de máquina. 0 oculta a estimativa de custo.",
+    "perHour": "por hora"
   },
   "sheet": {
     "add": "Adicionar folha",
@@ -330,7 +337,9 @@
     "filesExported_many": "{{count}} arquivos salvos",
     "tooSmallToEngrave_one": "{{count}} peça pequena demais para gravar",
     "tooSmallToEngrave_other": "{{count}} peças pequenas demais para gravar",
-    "tooSmallToEngrave_many": "{{count}} peças pequenas demais para gravar"
+    "tooSmallToEngrave_many": "{{count}} peças pequenas demais para gravar",
+    "cutTime": "Tempo de corte",
+    "cutCost": "Custo de corte"
   },
   "preview": {
     "close": "Fechar pré-visualização DXF",
@@ -408,7 +417,9 @@
     "material": "Material",
     "utilization": "Aproveitamento",
     "noSheets": "Não há folhas disponíveis para impressão",
-    "defaultJob": "Trabalho de nesting"
+    "defaultJob": "Trabalho de nesting",
+    "cutTime": "Tempo de corte",
+    "cutCost": "Custo de corte"
   },
   "diagnostics": {
     "unexpectedTitle": "Fechamento inesperado",

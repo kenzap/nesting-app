@@ -96,6 +96,14 @@
           <span class="export-summary-label" data-i18n="export.pierces">Pierces</span>
           <span class="export-summary-value" id="exportSummaryPierces">—</span>
         </div>
+        <div class="export-summary-item" id="exportSummaryTimeItem" hidden>
+          <span class="export-summary-label" data-i18n="export.cutTime">Cut time</span>
+          <span class="export-summary-value" id="exportSummaryTime">—</span>
+        </div>
+        <div class="export-summary-item" id="exportSummaryCostItem" hidden>
+          <span class="export-summary-label" data-i18n="export.cutCost">Cut cost</span>
+          <span class="export-summary-value" id="exportSummaryCost">—</span>
+        </div>
       </div>
       <!-- One sheet: a card with its preview, size and material -->
       <div class="export-single" id="exportSingleSheet" hidden>
@@ -374,6 +382,30 @@
         </div>
       </div>
 
+      <div class="settings-section">
+        <div class="settings-section-title" data-i18n="settings.cutCost">Cut time &amp; cost</div>
+        <div class="setting-row">
+          <label title="Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate." data-i18n="settings.cutSpeed" data-i18n-title="settings.cutSpeedHelp">Cutting speed</label>
+          <div class="input-with-unit">
+            <input type="number" value="0" min="0" step="100" data-setting-key="cutSpeed" />
+            <span class="unit"><span data-length-unit>mm</span>/min</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label data-i18n="settings.pierceTime">Time per pierce</label>
+          <div class="input-with-unit">
+            <input type="number" value="0.5" min="0" step="0.1" data-setting-key="pierceTime" />
+            <span class="unit" data-i18n="settings.seconds">seconds</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label title="What an hour of machine time costs you. 0 hides the cost estimate." data-i18n="settings.machineRate" data-i18n-title="settings.machineRateHelp">Machine rate</label>
+          <div class="input-with-unit">
+            <input type="number" value="0" min="0" step="1" data-setting-key="machineRate" />
+            <span class="unit" data-i18n="settings.perHour">per hour</span>
+          </div>
+        </div>
+      </div>
       <div class="settings-section">
         <div class="settings-section-title" data-i18n="settings.output">Export</div>
         <div class="setting-row">

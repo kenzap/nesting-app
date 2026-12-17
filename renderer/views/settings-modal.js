@@ -10,7 +10,8 @@
       formatInputLength,
     } = globalScope.NestUnits;
     const settingsFields = dom.settingsFields;
-    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin']);
+    // cutSpeed is mm/min, so it converts like a length (in/min in imperial).
+    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin', 'cutSpeed']);
     const measurementSystemField = settingsFields.find(field => field.dataset.settingKey === 'measurementSystem');
     const sharedEdgesField = settingsFields.find(field => field.dataset.settingKey === 'favorSharedEdges');
     const exactFitField = settingsFields.find(field => field.dataset.settingKey === 'exactFitAssist');
@@ -93,7 +94,7 @@
         node.textContent = label;
       });
       settingsFields.forEach(field => {
-        if (!lengthSettingKeys.has(field.dataset.settingKey)) return;
+        if (!lengthSettingKeys.has(field.dataset.settingKey) || field.dataset.settingKey === 'cutSpeed') return;
         field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.5';
         // Inches are typed to 0.001 but stepped by 0.01 with − / +.
         field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '0.01' : '';

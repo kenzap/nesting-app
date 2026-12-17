@@ -204,7 +204,14 @@
     "automaticCrashReportsHelp": "Etkinleştirildiğinde, yerel olarak kaydedilen çökme raporları bir çökmeden sonra uygulama yeniden başlatıldığında gönderilir. DXF dosyaları ve yerleşim projeleri bilerek dahil edilmez.",
     "resetDefaults": "Varsayılanları sıfırla",
     "apply": "Uygula",
-    "saveFailed": "Ayarlar kaydedilemedi"
+    "saveFailed": "Ayarlar kaydedilemedi",
+    "cutCost": "Kesim süresi ve maliyeti",
+    "cutSpeed": "Kesim hızı",
+    "cutSpeedHelp": "Makinenizin bu malzeme için ortalama kesim hızı. Kesim süresini tahmin etmek için kullanılır; 0 tahmini gizler.",
+    "pierceTime": "Delme başına süre",
+    "machineRate": "Makine saat ücreti",
+    "machineRateHelp": "Bir makine saatinin size maliyeti. 0 maliyet tahminini gizler.",
+    "perHour": "saat başına"
   },
   "sheet": {
     "add": "Levha Ekle",
@@ -320,7 +327,9 @@
     "filesExported_other": "{{count}} dosya kaydedildi",
     "tooSmallToEngrave_one": "{{count}} parça kazımak için çok küçük",
     "tooSmallToEngrave_other": "{{count}} parça kazımak için çok küçük",
-    "error": "Hata: {{message}}"
+    "error": "Hata: {{message}}",
+    "cutTime": "Kesim süresi",
+    "cutCost": "Kesim maliyeti"
   },
   "preview": {
     "close": "DXF önizlemesini kapat",
@@ -395,7 +404,9 @@
     "material": "Malzeme",
     "utilization": "Kullanım",
     "noSheets": "Yazdırılabilecek levha yok",
-    "defaultJob": "Yerleşim işi"
+    "defaultJob": "Yerleşim işi",
+    "cutTime": "Kesim süresi",
+    "cutCost": "Kesim maliyeti"
   },
   "diagnostics": {
     "unexpectedTitle": "Beklenmeyen kapanma",

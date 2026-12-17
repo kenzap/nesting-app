@@ -301,6 +301,15 @@
       }
       const piercesEl = byId('exportSummaryPierces');
       if (piercesEl) piercesEl.textContent = Number.isFinite(pierces) ? String(pierces) : '—';
+      const { cutMinutes, cutCost, formatMinutes } = globalScope.NestUnits;
+      const settings = getCurrentNestingSettings();
+      const minutes = cutMinutes(length, pierces, settings);
+      const cost = cutCost(minutes, settings.machineRate);
+      const timeItem = byId('exportSummaryTimeItem'), costItem = byId('exportSummaryCostItem');
+      if (timeItem) timeItem.hidden = !(settings.cutSpeed > 0);
+      if (costItem) costItem.hidden = !(settings.cutSpeed > 0 && settings.machineRate > 0);
+      if (byId('exportSummaryTime')) byId('exportSummaryTime').textContent = formatMinutes(minutes);
+      if (byId('exportSummaryCost')) byId('exportSummaryCost').textContent = cost === null ? '—' : cost.toFixed(2);
     }
 
     function sheetDimensions(strip, sheet, unitSystem) {
@@ -481,13 +490,16 @@
         try {
           const sheet = state.sheets[0] || {};
           const strips = buildExportStrips({ selectedOnly: true });
-          const all = (await cutEstimate)?.lengths || [];
-          const lengths = strips.map(strip => all[strip.sheet_number - 1]);
+          const estimate = await cutEstimate;
+          const lengths = strips.map(strip => estimate?.lengths?.[strip.sheet_number - 1]);
+          const pierces = strips.map(strip => estimate?.pierces?.[strip.sheet_number - 1]);
+          const { cutSpeed, pierceTime, machineRate } = getCurrentNestingSettings();
           const result = await window.electronAPI.printSheetsReport({
             jobName: state.nestResult.name || 'nesting-job',
             sheetMaterial: sheet.material || '',
             measurementSystem: measurementSystem(),
-            strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i] })),
+            cutCost: { cutSpeed, pierceTime, machineRate },
+            strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i], estimatedPierces: pierces[i] })),
           });
 
           if (result?.canceled) {

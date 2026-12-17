@@ -119,6 +119,21 @@
       if (mm === 0) return resolveMeasurementSystem(system) === 'imperial' ? '0.00 ft' : '0.00 m';
       return formatLongLength(mm, system);
     },
+    // Machine time: the cut length at cutSpeed (mm/min) plus pierceTime
+    // seconds per pierce. null without a speed or with an unknown input.
+    cutMinutes(lengthMm, pierces, { cutSpeed, pierceTime = 0 } = {}) {
+      if (!(cutSpeed > 0) || !Number.isFinite(lengthMm) || !Number.isFinite(pierces)) return null;
+      return lengthMm / cutSpeed + pierces * Math.max(0, Number(pierceTime) || 0) / 60;
+    },
+    formatMinutes(minutes) {
+      if (!Number.isFinite(minutes)) return '—';
+      const total = Math.max(1, Math.ceil(minutes));
+      return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min`;
+    },
+    // Cost of `minutes` at `rate` per hour, or null without a rate.
+    cutCost(minutes, rate) {
+      return Number.isFinite(minutes) && rate > 0 ? (minutes / 60) * rate : null;
+    },
     MM_PER_INCH,
     IMPERIAL_REGIONS,
     normalizeMeasurementSystem,

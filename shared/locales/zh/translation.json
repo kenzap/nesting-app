@@ -204,7 +204,14 @@
     "automaticCrashReportsHelp": "启用后，应用会在崩溃后重新启动时发送本地保存的崩溃报告。报告不会主动包含 DXF 文件或排料项目。",
     "resetDefaults": "重置默认值",
     "apply": "应用",
-    "saveFailed": "保存设置失败"
+    "saveFailed": "保存设置失败",
+    "cutCost": "切割时间与成本",
+    "cutSpeed": "切割速度",
+    "cutSpeedHelp": "机器切割此材料的平均速度，用于估算切割时间；0 表示不显示。",
+    "pierceTime": "每次穿孔时间",
+    "machineRate": "机器费率",
+    "machineRateHelp": "机器每小时的成本。0 表示不显示成本估算。",
+    "perHour": "每小时"
   },
   "sheet": {
     "add": "添加板材",
@@ -320,7 +327,9 @@
     "filesExported_other": "已保存 {{count}} 个文件",
     "tooSmallToEngrave_one": "{{count}} 个零件太小，无法雕刻",
     "tooSmallToEngrave_other": "{{count}} 个零件太小，无法雕刻",
-    "error": "错误：{{message}}"
+    "error": "错误：{{message}}",
+    "cutTime": "切割时间",
+    "cutCost": "切割成本"
   },
   "preview": {
     "close": "关闭 DXF 预览",
@@ -395,7 +404,9 @@
     "material": "材料",
     "utilization": "利用率",
     "noSheets": "没有可打印的板材",
-    "defaultJob": "排料任务"
+    "defaultJob": "排料任务",
+    "cutTime": "切割时间",
+    "cutCost": "切割成本"
   },
   "diagnostics": {
     "unexpectedTitle": "意外关闭",
