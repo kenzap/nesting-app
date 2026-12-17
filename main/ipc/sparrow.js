@@ -4,6 +4,8 @@ const fs = require('fs');
 const { spawn, execFile } = require('child_process');
 const { cleanupTempArtifacts } = require('../utils/temp-retention');
 const { logDiagnostic, stderrTail } = require('../utils/diagnostics');
+const { EventEmitter } = require('events');
+const { scoreLayout, better } = require('../utils/mirror-search');
 
 const activeSparrowProcesses = new Map();
 const sparrowRuns = new Map();
@@ -491,6 +493,35 @@ function collectRunningSparrowArtifacts(runDir, safeName) {
   };
 }
 
+// Runs the same job once per argument list, all at once, as one process-like
+// object: output comes from the first attempt, kill() reaches every attempt,
+// and 'close' fires after the last one exits with the code of the attempt
+// pickWinner(codes) returns.
+function spawnAttempts(command, argsList, cwds, pickWinner) {
+  const group = new EventEmitter();
+  // Only the first attempt's output is read; the others' would fill their
+  // pipes and stall them. Each engine also writes output/log.txt.
+  const children = argsList.map((args, i) => spawn(command, args, { cwd: cwds[i], stdio: i ? 'ignore' : 'pipe' }));
+  const [primary] = children;
+  Object.assign(group, { pid: primary.pid, stdout: primary.stdout, stderr: primary.stderr });
+  group.kill = signal => children.map(child => {
+    try { return child.kill(signal); } catch { return false; }
+  }).some(Boolean);
+  primary.on('error', error => group.emit('error', error));
+  const codes = [];
+  let open = children.length;
+  children.forEach((child, i) => {
+    child.on('error', () => {});
+    child.on('close', (code, signal) => {
+      codes[i] = code;
+      if (--open) return;
+      const winner = pickWinner(codes);
+      group.emit('close', codes[winner], winner ? null : signal);
+    });
+  });
+  return group;
+}
+
 function terminateSparrowRun(runId, {
   markStopped = true,
   graceful = true,
@@ -712,8 +743,52 @@ function registerSparrowIpc() {
           console.info('[Packing][dev] Spawn command:\n' + buildSpawnCommand(packingPath, trialArgs));
         }
 
+        // Extra attempts run the same input with other seeds in sibling
+        // folders; the engine is stochastic, so the best of several runs is
+        // usually better than one, at no extra wait.
+        const attemptDirs = [runDir];
+        const attemptArgs = [trialArgs];
+        const baseSeed = Number.isFinite(options.rngSeed) ? options.rngSeed : Math.floor(Math.random() * 1e9);
+        for (let k = 1; k < Math.max(1, Math.trunc(options.parallelAttempts) || 1); k++) {
+          const dir = path.join(runDir, `attempt-${k + 1}`);
+          fs.mkdirSync(dir, { recursive: true });
+          const attemptInput = path.join(dir, `${safeName}.json`);
+          fs.copyFileSync(inputPath, attemptInput);
+          const seedless = [];
+          for (let i = 0; i < trialArgs.length; i++) {
+            if (trialArgs[i] === '--rng-seed') i++;
+            else seedless.push(trialArgs[i] === inputPath ? attemptInput : trialArgs[i]);
+          }
+          attemptDirs.push(dir);
+          attemptArgs.push([...seedless, '--rng-seed', String(baseSeed + k)]);
+        }
+        const pickAttempt = codes => {
+          const run = sparrowRuns.get(runId);
+          let winner = 0;
+          let bestScore = null;
+          const demand = ((trial?.input ?? payload).items || []).reduce((n, item) => n + item.demand, 0);
+          if (attemptDirs.length > 1) codes.forEach((code, k) => {
+            if (code !== 0 && !run?.stopRequested) return;
+            let score = null;
+            try {
+              score = scoreLayout(collectSparrowArtifacts(attemptDirs[k], safeName).summary, demand, options.favorSharedEdges);
+            } catch {
+              // An attempt without a readable final layout can't win.
+            }
+            if (score && better(score, bestScore)) {
+              winner = k;
+              bestScore = score;
+            }
+          });
+          if (run && winner) {
+            run.runDir = attemptDirs[winner];
+            run.inputPath = path.join(attemptDirs[winner], `${safeName}.json`);
+          }
+          return winner;
+        };
+
         const diagnosticId = Math.random().toString(36).slice(2, 10);
-        const child = spawn(packingPath, trialArgs, { cwd: runDir });
+        const child = spawnAttempts(packingPath, attemptArgs, attemptDirs, pickAttempt);
         sparrowRuns.set(runId, {
           id: runId,
           safeName,
@@ -737,6 +812,7 @@ function registerSparrowIpc() {
           options: {
             globalTime: time,
             workers: options.workers,
+            parallelAttempts: attemptDirs.length,
             earlyTermination: Boolean(options.earlyTermination),
             favorSharedEdges: !!options.favorSharedEdges && options.minItemSeparation === 0,
             exactFitAssist,
@@ -805,7 +881,7 @@ function registerSparrowIpc() {
           if (search && run) {
             try {
               if (code === 0 || run.stopRequested) {
-                search.consider(collectSparrowArtifacts(runDir, safeName).summary, run);
+                search.consider(collectSparrowArtifacts(run.runDir, safeName).summary, run);
               }
               const next = !run.stopRequested && !run.error && search.next();
               if (next) {

@@ -350,6 +350,13 @@
           </div>
         </div>
         <div class="setting-row">
+          <label title="Runs the nesting engine several times at once with different random seeds and keeps the best layout. Each run uses the threads set above." data-i18n="settings.parallelAttempts" data-i18n-title="settings.parallelAttemptsHelp">Parallel attempts</label>
+          <div class="input-with-unit">
+            <input type="number" value="1" min="1" max="16" step="1" data-setting-key="parallelAttempts" />
+            <span class="unit" data-i18n="settings.attempts">runs</span>
+          </div>
+        </div>
+        <div class="setting-row">
           <label title="Only applies when running placements on multiple sheets. Auto uses the unified barrier-mode packer — recommended for most jobs. The bucketed options run the legacy planner that partitions items into per-sheet buckets up-front." data-i18n="settings.multiSheetStrategy" data-i18n-title="settings.multiSheetHelp">Multi-sheet strategy</label>
           <select data-setting-key="multiSheetStrategy">
             <option value="auto" selected data-i18n="common.auto">Auto</option>
