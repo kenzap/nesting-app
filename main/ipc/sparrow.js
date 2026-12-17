@@ -3,7 +3,6 @@ const path = require('path');
 const fs = require('fs');
 const { spawn, execFile } = require('child_process');
 const { cleanupTempArtifacts } = require('../utils/temp-retention');
-const { removeTempPath } = require('../utils/safe-file-operations');
 const { logDiagnostic, stderrTail } = require('../utils/diagnostics');
 
 const activeSparrowProcesses = new Map();
@@ -429,7 +428,7 @@ function pruneIntermediateSolutions(runDir, safeName) {
       if (!entry.isDirectory() || !entry.name.startsWith('sols_')) continue;
       const dir = path.join(outputDir, entry.name);
       for (const key of textCache.keys()) if (key.startsWith(dir)) textCache.delete(key);
-      removeTempPath(dir);
+      require('../utils/safe-file-operations').removeTempPath(dir);
     }
   } catch {
     // Best effort: temp-retention removes the whole run later anyway.
