@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Mantén {{key}} para desactivar el ajuste",
+    "snapHint": "Mantén {{key}} para desactivar el ajuste · R para girar",
     "edgeSnapped": "Bordes alineados",
     "angle": "Ángulo (°)",
     "rotationHint": "Arrastra el control para girar",
@@ -13,8 +13,8 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "reset": "Restablecer distribución",
-    "hint": "Arrastra para mover · Mayús+clic para seleccionar varias",
-    "selectedCount": "Seleccionadas: {{count}} · Mayús+clic para añadir o quitar",
+    "hint": "Arrastra para mover · Mayús+clic para seleccionar varias · R para girar",
+    "selectedCount": "Seleccionadas: {{count}} · Mayús+clic para añadir o quitar · R para girar",
     "deleted": "Copia eliminada. Usa Deshacer para recuperarla.",
     "deletedSelection": "Copias seleccionadas eliminadas. Usa Deshacer para recuperarlas.",
     "bounds": "Cancelado: la pieza debe quedar dentro de los márgenes de la lámina.",
@@ -22,8 +22,7 @@
     "spacing": "Cancelado: respeta la separación entre piezas.",
     "geometry": "Cancelado: no se pudo verificar la geometría.",
     "unavailable": "Esta distribución aún no se puede editar.",
-    "confirmReset": "¿Descartar todos los cambios manuales y restaurar la distribución optimizada en todas las láminas?",
-    "groupRotation": "Solo se puede girar una pieza a la vez."
+    "confirmReset": "¿Descartar todos los cambios manuales y restaurar la distribución optimizada en todas las láminas?"
   },
   "common": {
     "auto": "Auto",

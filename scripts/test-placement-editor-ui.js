@@ -209,6 +209,38 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits[0].rotation'), 32.5, 'exact fractional angles are supported');
   await evaluate('document.getElementById("layoutEdit-undo").click()');
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined);
+  {
+    // R while dragging turns the part in the air; move + turn is one drop and one undo step.
+    const start = await evaluate(`(() => { const r=document.querySelector('#items use').getBoundingClientRect(); return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),scale:document.querySelector('svg').getScreenCTM().a}; })()`);
+    const x = Math.round(start.x + 10 * start.scale), y = Math.round(start.y - 15 * start.scale);
+    win.webContents.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, x: start.x, y: start.y });
+    win.webContents.sendInputEvent({ type: 'mouseMove', button: 'left', x, y, modifiers: ['alt'] });
+    await settle();
+    await key('r');
+    assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'turning mid-drag is not committed before the drop');
+    win.webContents.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, x, y, modifiers: ['alt'] });
+    await settle();
+    const dropped = await evaluate('state.nestResult.strips[0].manual_edits[0]');
+    assert.equal(dropped.rotation, 270, 'R mid-drag turns the dragged part');
+    await evaluate('document.getElementById("layoutEdit-undo").click()');
+    assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'one undo reverses move and turn together');
+    // Edge snapping keeps working on the turned part (40x20 becomes 20x40, right edge lands 5 mm from the neighbour).
+    win.webContents.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, x: start.x, y: start.y });
+    win.webContents.sendInputEvent({ type: 'mouseMove', button: 'left', x: start.x + 5, y: start.y });
+    await settle();
+    await key('r');
+    const near = Math.round(start.x + 44 * start.scale);
+    win.webContents.sendInputEvent({ type: 'mouseMove', button: 'left', x: near, y: start.y });
+    await settle();
+    assert.equal(await evaluate('document.querySelectorAll(".layout-snap-guide").length'), 1, 'a turned part still shows the edge guide');
+    assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.edgeSnapped');
+    win.webContents.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, x: near, y: start.y });
+    await settle();
+    const snappedTurn = await evaluate('state.nestResult.strips[0].manual_edits[0]');
+    assert.equal(snappedTurn.rotation, 270);
+    assert.ok(Math.abs(snappedTurn.translation[0] - 75) < 1e-6, `turned part snaps at the 5 mm spacing: ${snappedTurn.translation}`);
+    await evaluate('document.getElementById("layoutEdit-undo").click()');
+  }
 
   async function turn(degrees, { snap = false, cancel = false } = {}) {
     await drag(0, 0);
@@ -268,7 +300,7 @@ app.whenReady().then(async () => {
     assert.equal(await evaluate('document.querySelectorAll(".layout-snap-guide").length'), 0, 'Alt disables snapping without moving the pointer');
     const modifier = await evaluate(`/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '') ? 'Option' : 'Alt'`);
     assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'),
-      `Hold ${modifier} to disable snapping`, 'short hint uses the platform-specific modifier name');
+      `Hold ${modifier} to disable snapping · R to rotate`, 'short hint uses the platform-specific modifier name');
     assert.equal(await evaluate('document.getElementById("layoutEdit-angle").value'), '1');
     if (!disable) {
       await evaluate('document.body.dispatchEvent(new KeyboardEvent("keyup",{key:"Alt",bubbles:true}))');
@@ -358,14 +390,14 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('document.querySelectorAll(".placement-selection-overlay use").length'), 2, 'every selected part is highlighted');
   assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.selectedCount');
   for (const action of ['rotateLeft', 'rotateRight']) {
-    assert.equal(await evaluate(`document.getElementById('layoutEdit-${action}').disabled`), true, 'rotation is disabled for a group');
+    assert.equal(await evaluate(`document.getElementById('layoutEdit-${action}').disabled`), false, 'a group can be rotated');
   }
   assert.equal(await evaluate('document.getElementById("layoutEdit-delete").disabled'), false);
   assert.equal(await evaluate('document.getElementById("layoutEdit-angle").disabled'), true, 'angle field is disabled for a group');
   assert.equal(await evaluate('document.getElementById("layoutEdit-rotationHandle").hidden'), true, 'no rotation handle for a group');
   await key('r');
-  assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'R does not rotate a group');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.groupRotation');
+  assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'a group turn that hits another part is rejected');
+  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.collision');
 
   await dragPart(0, 0, 100);
   near(await translations(), [[20,120],[100,120],[55,45]], 'dragging one selected part moves the whole group');
@@ -374,6 +406,22 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'one undo reverses the group move');
   await evaluate('document.getElementById("layoutEdit-redo").click()');
   await clickPart(0); await clickPart(1, ['shift']);
+  {
+    // R R mid-drag turns the whole group 180° around its center: the two copies swap places.
+    const p = await partCenter(0);
+    win.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,x:p.x,y:p.y,modifiers:['alt']});
+    win.webContents.sendInputEvent({type:'mouseMove',button:'left',x:p.x+6,y:p.y,modifiers:['alt']});
+    await settle();
+    await key('r'); await key('r');
+    win.webContents.sendInputEvent({type:'mouseMove',button:'left',x:p.x,y:p.y,modifiers:['alt']});
+    win.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,x:p.x,y:p.y,modifiers:['alt']});
+    await settle();
+    near(await translations(), [[140,140],[60,140],[55,45]], 'a group turns around its own center');
+    assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits.map(e => e.rotation)'), [180,180,0]);
+    await evaluate('document.getElementById("layoutEdit-undo").click()');
+    near(await translations(), [[20,120],[100,120],[55,45]], 'one undo reverses the group turn');
+    await clickPart(0); await clickPart(1, ['shift']);
+  }
   // From y=120 down by 52 leaves the dragged part 3 mm above the third copy
   // (required spacing 5 mm): only it snaps, the group follows, nothing turns.
   await dragPart(0, 0, -52);

@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Przytrzymaj {{key}}, aby wyłączyć przyciąganie",
+    "snapHint": "Przytrzymaj {{key}}, aby wyłączyć przyciąganie · R, aby obrócić",
     "edgeSnapped": "Krawędzie wyrównane",
     "angle": "Kąt (°)",
     "rotationHint": "Przeciągnij uchwyt, aby obrócić",
@@ -13,8 +13,8 @@
     "undo": "Cofnij",
     "redo": "Ponów",
     "reset": "Przywróć rozkład",
-    "hint": "Przeciągnij, aby przesunąć · Shift+klik, aby zaznaczyć kilka",
-    "selectedCount": "Zaznaczono: {{count}} · Shift+klik, aby dodać lub usunąć",
+    "hint": "Przeciągnij, aby przesunąć · Shift+klik, aby zaznaczyć kilka · R, aby obrócić",
+    "selectedCount": "Zaznaczono: {{count}} · Shift+klik, aby dodać lub usunąć · R, aby obrócić",
     "deleted": "Kopia usunięta. Użyj Cofnij, aby ją przywrócić.",
     "deletedSelection": "Usunięto zaznaczone kopie. Użyj Cofnij, aby je przywrócić.",
     "bounds": "Anulowano: detal musi mieścić się w marginesach arkusza.",
@@ -22,8 +22,7 @@
     "spacing": "Anulowano: zachowaj odstęp między detalami.",
     "geometry": "Anulowano: nie udało się sprawdzić geometrii.",
     "unavailable": "Tego rozkładu nie można jeszcze edytować.",
-    "confirmReset": "Odrzucić wszystkie ręczne zmiany i przywrócić zoptymalizowany rozkład na wszystkich arkuszach?",
-    "groupRotation": "Obracać można tylko jeden detal naraz."
+    "confirmReset": "Odrzucić wszystkie ręczne zmiany i przywrócić zoptymalizowany rozkład na wszystkich arkuszach?"
   },
   "common": {
     "auto": "Auto",

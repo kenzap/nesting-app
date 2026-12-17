@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Yapışmayı devre dışı bırakmak için {{key}} tuşunu basılı tutun",
+    "snapHint": "Yapışmayı devre dışı bırakmak için {{key}} tuşunu basılı tutun · Döndürmek için R",
     "edgeSnapped": "Kenarlar hizalandı",
     "angle": "Açı (°)",
     "rotationHint": "Döndürmek için tutamacı sürükleyin",
@@ -13,8 +13,8 @@
     "undo": "Geri al",
     "redo": "Yinele",
     "reset": "Yerleşimi sıfırla",
-    "hint": "Taşımak için sürükleyin · Birden fazla seçmek için Shift+tıklayın",
-    "selectedCount": "Seçili: {{count}} · Eklemek veya çıkarmak için Shift+tıklayın",
+    "hint": "Taşımak için sürükleyin · Birden fazla seçmek için Shift+tıklayın · Döndürmek için R",
+    "selectedCount": "Seçili: {{count}} · Eklemek veya çıkarmak için Shift+tıklayın · Döndürmek için R",
     "deleted": "Kopya kaldırıldı. Geri al ile geri yükleyin.",
     "deletedSelection": "Seçili kopyalar kaldırıldı. Geri al ile geri yükleyin.",
     "bounds": "İptal edildi: parça levha kenar boşlukları içinde kalmalı.",
@@ -22,8 +22,7 @@
     "spacing": "İptal edildi: parçalar arası boşluğu koruyun.",
     "geometry": "İptal edildi: geometri doğrulanamadı.",
     "unavailable": "Bu yerleşim henüz düzenlenemez.",
-    "confirmReset": "Tüm manuel değişiklikler silinsin ve tüm levhalarda optimize edilmiş yerleşim geri yüklensin mi?",
-    "groupRotation": "Döndürme aynı anda yalnızca bir parçada çalışır."
+    "confirmReset": "Tüm manuel değişiklikler silinsin ve tüm levhalarda optimize edilmiş yerleşim geri yüklensin mi?"
   },
   "common": {
     "auto": "Otomatik",

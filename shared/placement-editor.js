@@ -275,9 +275,12 @@
       if (!cache.has(id)) cache.set(id, straightEdges(items[id]));
       return cache.get(id);
     };
-    const targets = [];
+    const targets = [], others = [];
     placements.forEach((placement, i) => {
       if (i === index) return;
+      const points = transform(outline(items[placement.item_id]), placement);
+      others.push({ points, placementIndex: i, minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])),
+        minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])) });
       edges(placement.item_id).forEach(edge => {
         const [a, b] = transform(edge, placement);
         targets.push({ a, b, placementIndex: i, minX: Math.min(a[0], b[0]), maxX: Math.max(a[0], b[0]),
@@ -285,7 +288,7 @@
       });
     });
     targets.sort((a, b) => a.minX - b.minX);
-    return { edges: edges(placements[index].item_id), targets };
+    return { edges: edges(placements[index].item_id), targets, others };
   }
 
   function findEdgeSnap(placements, index, edit, items, frame, spacing, context,
@@ -333,6 +336,56 @@
       }
     }
     candidates.sort((a, b) => a.score - b.score);
+    // Curved contours (rounded ears, arcs) have no straight edge to pair with,
+    // so also seat the part's outline points on a neighbour's straight edge,
+    // and a neighbour's points on the part's straight edges. Rotation is kept.
+    // ponytail: O(edges x points) per update, bounded by the box prefilter.
+    const reach = distanceLimit + spacing;
+    const movedPoints = transform(outline(items[placement.item_id]), placement);
+    const box = [0, 1].map(axis => [Math.min(...movedPoints.map(p => p[axis])), Math.max(...movedPoints.map(p => p[axis]))]);
+    const center = box.map(([min, max]) => (min + max) / 2);
+    const near = ({ minX, maxX, minY, maxY }) => !(minX > box[0][1] + reach || maxX < box[0][0] - reach
+      || minY > box[1][1] + reach || maxY < box[1][0] - reach);
+    const seats = [];
+    // `points` lie on side `side` of segment a-b; returns the closest gap.
+    const closest = (points, a, b, side) => {
+      const v = subtract(b, a), len = Math.hypot(...v);
+      if (len < EPS) return null;
+      const tangent = v.map(value => value / len), normal = [-tangent[1], tangent[0]];
+      let best = null;
+      for (const p of points) {
+        const along = dot(subtract(p, a), tangent), gap = side * dot(subtract(p, a), normal);
+        if (along < 0 || along > len || gap < -distanceLimit || gap > reach) continue;
+        if (!best || gap < best.gap) best = { gap, point: p };
+      }
+      return best && { ...best, normal: normal.map(value => value * side) };
+    };
+    const seat = (shift, contact) => {
+      const displacement = Math.hypot(...shift);
+      if (displacement > distanceLimit || displacement < EPS) return;
+      const translation = placement.transformation.translation.map((value, axis) => value + shift[axis]);
+      seats.push({ edit: { ...edit, translation }, placement: { ...placement, transformation: { ...placement.transformation, translation } },
+        ...contact, score: displacement / distanceLimit + 0.3 });
+    };
+    const sideOf = (a, b, p) => Math.sign(dot(subtract(p, a), [a[1] - b[1], b[0] - a[0]])) || 1;
+    for (const target of context.targets) {
+      if (!near(target)) continue;
+      const side = sideOf(target.a, target.b, center), hit = closest(movedPoints, target.a, target.b, side);
+      if (!hit) continue;
+      const shift = hit.normal.map(value => value * (spacing - hit.gap));
+      const point = hit.point.map((value, axis) => value + shift[axis]);
+      seat(shift, { target: [target.a, target.b], edge: [point, point] });
+    }
+    for (const local of context.edges) {
+      const [a, b] = transform(local, placement), side = -sideOf(a, b, center);
+      for (const other of context.others || []) {
+        if (!near(other)) continue;
+        const hit = closest(other.points, a, b, side);
+        if (!hit) continue;
+        const shift = hit.normal.map(value => value * (hit.gap - spacing));
+        seat(shift, { target: [hit.point, hit.point], edge: [a, b].map(p => p.map((value, axis) => value + shift[axis])) });
+      }
+    }
     const corners = [];
     const nearby = candidates.slice(0, 24);
     const originalPoints = transform(outline(items[placement.item_id]), placement);
@@ -376,7 +429,8 @@
     corners.sort((a, b) => a.score - b.score);
     // Prefer two real contacts, but fall back to a single edge if the corner
     // would collide or violate spacing/margins. Geometry checks stay bounded.
-    for (const candidate of [...corners.slice(0, 12), ...candidates.slice(0, 12)]) {
+    const singles = [...candidates.slice(0, 12), ...seats].sort((a, b) => a.score - b.score).slice(0, 16);
+    for (const candidate of [...corners.slice(0, 12), ...singles]) {
       const proposed = placements.slice(); proposed[index] = candidate.placement;
       if (!validateMove(proposed, index, items, frame, spacing)) return candidate;
     }

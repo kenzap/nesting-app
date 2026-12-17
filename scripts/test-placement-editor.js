@@ -88,7 +88,11 @@ assert.ok(snapped, 'nearly parallel neighboring edges snap');
 assert.ok(Math.abs(snapped.edit.rotation) < 1e-9, 'snap corrects the small angular mismatch');
 assert.ok(Math.abs(snapped.edit.translation[0] - 30) < 1e-9, 'zero spacing produces edge contact');
 assert.equal(editor.validateMove([snapped.placement, placed(40,20)], 0, items, frame, 0), null);
-assert.equal(snapFixture({ moving:placed(29.5,20,4) }), null, 'angles beyond three degrees are not snapped');
+{
+  const tilted = snapFixture({ moving:placed(29.5,20,4) });
+  assert.equal(tilted?.edit.rotation, 4, 'beyond three degrees the part is not turned; its corner seats on the edge instead');
+  assert.equal(editor.validateMove([tilted.placement, placed(40,20)], 0, items, frame, 0), null);
+}
 assert.equal(snapFixture({ distanceLimit:0.05 }), null, 'screen-distance threshold limits magnetic reach');
 const spacedSnap = snapFixture({ moving:placed(27.5,20,1), spacing:2 });
 assert.ok(spacedSnap);
@@ -138,6 +142,18 @@ assert.equal(blockedCorner, null, 'corner snapping cannot overlap another placed
 const boundedCorner = snapFixture({ moving: placed(29.5, 19.5), others: [placed(30, 30)],
   snapFrame: {width: 39.9, height: 60, margin: 0} });
 assert.ok(!boundedCorner?.contacts, 'two-edge snapping cannot bypass sheet bounds');
+// A curve-only contour (a rounded tab, no straight source edges) seats its
+// outline points on a straight neighbour edge, and a straight edge seats on it.
+{
+  const tab = { shape: { data: [[0, 2], [4, 0], [6, 0], [10, 2], [10, 10], [0, 10]] }, shared_edge_segments: [] };
+  const curvedItems = { 1: items[1], 3: tab };
+  const curved = snapFixture({ moving: { ...placed(0, 11.5), item_id: 3 }, target: placed(0, 0), fixtureItems: curvedItems });
+  assert.deepEqual(curved?.edit.translation, [0, 10], 'curved tab tip seats on a straight edge');
+  const reverse = snapFixture({ moving: placed(0, 8.5), target: { ...placed(0, 20), item_id: 3 }, fixtureItems: curvedItems });
+  assert.deepEqual(reverse?.edit.translation, [0, 10], 'a straight edge seats on a curved tab tip');
+  const spaced = snapFixture({ moving: { ...placed(0, 12.5), item_id: 3 }, target: placed(0, 0), fixtureItems: curvedItems, spacing: 1 });
+  assert.deepEqual(spaced?.edit.translation, [0, 11], 'curved seating keeps the part spacing');
+}
 // A block seated in a single neighbour's notch snaps flush to both inner
 // walls at once, at any rotation (both contacts are on the same part).
 {

@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Segure {{key}} para desativar o encaixe",
+    "snapHint": "Segure {{key}} para desativar o encaixe · R para girar",
     "edgeSnapped": "Arestas alinhadas",
     "angle": "Ângulo (°)",
     "rotationHint": "Arraste a alça para girar",
@@ -13,8 +13,8 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "reset": "Restaurar disposição",
-    "hint": "Arraste para mover · Shift+clique para selecionar várias",
-    "selectedCount": "Selecionadas: {{count}} · Shift+clique para adicionar ou remover",
+    "hint": "Arraste para mover · Shift+clique para selecionar várias · R para girar",
+    "selectedCount": "Selecionadas: {{count}} · Shift+clique para adicionar ou remover · R para girar",
     "deleted": "Cópia removida. Use Desfazer para restaurá-la.",
     "deletedSelection": "Cópias selecionadas removidas. Use Desfazer para restaurá-las.",
     "bounds": "Cancelado: a peça deve ficar dentro das margens da chapa.",
@@ -22,8 +22,7 @@
     "spacing": "Cancelado: mantenha o espaçamento entre as peças.",
     "geometry": "Cancelado: não foi possível verificar a geometria.",
     "unavailable": "Esta disposição ainda não pode ser editada.",
-    "confirmReset": "Descartar todas as alterações manuais e restaurar a disposição otimizada em todas as chapas?",
-    "groupRotation": "A rotação funciona em uma peça por vez."
+    "confirmReset": "Descartar todas as alterações manuais e restaurar a disposição otimizada em todas as chapas?"
   },
   "common": {
     "auto": "Automático",
