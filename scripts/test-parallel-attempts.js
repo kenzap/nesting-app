@@ -8,6 +8,10 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
+const { normalizeSettings } = require('../shared/settings');
+
+// 'auto' survives normalization; numbers are clamped to 1-8.
+assert.deepEqual(['auto', '3', 99, 0].map(v => normalizeSettings({ parallelAttempts: v }).parallelAttempts), ['auto', 3, 8, 1]);
 const { createRequire } = require('node:module');
 const root = path.resolve(__dirname, '..');
 const sourcePath = path.join(root, 'main/ipc/sparrow.js');
