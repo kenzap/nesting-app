@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn, execFile } = require('child_process');
 const { cleanupTempArtifacts } = require('../utils/temp-retention');
+const { removeTempPath } = require('../utils/safe-file-operations');
 const { logDiagnostic, stderrTail } = require('../utils/diagnostics');
 
 const activeSparrowProcesses = new Map();
@@ -60,6 +61,7 @@ function nativeBaseDir() {
 // The engine logs this once setup is done and the solver starts optimizing
 // (the time limit has been running since the process started).
 const OPTIMIZING_MARKER = '[EXPL] starting optimization';
+const MAX_LOG_CHARS = 256 * 1024;
 
 function resolveNativeExecutable(baseName) {
   return path.join(nativeBaseDir(), nativeExecutableName(baseName));
@@ -115,9 +117,21 @@ function readJsonIfExists(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
 }
 
+// Live previews are polled twice a second; most polls see the same files.
+// Re-read a file only when its size or modification time changed.
+const textCache = new Map();
+function readTextCached(filePath) {
+  const { mtimeMs, size } = fs.statSync(filePath);
+  const hit = textCache.get(filePath);
+  if (hit && hit.mtimeMs === mtimeMs && hit.size === size) return hit.text;
+  const text = fs.readFileSync(filePath, 'utf-8');
+  textCache.set(filePath, { mtimeMs, size, text });
+  return text;
+}
+
 function readLiveManifestIfExists(filePath) {
   if (!fs.existsSync(filePath)) return null;
-  const raw = fs.readFileSync(filePath, 'utf-8');
+  const raw = readTextCached(filePath);
   const match = raw.match(/window\.__SPARROW_LIVE_MANIFEST\s*=\s*(\{[\s\S]*\})\s*;/);
   if (!match) return null;
   return JSON.parse(match[1]);
@@ -146,7 +160,7 @@ function collectStripSvgsFromDir(baseDir, { isPreview }) {
       const latest = svgFiles[svgFiles.length - 1];
       if (!latest) return null;
       const svgPath = path.join(stripDir, latest);
-      const svgText = fs.readFileSync(svgPath, 'utf-8');
+      const svgText = readTextCached(svgPath);
       return {
         index: Number(dirName.match(/\d+/)?.[0] || 0),
         svg_path: svgPath,
@@ -167,7 +181,7 @@ function collectStripSvgsFromDir(baseDir, { isPreview }) {
   const svgPath = path.join(baseDir, latestFlat);
   const stripWidthMatch = latestFlat.match(/^\d+_([-\d.]+)_/);
   const stripWidth = stripWidthMatch ? Number(stripWidthMatch[1]) : null;
-  const svgText = fs.readFileSync(svgPath, 'utf-8');
+  const svgText = readTextCached(svgPath);
 
   return [{
     index: 1,
@@ -191,7 +205,7 @@ function collectContinuousFinalArtifacts(outputDir, safeName) {
   const solution = finalJson?.solution;
   if (!solution) return null;
 
-  const svgText = fs.readFileSync(finalSvgPath, 'utf-8');
+  const svgText = readTextCached(finalSvgPath);
   const stripWidth = Number(solution.strip_width);
   const density = Number(solution.density ?? finalJson?.density);
   const sharedLength = finalJson?.shared_edge_length_mm;
@@ -253,7 +267,7 @@ function collectLiveArtifacts(runDir, safeName) {
         const hasSvg = svgPath && fs.existsSync(svgPath);
         if (!hasSvg && !isSheetCountProbe) return null;
         if (hasSvg && !svgByPath.has(svgPath)) {
-          const svg = fs.readFileSync(svgPath, 'utf-8');
+          const svg = readTextCached(svgPath);
           svgByPath.set(svgPath, { svg, item_count: countPlacedItemsInSvg(svg) });
         }
         const svgArtifact = svgByPath.get(svgPath) || { svg: '', item_count: 0 };
@@ -300,7 +314,7 @@ function collectLiveArtifacts(runDir, safeName) {
 
   const singleLiveSvgPath = path.join(liveDir, '.live_solution.svg');
   if (fs.existsSync(singleLiveSvgPath)) {
-    const svgText = fs.readFileSync(singleLiveSvgPath, 'utf-8');
+    const svgText = readTextCached(singleLiveSvgPath);
     return {
       summaryPath: singleLiveSvgPath,
       summary: {
@@ -367,7 +381,7 @@ function collectSparrowArtifacts(runDir, safeName) {
               ...strip,
               svg_path: svgPath,
               json_path: jsonPath,
-              svg: fs.existsSync(svgPath) ? fs.readFileSync(svgPath, 'utf-8') : '',
+              svg: fs.existsSync(svgPath) ? readTextCached(svgPath) : '',
               is_preview: false,
             };
           }),
@@ -404,6 +418,24 @@ function collectSparrowArtifacts(runDir, safeName) {
   };
 }
 
+// Once the final layout is on disk the engine's intermediate solutions
+// (output/sols_*, several MB per run) are never read again.
+function pruneIntermediateSolutions(runDir, safeName) {
+  try {
+    const strips = collectSparrowArtifacts(runDir, safeName).summary?.strips;
+    if (!strips?.length || strips.some(strip => strip.is_preview)) return;
+    const outputDir = path.join(runDir, 'output');
+    for (const entry of fs.readdirSync(outputDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith('sols_')) continue;
+      const dir = path.join(outputDir, entry.name);
+      for (const key of textCache.keys()) if (key.startsWith(dir)) textCache.delete(key);
+      removeTempPath(dir);
+    }
+  } catch {
+    // Best effort: temp-retention removes the whole run later anyway.
+  }
+}
+
 function markArtifactsAsPreview(artifacts) {
   if (!artifacts?.summary) return artifacts;
   return {
@@ -421,7 +453,8 @@ function markArtifactsAsPreview(artifacts) {
 function attachRunSheetMetadata(artifacts, runDir, safeName) {
   if (!artifacts?.summary) return artifacts;
 
-  const input = readJsonIfExists(path.join(runDir, `${safeName}.json`));
+  const inputPath = path.join(runDir, `${safeName}.json`);
+  const input = fs.existsSync(inputPath) ? JSON.parse(readTextCached(inputPath)) : null;
   const sheet = Array.isArray(input?.sheets) ? input.sheets[0] : null;
   const sheetMargin = Math.max(0, Number(input?.settings?.sheetMargin) || 0);
   const sheetWidth = Number(sheet?.width);
@@ -687,6 +720,7 @@ function registerSparrowIpc() {
       }[options.align];
       if (sparrowAlignment) args.push(`--align-${sparrowAlignment}`);
 
+      textCache.clear();
       const runId = `${safeName}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const search = payload.items?.some(item => item.allow_mirror)
         ? require('../utils/mirror-search').createMirrorSearch(payload, options) : null;
@@ -761,10 +795,14 @@ function registerSparrowIpc() {
             const from = Math.max(0, run.stdout.length - text.length - OPTIMIZING_MARKER.length);
             run.optimizing = run.stdout.indexOf(OPTIMIZING_MARKER, from) !== -1;
           }
+          // Only the tail is ever shown (in error reports); long runs log a lot.
+          if (run.stdout.length > MAX_LOG_CHARS) run.stdout = run.stdout.slice(-MAX_LOG_CHARS / 2);
         });
         child.stderr.on('data', chunk => {
           const run = sparrowRuns.get(runId);
-          if (run) run.stderr += chunk.toString();
+          if (!run) return;
+          run.stderr += chunk.toString();
+          if (run.stderr.length > MAX_LOG_CHARS) run.stderr = run.stderr.slice(-MAX_LOG_CHARS / 2);
         });
 
         child.on('error', error => {
@@ -802,6 +840,7 @@ function registerSparrowIpc() {
             });
           }
           activeSparrowProcesses.delete(runId);
+          if (code === 0) pruneIntermediateSolutions(runDir, safeName);
           if (search && run) {
             try {
               if (code === 0 || run.stopRequested) {
@@ -885,7 +924,8 @@ function registerSparrowIpc() {
       ? collectRunningSparrowArtifacts(run.runDir, run.safeName)
       : collectSparrowArtifacts(run.runDir, run.safeName);
     const artifacts = attachRunSheetMetadata(rawArtifacts, run.runDir, run.safeName);
-    const error = status === 'error'
+    const failed = status === 'error';
+    const error = failed
       ? (run.stderr.trim() || run.stdout.trim() || run.error || 'Packing failed')
       : null;
 
@@ -896,8 +936,9 @@ function registerSparrowIpc() {
       runDir: run.runDir,
       inputPath: run.inputPath,
       mirrorSources: run.mirrorSources,
-      stdout: run.stdout,
-      stderr: run.stderr,
+      // Logs are only needed to explain a failure; skip copying them every poll.
+      stdout: failed ? stderrTail(run.stdout) : '',
+      stderr: failed ? stderrTail(run.stderr) : '',
       optimizing: !!run.optimizing,
       exitCode: run.exitCode,
       summaryPath: artifacts.summaryPath,
