@@ -163,6 +163,7 @@
     "seed": "nilai awal",
     "workers": "Proses paralel",
     "threads": "utas",
+    "workersHelp": "Thread CPU yang digunakan mesin nesting saat mengoptimalkan. Lebih banyak thread hanya membantu pekerjaan besar; sisakan beberapa agar aplikasi tetap responsif.",
     "multiSheetStrategy": "Strategi multi-lembar",
     "multiSheetHelp": "Hanya berlaku untuk penempatan pada beberapa lembar. Otomatis menggunakan algoritma terpadu yang direkomendasikan untuk sebagian besar pekerjaan. Opsi lainnya membagi komponen antarlembar sebelum penempatan.",
     "byWidth": "Berdasarkan lebar",

@@ -163,6 +163,7 @@
     "seed": "seed",
     "workers": "Workers",
     "threads": "threads",
+    "workersHelp": "CPU threads the nesting engine uses while optimizing. More threads only help large jobs; leave a few free to keep the app responsive.",
     "multiSheetStrategy": "Multi-sheet strategy",
     "multiSheetHelp": "Only applies when running placements on multiple sheets. Auto uses the unified packer recommended for most jobs. The other options divide parts between sheets before placement.",
     "byWidth": "By width",

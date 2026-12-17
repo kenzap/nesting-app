@@ -163,6 +163,7 @@
     "seed": "tohum",
     "workers": "İş parçacıkları",
     "threads": "iş parçacığı",
+    "workersHelp": "Yerleşim motorunun optimizasyon sırasında kullandığı CPU iş parçacıkları. Daha fazla iş parçacığı yalnızca büyük işlerde yardımcı olur; uygulamanın yanıt vermesi için birkaçını boş bırakın.",
     "multiSheetStrategy": "Çoklu levha stratejisi",
     "multiSheetHelp": "Yalnızca birden fazla levhada yerleşim yapılırken geçerlidir. Otomatik, çoğu iş için önerilen birleşik yerleştiriciyi kullanır. Diğer seçenekler, yerleştirmeden önce parçaları levhalar arasında böler.",
     "byWidth": "Genişliğe göre",

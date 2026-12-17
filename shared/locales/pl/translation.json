@@ -163,6 +163,7 @@
     "seed": "ziarno",
     "workers": "Wątki robocze",
     "threads": "wątki",
+    "workersHelp": "Wątki procesora używane przez silnik podczas optymalizacji. Więcej wątków pomaga tylko przy dużych zleceniach; zostaw kilka wolnych, aby aplikacja reagowała płynnie.",
     "multiSheetStrategy": "Strategia wielu arkuszy",
     "multiSheetHelp": "Dotyczy tylko rozmieszczania na wielu arkuszach. Tryb Auto używa ujednoliconego algorytmu zalecanego dla większości zadań. Pozostałe opcje dzielą części między arkusze przed rozmieszczeniem.",
     "byWidth": "Według szerokości",

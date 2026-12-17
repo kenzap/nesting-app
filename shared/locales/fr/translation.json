@@ -163,6 +163,7 @@
     "seed": "graine",
     "workers": "Processus parallèles",
     "threads": "threads",
+    "workersHelp": "Threads CPU utilisés par le moteur pendant l'optimisation. Plus de threads n'aident que pour les gros travaux ; laissez-en quelques-uns libres pour que l'application reste réactive.",
     "multiSheetStrategy": "Stratégie multi-tôles",
     "multiSheetHelp": "S’applique uniquement au placement sur plusieurs tôles. Auto utilise l’algorithme de placement unifié, recommandé pour la plupart des tâches. Les autres options répartissent les pièces entre les tôles avant leur placement.",
     "byWidth": "Par largeur",

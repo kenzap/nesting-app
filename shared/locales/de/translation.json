@@ -163,6 +163,7 @@
     "seed": "Seed",
     "workers": "Parallele Prozesse",
     "threads": "Threads",
+    "workersHelp": "CPU-Threads, die die Nesting-Engine beim Optimieren nutzt. Mehr Threads helfen nur bei großen Aufträgen; lassen Sie einige frei, damit die App reaktionsfähig bleibt.",
     "multiSheetStrategy": "Strategie für mehrere Tafeln",
     "multiSheetHelp": "Gilt nur für die Anordnung auf mehreren Tafeln. Automatisch verwendet das einheitliche Packverfahren, das für die meisten Aufträge empfohlen wird. Die anderen Optionen verteilen die Teile vor der Anordnung auf mehrere Tafeln.",
     "byWidth": "Nach Breite",

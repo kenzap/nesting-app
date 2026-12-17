@@ -163,6 +163,7 @@
     "seed": "seme",
     "workers": "Processi di lavoro",
     "threads": "thread",
+    "workersHelp": "Thread della CPU usati dal motore durante l'ottimizzazione. Più thread aiutano solo nei lavori grandi; lasciane alcuni liberi per mantenere l'app reattiva.",
     "multiSheetStrategy": "Strategia multifoglio",
     "multiSheetHelp": "Si applica solo al posizionamento su più fogli. Auto utilizza il sistema di posizionamento unificato consigliato per la maggior parte dei lavori. Le altre opzioni suddividono le parti tra i fogli prima del posizionamento.",
     "byWidth": "Per larghezza",

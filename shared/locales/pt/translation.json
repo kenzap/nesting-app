@@ -163,6 +163,7 @@
     "seed": "semente",
     "workers": "Processos paralelos",
     "threads": "threads",
+    "workersHelp": "Threads de CPU que o motor usa ao otimizar. Mais threads só ajudam em trabalhos grandes; deixe alguns livres para a aplicação continuar a responder.",
     "multiSheetStrategy": "Estratégia para várias folhas",
     "multiSheetHelp": "Aplica-se somente ao posicionamento em várias folhas. Auto usa o algoritmo unificado, recomendado para a maioria dos trabalhos. As outras opções distribuem as peças entre as folhas antes do posicionamento.",
     "byWidth": "Por largura",
