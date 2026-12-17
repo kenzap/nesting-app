@@ -527,6 +527,7 @@ function createWindow({ isDevMode = false, isDxfDebugMode = false, minimalStartu
   mainWindow.webContents.on('will-navigate', (event) => {
     event.preventDefault();
   });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   if (isDevMode) {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   }

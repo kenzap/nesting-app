@@ -3,7 +3,7 @@
 (function defineFilesPane(globalScope) {
   function createFilesPane({ state, dom, schedulePersistJobState, hydrateFileShapesForList }) {
     const t = globalScope.NestI18n.t;
-    const { uid, formatBytes, effectiveFileQty, totalPartCount } = globalScope.NestHelpers;
+    const { uid, formatBytes, effectiveFileQty, totalPartCount, escapeHtml } = globalScope.NestHelpers;
     state.partFitWarnings = Array.isArray(state.partFitWarnings) ? state.partFitWarnings : [];
 
     function fitWarningForFile(fileId) {
@@ -167,7 +167,7 @@
         li.innerHTML = `
           <div class="file-icon">DXF</div>
           <div class="file-info">
-            <div class="file-name" title="${f.name}">${f.name}${fitWarning ? `
+            <div class="file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}${fitWarning ? `
               <span class="fit-pill" role="status">${t('parts.tooLarge')}</span>` : ''}</div>
             <div class="file-size">${shapeLabel} · ${formatBytes(f.size)}</div>
           </div>
