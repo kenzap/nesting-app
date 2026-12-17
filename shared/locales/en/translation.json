@@ -218,7 +218,8 @@
     "pierceAcrylic": "Acrylic, plastics (0.2 s)",
     "pierceThinMetal": "Thin metal, up to 3 mm (0.5 s)",
     "pierceMetal": "Metal 3–6 mm (1 s)",
-    "pierceThickMetal": "Thick metal, over 6 mm (2 s)"
+    "pierceThickMetal": "Thick metal, over 6 mm (2 s)",
+    "pierceCustom": "Custom…"
   },
   "sheet": {
     "add": "Add Sheet",

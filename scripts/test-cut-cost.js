@@ -23,9 +23,9 @@ assert.equal(defaults.pierceTime, 0.5);
 assert.equal(defaults.machineRate, 0);
 assert.equal(normalizeSettings({ cutSpeed: -5, machineRate: '30' }).cutSpeed, 0);
 assert.equal(normalizeSettings({ machineRate: '30' }).machineRate, 30);
-// The select stores strings; values off the preset list fall back to the default.
-assert.equal(normalizeSettings({ pierceTime: '0.1' }).pierceTime, 0.1);
-assert.equal(normalizeSettings({ pierceTime: '0' }).pierceTime, 0);
-assert.equal(normalizeSettings({ pierceTime: 0.3 }).pierceTime, 0.5);
+// Presets and custom values are kept; negative ones fall back to the default.
+assert.equal(normalizeSettings({ pierceTime: 0 }).pierceTime, 0);
+assert.equal(normalizeSettings({ pierceTime: 0.35 }).pierceTime, 0.35);
+assert.equal(normalizeSettings({ pierceTime: -1 }).pierceTime, 0.5);
 
 console.log('cut time and cost tests passed');

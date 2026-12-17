@@ -220,7 +220,8 @@
     "pierceAcrylic": "Acrilico, plastica (0,2 s)",
     "pierceThinMetal": "Metallo sottile, fino a 3 mm (0,5 s)",
     "pierceMetal": "Metallo 3–6 mm (1 s)",
-    "pierceThickMetal": "Metallo spesso, oltre 6 mm (2 s)"
+    "pierceThickMetal": "Metallo spesso, oltre 6 mm (2 s)",
+    "pierceCustom": "Personalizzato…"
   },
   "sheet": {
     "add": "Aggiungi foglio",

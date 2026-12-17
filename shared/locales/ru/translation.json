@@ -222,7 +222,8 @@
     "pierceAcrylic": "Акрил, пластик (0,2 с)",
     "pierceThinMetal": "Тонкий металл, до 3 мм (0,5 с)",
     "pierceMetal": "Металл 3–6 мм (1 с)",
-    "pierceThickMetal": "Толстый металл, более 6 мм (2 с)"
+    "pierceThickMetal": "Толстый металл, более 6 мм (2 с)",
+    "pierceCustom": "Своё значение…"
   },
   "sheet": {
     "add": "Добавить лист",

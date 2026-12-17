@@ -220,7 +220,8 @@
     "pierceAcrylic": "Acrylique, plastiques (0,2 s)",
     "pierceThinMetal": "Métal fin, jusqu’à 3 mm (0,5 s)",
     "pierceMetal": "Métal 3–6 mm (1 s)",
-    "pierceThickMetal": "Métal épais, plus de 6 mm (2 s)"
+    "pierceThickMetal": "Métal épais, plus de 6 mm (2 s)",
+    "pierceCustom": "Personnalisé…"
   },
   "sheet": {
     "add": "Ajouter une tôle",

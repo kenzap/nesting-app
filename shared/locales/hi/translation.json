@@ -218,7 +218,8 @@
     "pierceAcrylic": "एक्रिलिक, प्लास्टिक (0.2 s)",
     "pierceThinMetal": "पतली धातु, 3 mm तक (0.5 s)",
     "pierceMetal": "धातु 3–6 mm (1 s)",
-    "pierceThickMetal": "मोटी धातु, 6 mm से अधिक (2 s)"
+    "pierceThickMetal": "मोटी धातु, 6 mm से अधिक (2 s)",
+    "pierceCustom": "कस्टम…"
   },
   "sheet": {
     "add": "शीट जोड़ें",

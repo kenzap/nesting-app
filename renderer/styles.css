@@ -3665,3 +3665,8 @@ body.platform-linux .linux-menubar {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Pierce time: a per-material preset, or a typed value under "Custom". */
+.pierce-time-control { display: flex; align-items: center; gap: 8px; }
+#pierceTimeCustom[hidden] { display: none; }
+

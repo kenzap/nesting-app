@@ -13,6 +13,18 @@
     // cutSpeed is mm/min, so it converts like a length (in/min in imperial).
     const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin', 'cutSpeed']);
     const measurementSystemField = settingsFields.find(field => field.dataset.settingKey === 'measurementSystem');
+    const pierceTimeField = settingsFields.find(field => field.dataset.settingKey === 'pierceTime');
+    const pierceTimePreset = document.getElementById('pierceTimePreset');
+
+    // The pierce time is stored in its number field; the select picks a
+    // per-material preset for it, or "Custom" to type one.
+    function showPierceTimePreset() {
+      if (!pierceTimeField || !pierceTimePreset) return;
+      const value = Number(pierceTimeField.value);
+      const preset = [...pierceTimePreset.options].find(option => option.value !== 'custom' && Number(option.value) === value);
+      pierceTimePreset.value = preset ? preset.value : 'custom';
+      document.getElementById('pierceTimeCustom').hidden = !!preset;
+    }
     const sharedEdgesField = settingsFields.find(field => field.dataset.settingKey === 'favorSharedEdges');
     const exactFitField = settingsFields.find(field => field.dataset.settingKey === 'exactFitAssist');
     const strategyField = settingsFields.find(field => field.dataset.settingKey === 'multiSheetStrategy');
@@ -114,6 +126,7 @@
       });
       updateSharedEdgesAvailability();
       updateExactFitAvailability();
+      showPierceTimePreset();
       if (cutoutField) cutoutField.disabled = state.supportsCutoutNesting === false;
       const cutoutHint = document.getElementById('cutoutUnavailableHint');
       if (cutoutHint) cutoutHint.hidden = state.supportsCutoutNesting !== false;
@@ -264,6 +277,16 @@
         updateExactFitAvailability();
       });
       strategyField?.addEventListener('change', updateExactFitAvailability);
+      pierceTimePreset?.addEventListener('change', () => {
+        const custom = pierceTimePreset.value === 'custom';
+        document.getElementById('pierceTimeCustom').hidden = !custom;
+        if (custom) {
+          pierceTimeField.focus();
+        } else {
+          pierceTimeField.value = pierceTimePreset.value;
+          pierceTimeField.nestStepper?.refresh();
+        }
+      });
       document.getElementById('sharedEdgesHintAction')?.addEventListener('click', setSpacingToZeroForSharedEdges);
       // The hint text is built from t() at runtime, so it needs refreshing
       // when the language changes (static data-i18n nodes refresh themselves).

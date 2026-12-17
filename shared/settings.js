@@ -256,9 +256,9 @@
     normalized.partSpacing = Math.max(0, Number(normalized.partSpacing) || 0);
     normalized.sheetMargin = Math.max(0, Number(normalized.sheetMargin) || 0);
     for (const key of ['cutSpeed', 'machineRate']) normalized[key] = Math.max(0, Number(normalized[key]) || 0);
-    // The pierce time is picked from per-material presets in the settings dialog.
-    normalized.pierceTime = [0, 0.1, 0.2, 0.5, 1, 2].includes(Number(normalized.pierceTime))
-      ? Number(normalized.pierceTime) : SETTINGS_DEFAULTS.pierceTime;
+    const pierceTime = Number(normalized.pierceTime);
+    normalized.pierceTime = Number.isFinite(pierceTime) && pierceTime >= 0
+      ? pierceTime : SETTINGS_DEFAULTS.pierceTime;
     if (!['fixed', 'max', 'unlimited'].includes(normalized.defaultSheetWidthMode)) {
       normalized.defaultSheetWidthMode = SETTINGS_DEFAULTS.defaultSheetWidthMode;
     }

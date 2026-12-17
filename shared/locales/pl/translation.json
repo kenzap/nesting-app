@@ -222,7 +222,8 @@
     "pierceAcrylic": "Akryl, tworzywa (0,2 s)",
     "pierceThinMetal": "Cienki metal, do 3 mm (0,5 s)",
     "pierceMetal": "Metal 3–6 mm (1 s)",
-    "pierceThickMetal": "Gruby metal, ponad 6 mm (2 s)"
+    "pierceThickMetal": "Gruby metal, ponad 6 mm (2 s)",
+    "pierceCustom": "Własny…"
   },
   "sheet": {
     "add": "Dodaj arkusz",

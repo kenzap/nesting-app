@@ -218,7 +218,8 @@
     "pierceAcrylic": "Akrilik, plastik (0,2 dtk)",
     "pierceThinMetal": "Logam tipis, hingga 3 mm (0,5 dtk)",
     "pierceMetal": "Logam 3–6 mm (1 dtk)",
-    "pierceThickMetal": "Logam tebal, di atas 6 mm (2 dtk)"
+    "pierceThickMetal": "Logam tebal, di atas 6 mm (2 dtk)",
+    "pierceCustom": "Kustom…"
   },
   "sheet": {
     "add": "Tambah lembar",

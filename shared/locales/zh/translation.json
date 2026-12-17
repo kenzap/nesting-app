@@ -218,7 +218,8 @@
     "pierceAcrylic": "亚克力、塑料 (0.2 秒)",
     "pierceThinMetal": "薄金属，3 mm 以内 (0.5 秒)",
     "pierceMetal": "金属 3–6 mm (1 秒)",
-    "pierceThickMetal": "厚金属，超过 6 mm (2 秒)"
+    "pierceThickMetal": "厚金属，超过 6 mm (2 秒)",
+    "pierceCustom": "自定义…"
   },
   "sheet": {
     "add": "添加板材",

@@ -218,7 +218,8 @@
     "pierceAcrylic": "Acryl, Kunststoffe (0,2 s)",
     "pierceThinMetal": "Dünnes Metall, bis 3 mm (0,5 s)",
     "pierceMetal": "Metall 3–6 mm (1 s)",
-    "pierceThickMetal": "Dickes Metall, über 6 mm (2 s)"
+    "pierceThickMetal": "Dickes Metall, über 6 mm (2 s)",
+    "pierceCustom": "Benutzerdefiniert…"
   },
   "sheet": {
     "add": "Tafel hinzufügen",
