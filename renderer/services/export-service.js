@@ -619,6 +619,11 @@
             jobName: state.nestResult.name || 'nesting-job',
             ...exportGeometry({ selectedOnly: true }),
           });
+          // Files of the same name were already there and the export was cancelled.
+          if (result?.canceled) {
+            refreshActionButtons();
+            return;
+          }
           if (!result?.success) {
             const error = new Error(result?.error || t('export.exportFailed'));
             error.code = result?.errorCode;
