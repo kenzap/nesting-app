@@ -158,6 +158,52 @@
       if (unavailableHint) unavailableHint.hidden = !unsupported;
     }
 
+    // Each settings section becomes a tab in a side menu, so the dialog shows
+    // one section at a time instead of one long scroll.
+    function buildSettingsTabs() {
+      const body = dom.settingsModal?.querySelector?.('.modal-body');
+      const sections = Array.from(body?.querySelectorAll(':scope > .settings-section') || []);
+      if (!sections.length) return;
+      const nav = document.createElement('nav');
+      nav.className = 'settings-nav';
+      nav.setAttribute('role', 'tablist');
+      nav.setAttribute('aria-orientation', 'vertical');
+      const tabs = sections.map((section, index) => {
+        const title = section.querySelector('.settings-section-title');
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'settings-tab';
+        tab.id = `settingsTab${index}`;
+        tab.setAttribute('role', 'tab');
+        if (title?.dataset.i18n) tab.dataset.i18n = title.dataset.i18n;
+        tab.textContent = title?.textContent || '';
+        section.setAttribute('role', 'tabpanel');
+        section.setAttribute('aria-labelledby', tab.id);
+        tab.addEventListener('click', () => select(index));
+        nav.append(tab);
+        return tab;
+      });
+      function select(index) {
+        sections.forEach((section, i) => {
+          section.hidden = i !== index;
+          tabs[i].setAttribute('aria-selected', String(i === index));
+          tabs[i].tabIndex = i === index ? 0 : -1;
+        });
+        body.scrollTop = 0;
+      }
+      nav.addEventListener('keydown', event => {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = (tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length;
+        select(next);
+        tabs[next].focus();
+      });
+      body.prepend(nav);
+      body.classList.add('settings-tabs');
+      select(0);
+    }
+
     function openSettingsDialog() {
       applySettingsToDialog(currentNestingSettings());
       dom.settingsModal.classList.add('open');
@@ -254,6 +300,7 @@
     // Wires open, close, apply, and reset buttons for the settings modal.
     // Apply persists the form values and fires onSettingsApplied so previews refresh immediately.
     function bind() {
+      buildSettingsTabs();
       // Number fields get the same − | + stepper as part quantities.
       settingsFields
         .filter(field => field.type === 'number' && field.parentElement?.classList.contains('input-with-unit'))
