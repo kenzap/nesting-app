@@ -65,19 +65,32 @@ function createMirrorSearch(payload, options) {
     addPlan((n, i) => Math.floor(i / size) % 2 ? n : 0);
     addPlan((n, i) => Math.floor(i / size) % 2 ? 0 : n);
   }
+  // Short trials rank the sides; the best one then gets the rest of the time
+  // instead of every trial getting an equal, short slice.
   const queue = [...plans.values()];
+  const exploreSeconds = Math.max(plans.size, Math.floor(seconds / 2));
+  let refineSeconds = seconds - exploreSeconds;
   let best = null;
+  let current = null;
   return {
     next() {
-      if (!queue.length) return null;
-      const time = Math.floor(seconds / plans.size) + (queue.length <= seconds % plans.size ? 1 : 0);
-      return { ...makeTrial(payload, queue.shift()), time };
+      if (queue.length) {
+        const time = Math.floor(exploreSeconds / plans.size)
+          + (queue.length <= exploreSeconds % plans.size ? 1 : 0);
+        current = queue.shift();
+        return { ...makeTrial(payload, current), time };
+      }
+      if (refineSeconds <= 0) return null;
+      const time = refineSeconds;
+      refineSeconds = 0;
+      current = best?.counts || plans.values().next().value;
+      return { ...makeTrial(payload, current), time };
     },
     consider(summary, run) {
       const score = scoreLayout(summary, demand, options.favorSharedEdges);
       if (score && better(score, best?.score)) {
         const { runDir, inputPath, mirrorSources } = run;
-        best = { score, layout: { runDir, inputPath, mirrorSources } };
+        best = { score, counts: current, layout: { runDir, inputPath, mirrorSources } };
       }
     },
     winner() { return best?.layout; },

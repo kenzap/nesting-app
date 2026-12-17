@@ -62,7 +62,7 @@ for (let trial; (trial = search.next());) {
 }
 search.consider({ strips: [{ item_count: 10, strip_width: 10 }] }, { inputPath: 'incomplete' });
 assert.equal(search.winner().inputPath, '3');
-assert.deepEqual(counts, [0, 5, 10, 3, 7]);
+assert.deepEqual(counts, [0, 5, 10, 3, 7, 3], 'the best trial is refined with the remaining time');
 assert.equal(seconds, 60);
 assert.equal(item.demand, 10);
 assert.equal(original.entities[2].vertices[0].bulge, -0.5);
