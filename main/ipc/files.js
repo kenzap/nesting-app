@@ -73,14 +73,12 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
         return { success: false, error: 'No DXF path provided' };
       }
 
-      const DxfParser = require('dxf-parser');
-      const parser = new DxfParser();
-      const { content, dxf } = await withSecurityScopedAccess(bookmark, async () => {
-        const text = fs.readFileSync(filePath, 'utf-8');
-        return {
-          content: text,
-          dxf: parser.parseSync(text),
-        };
+      const content = await withSecurityScopedAccess(bookmark, () => fs.promises.readFile(filePath, 'utf-8'));
+      const dxf = await new Promise((resolve, reject) => {
+        const worker = new Worker(path.join(__dirname, '../workers/dxf-parse.js'), { workerData: content });
+        worker.once('message', resolve);
+        worker.once('error', reject);
+        worker.once('exit', code => reject(new Error(`DXF parser exited (${code})`)));
       });
       return { success: true, data: dxf, raw: content };
     } catch (err) {
