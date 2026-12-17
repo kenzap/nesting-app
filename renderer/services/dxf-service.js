@@ -20,20 +20,22 @@
 
     // Run is held (nesting-service checks the flag) until holes are prepared,
     // otherwise the run would nest every hole empty.
-    function showCutoutsBusy(busy) {
+    // progress is appended as ' 3/12' (holes done / holes to try) so a long
+    // preparation visibly moves on.
+    function showCutoutsBusy(busy, progress = '') {
       state.preparingCutouts = busy;
       const document = window.document;
       const button = document?.getElementById('startBtn');
       if (!button) return;
       const t = globalScope.NestI18n.t;
       button.classList.toggle('cutouts-preparing', busy);
-      button.title = t(busy ? 'app.preparingCutouts' : 'app.startNesting');
+      button.title = busy ? t('app.preparingCutouts') + progress : t('app.startNesting');
       const dot = document.querySelector('#statusChip .status-dot');
       const label = document.querySelector('#statusChip .status-label');
       if (!dot || !label) return;
       const key = busy ? 'app.preparingCutouts' : `app.status.${state.status}`;
       dot.className = 'status-dot ' + (busy ? 'running' : state.status);
-      label.textContent = t(key);
+      label.textContent = t(key) + (busy ? progress : '');
       label.dataset.i18n = key;
     }
 
@@ -84,8 +86,11 @@
           if (generation !== cutoutGeneration || state.status === 'running') return;
         }
         const { items, exportItems, settings } = await buildPlacementPayload({ prepareOnly: true });
+        const total = cutouts.candidateJobs(items, exportItems, settings.partSpacing).length;
+        let done = 0;
         for (const job of cutouts.preparationJobs(items, exportItems, settings.partSpacing, preparedCutouts)) {
           if (generation !== cutoutGeneration || state.status === 'running') break;
+          showCutoutsBusy(true, ` ${++done}/${total}`);
           if (preparedCutouts.has(job.key)) continue;
           // The native search returns nothing when a batch is too hard for its
           // budget, so retry with the larger half of the candidates.
