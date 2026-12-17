@@ -1077,6 +1077,13 @@
           </svg>
         </span>
         <span id="nestStats"></span>
+        <!-- After a run: notes on the layout (nest-insights.js). -->
+        <span class="nest-insight" id="cutoutHint" hidden>
+          <span data-i18n="insights.cutoutsOff">Some parts fit inside holes</span>
+          <span class="stale-result-sep" aria-hidden="true">·</span>
+          <button type="button" class="stale-result-rerun" id="cutoutHintEnable" data-i18n="insights.enableCutouts">Turn on</button>
+        </span>
+        <span class="nest-insight" id="sheetLimitHint" hidden></span>
       </div>
     </main>
 
@@ -1231,6 +1238,7 @@
 <script src="views/qty-stepper.js"></script>
 <script src="views/files-pane.js"></script>
 <script src="views/stale-result-banner.js"></script>
+<script src="views/nest-insights.js"></script>
 <script src="views/run-countdown.js"></script>
 <script src="views/sheets-pane.js"></script>
 <script src="views/canvas-view.js"></script>

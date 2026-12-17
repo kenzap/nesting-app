@@ -275,7 +275,8 @@
     "partsPlaced_one": "{{count}} Teil platziert",
     "partsPlaced_other": "{{count}} Teile platziert",
     "layoutOutdated": "Verschachtelung veraltet",
-    "renest": "Neu starten"
+    "renest": "Neu starten",
+    "freeOffcut": "Freier Rest {{value}}"
   },
   "export": {
     "title": "Tafeln exportieren",
@@ -515,5 +516,11 @@
     "optInUpdatesTitle": "E-Mails zu größeren Updates erhalten",
     "optInUpdatesHint": "Neuigkeiten zu wichtigen Funktionen und Verbesserungen.",
     "privacyNote": "Wenn Sie zustimmen, werden Ihre E-Mail-Adresse, Einrichtungsauswahl, App-Version und Ihr Betriebssystem an Kenzap gesendet. Ihre DXF-Dateien werden nicht gesendet."
+  },
+  "insights": {
+    "cutoutsOff": "Einige Teile würden in Löcher passen, aber das Verschachteln in Ausschnitten ist aus",
+    "enableCutouts": "Einschalten",
+    "sheetLimit": "Mindestens {{count}} Tafeln: {{total}} Teile mit {{size}}, max. {{perSheet}} pro Tafel",
+    "longerSheet": "{{count}} mit einer {{size}}-Tafel"
   }
 }

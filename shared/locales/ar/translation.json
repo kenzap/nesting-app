@@ -303,7 +303,8 @@
     "partsPlaced_many": "تم وضع {{count}} قطعة",
     "partsPlaced_other": "تم وضع {{count}} قطعة",
     "layoutOutdated": "التخطيط غير محدَّث",
-    "renest": "إعادة التشغيل"
+    "renest": "إعادة التشغيل",
+    "freeOffcut": "بقايا حرة {{value}}"
   },
   "export": {
     "title": "تصدير الصفائح",
@@ -567,5 +568,11 @@
     "optInUpdatesTitle": "أرسلوا التحديثات الرئيسية بالبريد",
     "optInUpdatesHint": "أخبار الميزات والتحسينات المهمة.",
     "privacyNote": "إذا وافقت، سيُرسل بريدك وخيارات الإعداد وإصدار التطبيق ونظام التشغيل إلى Kenzap. لن تُرسل ملفات DXF الخاصة بك."
+  },
+  "insights": {
+    "cutoutsOff": "بعض القطع قد تتسع داخل الثقوب، لكن التعشيق داخل الفتحات متوقف",
+    "enableCutouts": "تشغيل",
+    "sheetLimit": "الحد الأدنى {{count}} ألواح: {{total}} قطع بمقاس {{size}}، بحد أقصى {{perSheet}} لكل لوح",
+    "longerSheet": "{{count}} بلوح مقاس {{size}}"
   }
 }

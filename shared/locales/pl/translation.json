@@ -289,7 +289,8 @@
     "partsPlaced_many": "Rozmieszczono {{count}} części",
     "partsPlaced_other": "Rozmieszczono {{count}} części",
     "layoutOutdated": "Rozkład nieaktualny",
-    "renest": "Uruchom ponownie"
+    "renest": "Uruchom ponownie",
+    "freeOffcut": "Wolny odpad {{value}}"
   },
   "export": {
     "title": "Eksport arkuszy",
@@ -541,5 +542,11 @@
     "optInUpdatesTitle": "Wysyłajcie informacje o ważnych aktualizacjach",
     "optInUpdatesHint": "Wiadomości o istotnych funkcjach i ulepszeniach.",
     "privacyNote": "Jeśli wyrazisz zgodę, Twój e-mail, wybrane ustawienia, wersja aplikacji i system operacyjny zostaną wysłane do Kenzap. Pliki DXF nie są wysyłane."
+  },
+  "insights": {
+    "cutoutsOff": "Niektóre części zmieściłyby się w otworach, ale zagnieżdżanie w wycięciach jest wyłączone",
+    "enableCutouts": "Włącz",
+    "sheetLimit": "Minimum arkuszy: {{count}} ({{total}} części {{size}}, maks. {{perSheet}} na arkusz)",
+    "longerSheet": "{{count}} przy arkuszu {{size}}"
   }
 }

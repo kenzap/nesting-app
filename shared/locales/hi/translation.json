@@ -275,7 +275,8 @@
     "partsPlaced_one": "{{count}} पार्ट रखा गया",
     "partsPlaced_other": "{{count}} पार्ट्स रखे गए",
     "layoutOutdated": "लेआउट पुराना है",
-    "renest": "फिर से चलाएँ"
+    "renest": "फिर से चलाएँ",
+    "freeOffcut": "खाली बचा टुकड़ा {{value}}"
   },
   "export": {
     "title": "शीट एक्सपोर्ट करें",
@@ -515,5 +516,11 @@
     "optInUpdatesTitle": "प्रमुख अपडेट की जानकारी ईमेल करें",
     "optInUpdatesHint": "महत्वपूर्ण सुविधाओं और सुधारों की खबरें।",
     "privacyNote": "आपकी सहमति पर आपका ईमेल, चुनी गई सेटिंग्स, ऐप का संस्करण और ऑपरेटिंग सिस्टम Kenzap को भेजे जाएँगे। आपकी DXF फ़ाइलें नहीं भेजी जाएँगी।"
+  },
+  "insights": {
+    "cutoutsOff": "कुछ पार्ट छेदों के अंदर आ सकते हैं, लेकिन कटआउट में नेस्टिंग बंद है",
+    "enableCutouts": "चालू करें",
+    "sheetLimit": "न्यूनतम {{count}} शीट: {{size}} के {{total}} पार्ट, प्रति शीट अधिकतम {{perSheet}}",
+    "longerSheet": "{{size}} शीट के साथ {{count}}"
   }
 }

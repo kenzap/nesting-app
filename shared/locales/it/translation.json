@@ -282,7 +282,8 @@
     "partsPlaced_many": "{{count}} parti posizionate",
     "partsPlaced_other": "{{count}} parti posizionate",
     "layoutOutdated": "Layout non aggiornato",
-    "renest": "Riavvia"
+    "renest": "Riavvia",
+    "freeOffcut": "Sfrido libero {{value}}"
   },
   "export": {
     "title": "Esporta fogli",
@@ -528,5 +529,11 @@
     "optInUpdatesTitle": "Ricevere gli aggiornamenti principali via email",
     "optInUpdatesHint": "Notizie su funzionalità e miglioramenti importanti.",
     "privacyNote": "Se acconsenti, la tua email, le scelte di configurazione, la versione dell'app e il sistema operativo saranno inviati a Kenzap. I tuoi file DXF non saranno inviati."
+  },
+  "insights": {
+    "cutoutsOff": "Alcuni pezzi entrerebbero nei fori, ma l’annidamento nei ritagli è disattivato",
+    "enableCutouts": "Attiva",
+    "sheetLimit": "Minimo {{count}} lastre: {{total}} pezzi da {{size}}, max {{perSheet}} per lastra",
+    "longerSheet": "{{count}} con una lastra da {{size}}"
   }
 }

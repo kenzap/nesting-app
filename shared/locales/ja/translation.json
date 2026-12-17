@@ -275,7 +275,8 @@
     "partsPlaced_one": "{{count}} パーツを配置",
     "partsPlaced_other": "{{count}} パーツを配置",
     "layoutOutdated": "レイアウトが古くなっています",
-    "renest": "再実行"
+    "renest": "再実行",
+    "freeOffcut": "空き端材 {{value}}"
   },
   "export": {
     "title": "シートを書き出す",
@@ -515,5 +516,11 @@
     "optInUpdatesTitle": "主要な更新情報をメールで受け取る",
     "optInUpdatesHint": "重要な機能や改善についてのお知らせです。",
     "privacyNote": "同意した場合、メールアドレス、選択した設定、アプリのバージョン、OS 情報が Kenzap に送信されます。DXF ファイルは送信されません。"
+  },
+  "insights": {
+    "cutoutsOff": "一部の部品は穴の中に収まりますが、穴内ネスティングがオフです",
+    "enableCutouts": "オンにする",
+    "sheetLimit": "最少 {{count}} 枚: {{size}} の部品 {{total}} 個、1枚あたり最大 {{perSheet}} 個",
+    "longerSheet": "{{size}} の板なら {{count}} 枚"
   }
 }
