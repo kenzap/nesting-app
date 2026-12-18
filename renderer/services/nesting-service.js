@@ -495,7 +495,7 @@
     function bind() {
       // Start button — exports placement JSON, runs Sparrow, and starts polling for results.
       dom.startBtn.addEventListener('click', async () => {
-        if (state.status === 'running' || state.preparingCutouts) return;
+        if (state.status === 'running') return;
 
         const hasFiles = state.files.length > 0;
         const hasSheets = state.sheets.length > 0;
@@ -512,10 +512,6 @@
           return;
         }
 
-        // A new valid run re-checks every part, so remove warnings left by the
-        // previous sheet configuration before preparing the new payload.
-        setPartFitWarnings?.([]);
-
         // Snapshot the parts list into the run-history stack before starting.
         // No-op if the list hasn't changed since the previous run, so back-to-back
         // runs on the same configuration don't add duplicate entries.
@@ -526,6 +522,9 @@
         state.nestPartCount = globalScope.NestHelpers.totalPartCount(state.files);
 
         setStatus('running');
+        // Clearing warnings redraws the parts list. Do this after Run takes
+        // over any in-flight cutout search so the redraw doesn't cancel it.
+        setPartFitWarnings?.([]);
         sparrowRunAborted = false;
         activeSparrowRunId = null;
         optimizingAnnounced = false;
@@ -540,7 +539,9 @@
 
         let exported;
         try {
-          exported = await exportPlacementJSON();
+          exported = await exportPlacementJSON(opening => {
+            globalScope.dispatchEvent(new CustomEvent('nest-run-cutouts', { detail: { opening } }));
+          });
           originalExports = state.lastPlacementExportItems;
           displayedTrial = null;
           if (sparrowRunAborted) { finishStartupCancellation(); return; }
@@ -573,8 +574,10 @@
         syncExportButton();
 
         try {
-          const primarySheet = state.sheets[0] || {};
-          const settings = getCurrentNestingSettings();
+          // Use the sheet and spacing that the prepared cutouts were built for.
+          const sheet = exported.payload?.sheets?.[0];
+          const primarySheet = sheet ? { ...sheet, widthMode: sheet.width_mode } : state.sheets[0] || {};
+          const settings = exported.payload?.settings || getCurrentNestingSettings();
           const partSpacing = Number(settings.partSpacing) || 0;
           state.nestRunPartSpacing = partSpacing;
           // Single multi-sheet strategy drives both the placement algorithm

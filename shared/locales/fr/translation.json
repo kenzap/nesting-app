@@ -125,7 +125,7 @@
     "exactFitAssistInactive": "Nécessite un espacement nul et la stratégie multi-tôles Auto. S’applique aux tôles de longueur fixe ou maximale.",
     "allowCutoutNesting": "Imbriquer dans les découpes intérieures",
     "cutoutNestingUnavailable": "Cette version nécessite un moteur d’imbrication mis à jour pour placer des pièces dans les découpes intérieures.",
-    "allowCutoutNestingHelp": "Expérimental : prépare en arrière-plan les placements dans les découpes, sur un seul niveau. Seuls les résultats prêts sont utilisés au lancement. Les pièces intérieures sont déplacées, pivotées et supprimées avec la pièce extérieure.",
+    "allowCutoutNestingHelp": "Expérimental : prépare en arrière-plan les placements dans les découpes, sur un seul niveau. Si la préparation est encore en cours au lancement, l’imbrication démarre automatiquement dès qu’elle se termine. Les pièces intérieures sont déplacées, pivotées et supprimées avec la pièce extérieure.",
     "favorSharedEdgesHelp": "Cherche à augmenter les bords droits communs sans utiliser plus de matière. Nécessite un espacement nul entre les pièces. Ne fusionne pas les trajectoires de découpe DXF.",
     "favorSharedEdgesInactive": "Inactif tant que l’espacement entre les pièces est de {{value}}. Les bords communs nécessitent un espacement nul.",
     "setSpacingToZero": "Définir l’espacement à 0",

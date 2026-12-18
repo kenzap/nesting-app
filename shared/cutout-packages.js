@@ -59,7 +59,7 @@
         const request = { hole, parent: host.shape.data, other_holes: otherHoles, items: candidates.map(item => ({
           id: item.id, demand: Math.min(item.demand, 64), shape: item.shape,
           allowed_orientations: item.allowed_orientations,
-        })), spacing, budget_ms: 2000 }; // ponytail: tight frame-in-frame fits need ~1s of native search
+        })), spacing, budget_ms: 1500 }; // Tight frame-in-frame fits need ~1 s; the engine caps the budget at 1500 ms.
         // Exact keys intentionally include coordinates, rotations, spacing and demands.
         jobs.push({ hostId: host.id, key: JSON.stringify(request), request });
         if (jobs.length >= 32) return jobs;
@@ -115,20 +115,35 @@
     for (const job of candidateJobs(items, exports, spacing)) {
       const packed = packageItems(items, exports, previous, ready);
       if (!packed.remaining || !(packed.remaining.get(job.hostId) || packed.packagedHosts.get(job.hostId))) continue;
-      // Native search returns nothing at all when it times out on an oversized
-      // batch, so only offer what could fit by area (largest candidates first).
-      // ponytail: area is a loose bound; a smarter batch split if holes stay underfilled.
-      let room = area(job.request.hole);
-      const request = { ...job.request, items: job.request.items.map(item => {
-        const itemArea = area(item.shape.data);
-        const demand = Math.min(item.demand, packed.remaining.get(item.id) || 0, Math.floor(room / itemArea));
-        room -= demand * itemArea;
-        return { ...item, demand };
-      }).filter(item => item.demand > 0) };
+      // Give the solver all remaining alternatives. A large candidate may
+      // pass the bounding box test but never fit the actual opening.
+      const request = { ...job.request, items: job.request.items.map(item => ({
+        ...item, demand: Math.min(item.demand, packed.remaining.get(item.id) || 0),
+      })).filter(item => item.demand > 0) };
       if (!request.items.length) continue;
       const resolved = { ...job, request, key: JSON.stringify(request) };
       previous.push(resolved);
       yield resolved;
+    }
+  }
+
+  // Only shrink a batch after an empty, exhausted search. Give each half
+  // its own area allowance and prioritize the smallest parts on the last try.
+  function* searchBatches({ hole, items }) {
+    yield items;
+    const split = Math.ceil(items.length / 2);
+    for (const subset of [items.slice(0, split), items.slice(split).reverse()]) {
+      let room = area(hole);
+      const batch = [];
+      for (const item of subset) {
+        const itemArea = area(item.shape.data);
+        const demand = Math.min(item.demand, Math.floor(room / itemArea));
+        if (demand <= 0) continue;
+        batch.push({ ...item, demand });
+        room -= demand * itemArea;
+      }
+      if (!batch.length || (items.length === 1 && batch[0].demand === items[0].demand)) continue;
+      yield batch;
     }
   }
 
@@ -183,7 +198,7 @@
         shared_edge_length_mm: null };
     }) };
   }
-  const api = { candidateJobs, preparationJobs, packageItems, compose, transform, components, expandPlacements, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
+  const api = { candidateJobs, preparationJobs, searchBatches, packageItems, compose, transform, components, expandPlacements, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NestCutoutPackages = api;
 })(typeof window !== 'undefined' ? window : globalThis);
