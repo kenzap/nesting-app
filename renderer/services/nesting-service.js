@@ -13,6 +13,9 @@
       syncExportButton,
       partsHistory = null,
       setPartFitWarnings = null,
+      // Fills the ticked remnants first (remnants.js): a promise, or null at
+      // once when none is ticked, so a run without remnants waits on nothing.
+      fillRemnants = () => null,
     }) {
       const t = globalScope.NestI18n.t;
       const {
@@ -32,6 +35,8 @@
       let completedFinalizationPolls = 0;
       // Whether this run's "now optimizing" signal has been sent (run-countdown.js).
       let optimizingAnnounced = false;
+      // This run's remnant sheets, shown before the engine's sheets.
+      let remnantStrips = [];
       const MAX_COMPLETED_FINALIZATION_POLLS = 8;
       const STOP_FINALIZATION_POLL_MS = 250;
       const MAX_STOP_FINALIZATION_POLLS = 300;
@@ -345,8 +350,10 @@
         }
         const previousCount = state.nestResult?.strips?.length || 0;
         const previousIndex = state.activeStripIndex || 0;
-        state.nestResult = globalScope.NestCutoutPackages?.decorateSummary(result.summary, state.lastPlacementExportItems)
-          || result.summary;
+        const summary = remnantStrips.length
+          ? { ...result.summary, strips: [...remnantStrips, ...result.summary.strips] } : result.summary;
+        state.nestResult = globalScope.NestCutoutPackages?.decorateSummary(summary, state.lastPlacementExportItems)
+          || summary;
         if (result.inputPath) state.nestInputPath = result.inputPath;
 
         if (previousCount === 0) {
@@ -425,6 +432,23 @@
       }
 
       return result;
+    }
+
+    // Every part went onto remnants: no engine run.
+    function finishRemnantsOnly(filled) {
+      state.nestInputPath = filled.inputPath;
+      state.nestRunId = null;
+      state.nestResult = globalScope.NestCutoutPackages?.decorateSummary({ strips: remnantStrips }, state.lastPlacementExportItems)
+        || { strips: remnantStrips };
+      setStatus('done');
+      setNestStatsTone('');
+      dom.startBtn.classList.remove('running');
+      dom.startBtn.disabled = false;
+      dom.stopBtn.disabled = true;
+      dom.stopBtn.classList.remove('active');
+      syncExportButton();
+      renderTabs();
+      showNestResult(0);
     }
 
     function finishStartupCancellation() {
@@ -534,6 +558,7 @@
         dom.stopBtn.classList.add('active');
         state.nestResult = null;
         state.activeStripIndex = 0;
+        remnantStrips = [];
         completedFinalizationPolls = 0;
         syncExportButton();
 
@@ -613,6 +638,34 @@
             multiStripMode,
             ...(Number.isFinite(bucketFillWeight) ? { bucketFillWeight } : {}),
           };
+
+          // Ticked remnants take parts first; the engine nests the rest.
+          const filling = fillRemnants(exported.payload, partSpacing);
+          if (filling) dom.nestStats.textContent = t('remnants.filling');
+          const filled = filling && await filling;
+          if (filling && sparrowRunAborted) { finishStartupCancellation(); return; }
+          if (filled?.strips?.length) {
+            remnantStrips = filled.strips;
+            // What is left, numbered again from 0 for the engine; the remnant
+            // sheets name part n as count + n (main/ipc/remnants.js).
+            const source = exported.payload.items;
+            const rest = source.map(item => ({ item, demand: item.demand - (filled.used[item.id] || 0) }))
+              .filter(entry => entry.demand > 0);
+            const exportsById = state.lastPlacementExportItems || {};
+            state.lastPlacementExportItems = Object.fromEntries([
+              ...rest.map(({ item }, id) => [id, exportsById[item.id]]),
+              ...source.map(item => [source.length + item.id, exportsById[item.id]]),
+            ]);
+            originalExports = state.lastPlacementExportItems;
+            if (!rest.length) {
+              finishRemnantsOnly(filled);
+              return;
+            }
+            exported = { ...exported, payload: { ...exported.payload,
+              items: rest.map(({ item, demand }, id) => ({ ...item, id, demand })),
+              remnant_items: source.map(item => ({ ...item, id: source.length + item.id })),
+              ...(exported.payload.cutout_exports ? { cutout_exports: state.lastPlacementExportItems } : {}) } };
+          }
 
           const usableSheetHeight = Number(primarySheet.height) - (sheetMargin * 2);
           const usableWidth = Number.isFinite(sparrowOptions.maxStripLength)

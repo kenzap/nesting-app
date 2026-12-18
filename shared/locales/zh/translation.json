@@ -515,5 +515,32 @@
     "optInUpdatesTitle": "通过邮件接收重要更新",
     "optInUpdatesHint": "有关重要功能和改进的消息。",
     "privacyNote": "如果您同意，您的邮箱、设置选项、应用版本和操作系统将发送给 Kenzap。您的 DXF 文件不会发送。"
+  },
+  "remnants": {
+    "library": "余料库",
+    "saveOnExport": "导出时保存余料",
+    "importDxf": "导入 DXF",
+    "noContour": "在 {{name}} 中未找到轮廓",
+    "name": "名称",
+    "empty": "暂无余料。",
+    "free": "空闲 {{percent}}%",
+    "remove": "删除余料",
+    "confirmRemove": "删除余料“{{name}}”？",
+    "defaultName": "第 {{sheet}} 张 · {{date}}",
+    "saved": "已保存 {{count}} 块余料",
+    "failed": "无法更新余料：{{message}}",
+    "use": "在下次排样中使用 {{name}}",
+    "useHint": "勾选后下次排样会先填充此余料",
+    "tab": "余料：{{name}}",
+    "filling": "正在填充余料…",
+    "usedUp": "已移除 {{count}} 块已用余料",
+    "noMirrorTrials": "尝试两种镜像面时无法使用余料",
+    "useShort": "使用",
+    "useNext": "在下次排样中使用",
+    "preview": "放大查看",
+    "askTitle": "保留剩余材料？",
+    "keep": "保留",
+    "keepChosen": "保留所选",
+    "keepNone": "不保留"
   }
 }

@@ -515,5 +515,32 @@
     "optInUpdatesTitle": "Önemli güncellemeleri e-postayla bildirin",
     "optInUpdatesHint": "Önemli özellikler ve iyileştirmeler hakkında haberler.",
     "privacyNote": "Onay verirseniz e-postanız, kurulum tercihleriniz, uygulama sürümü ve işletim sisteminiz Kenzap'a gönderilir. DXF dosyalarınız gönderilmez."
+  },
+  "remnants": {
+    "library": "Artık parça kitaplığı",
+    "saveOnExport": "Dışa aktarırken artıkları kaydet",
+    "importDxf": "DXF içe aktar",
+    "noContour": "{{name}} içinde kontur bulunamadı",
+    "name": "Ad",
+    "empty": "Henüz artık parça yok.",
+    "free": "%{{percent}} boş",
+    "remove": "Artık parçayı sil",
+    "confirmRemove": "“{{name}}” artık parçası silinsin mi?",
+    "defaultName": "Sayfa {{sheet}} · {{date}}",
+    "saved": "{{count}} artık kaydedildi",
+    "failed": "Artık parçalar güncellenemedi: {{message}}",
+    "use": "Sonraki yerleşimde {{name}} kullan",
+    "useHint": "Sonraki yerleşimde önce bu artığı doldurmak için işaretleyin",
+    "tab": "Artık: {{name}}",
+    "filling": "Artıklar dolduruluyor…",
+    "usedUp": "{{count}} kullanılmış artık kaldırıldı",
+    "noMirrorTrials": "Her iki ayna yüzü denenirken artıklar kullanılamaz",
+    "useShort": "Kullan",
+    "useNext": "Sonraki yerleşimde kullan",
+    "preview": "Büyük göster",
+    "askTitle": "Artanlar saklansın mı?",
+    "keep": "Sakla",
+    "keepChosen": "Seçilenleri sakla",
+    "keepNone": "Saklama"
   }
 }

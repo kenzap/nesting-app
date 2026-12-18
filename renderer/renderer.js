@@ -386,6 +386,18 @@ const exportServiceApi = window.NestExportService.createExportService({
   dom,
   getCurrentNestingSettings: currentNestingSettings,
   getStripPreviewSvg: index => canvasViewApi.stripPreviewSvg(index),
+  onExported: geometry => remnantsViewApi.afterExport(geometry),
+});
+
+// Remnant library: what is left of cut sheets, kept to nest on later.
+const remnantsViewApi = window.NestRemnantsView.createRemnantsView({
+  state,
+  getSettings: currentNestingSettings,
+  showMessage(tone, text) {
+    setNestStatsTone(tone);
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
 });
 
 // Files pane — the list of loaded DXF files in the left sidebar with per-shape
@@ -429,6 +441,7 @@ const nestingServiceApi = window.NestNestingService.createNestingService({
   syncExportButton: exportServiceApi.syncExportButton,
   partsHistory: partsHistoryApi,
   setPartFitWarnings: filesPaneApi.setFitWarnings,
+  fillRemnants: (payload, spacing) => remnantsViewApi.fill(payload, spacing),
 });
 
 // DXF preview modal — opens the shape-selection overlay where users can pick
@@ -774,6 +787,7 @@ function bindOverlayClose() {
   settingsModalApi.bind();
   canvasViewApi.bind();
   exportServiceApi.bind();
+  remnantsViewApi.bind();
   nestingServiceApi.bind();
   bindFeedbackBanner();
   bindDragAndDrop();

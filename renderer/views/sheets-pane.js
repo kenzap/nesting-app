@@ -12,7 +12,7 @@
       dom.sheetList.innerHTML = '';
       if (dom.addSheetBtn) {
         const allowAnotherSheet = state.sheets.length === 0;
-        dom.addSheetBtn.style.visibility = allowAnotherSheet ? 'visible' : 'hidden';
+        dom.addSheetBtn.style.display = allowAnotherSheet ? '' : 'none';
         dom.addSheetBtn.disabled = !allowAnotherSheet;
       }
       const measurementSystem = resolveMeasurementSystem(state.settings?.measurementSystem);

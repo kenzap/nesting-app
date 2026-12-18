@@ -515,5 +515,32 @@
     "optInUpdatesTitle": "E-Mails zu größeren Updates erhalten",
     "optInUpdatesHint": "Neuigkeiten zu wichtigen Funktionen und Verbesserungen.",
     "privacyNote": "Wenn Sie zustimmen, werden Ihre E-Mail-Adresse, Einrichtungsauswahl, App-Version und Ihr Betriebssystem an Kenzap gesendet. Ihre DXF-Dateien werden nicht gesendet."
+  },
+  "remnants": {
+    "library": "Restebibliothek",
+    "saveOnExport": "Reste beim Exportieren als Reststücke speichern",
+    "importDxf": "DXF importieren",
+    "noContour": "Keine Kontur in {{name}} gefunden",
+    "name": "Name",
+    "empty": "Noch keine Reststücke.",
+    "free": "{{percent}} % frei",
+    "remove": "Reststück löschen",
+    "confirmRemove": "Reststück „{{name}}“ löschen?",
+    "defaultName": "Blatt {{sheet}} · {{date}}",
+    "saved": "{{count}} Reststücke gespeichert",
+    "failed": "Reststücke konnten nicht aktualisiert werden: {{message}}",
+    "use": "{{name}} beim nächsten Verschachteln verwenden",
+    "useHint": "Ankreuzen, um dieses Reststück beim nächsten Verschachteln zuerst zu füllen",
+    "tab": "Reststück: {{name}}",
+    "filling": "Reststücke werden gefüllt…",
+    "usedUp": "{{count}} verwendete Reststücke entfernt",
+    "noMirrorTrials": "Reststücke sind nicht nutzbar, während beide Spiegelseiten probiert werden",
+    "useShort": "Verwenden",
+    "useNext": "Beim nächsten Verschachteln verwenden",
+    "preview": "Groß anzeigen",
+    "askTitle": "Reststücke behalten?",
+    "keep": "Behalten",
+    "keepChosen": "Auswahl behalten",
+    "keepNone": "Nicht behalten"
   }
 }

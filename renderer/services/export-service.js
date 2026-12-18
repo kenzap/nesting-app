@@ -1,7 +1,7 @@
 'use strict';
 
 (function defineExportService(globalScope) {
-  function createExportService({ state, dom, getCurrentNestingSettings = () => ({}), getStripPreviewSvg = () => '' }) {
+  function createExportService({ state, dom, getCurrentNestingSettings = () => ({}), getStripPreviewSvg = () => '', onExported = async () => '' }) {
     const t = globalScope.NestI18n.t;
     const { resolveMeasurementSystem, unitLabel, formatLength, formatLongLength } = globalScope.NestUnits;
     let exportFolderPath = null;
@@ -251,6 +251,8 @@
         density: exportSheetDensityForStrip(strip, sheet),
         item_count: strip.item_count,
         material: sheet.material || '',
+        remnant_id: strip.remnant_id,
+        remnant_name: strip.remnant_name,
       })).filter((_, i) => !selectedOnly || selected.has(i));
     }
 
@@ -400,7 +402,9 @@
           <td><input type="checkbox" class="export-check" aria-label="${t('export.selectSheet', { number: i + 1 })}"></td>
           <td><span class="export-sheet-num">${i + 1}</span></td>
           <td><div class="export-thumb">${thumbnailMarkup(strip, i)}</div></td>
-          <td style="font-variant-numeric:tabular-nums">${sheetDimensions(strip, sheet, unitSystem)}</td>
+          <td style="font-variant-numeric:tabular-nums">${strip.remnant_name
+            ? `${globalScope.NestHelpers.escapeHtml(t('remnants.tab', { name: strip.remnant_name }))}<div style="color:var(--text-dim);font-size:11px">${sheetDimensions(strip, sheet, unitSystem)}</div>`
+            : sheetDimensions(strip, sheet, unitSystem)}</td>
           <td style="color:var(--text-dim)">${globalScope.NestHelpers.escapeHtml(sheet.material || '—')}</td>
           <td style="font-variant-numeric:tabular-nums">${strip.item_count || 0}</td>
           <td>
@@ -522,11 +526,12 @@
         setActionButtonLabel(dom.exportSheetsBtn, t('export.exporting'), DOWNLOAD_ICON);
         showStatus(null);
         try {
+          const geometry = exportGeometry({ selectedOnly: true });
           const result = await window.electronAPI.exportSheetsDXF({
             outputDir: exportFolderPath,
             outputDirBookmark: exportFolderBookmark || null,
             jobName: state.nestResult.name || 'nesting-job',
-            ...exportGeometry({ selectedOnly: true }),
+            ...geometry,
           });
           if (!result?.success) {
             const error = new Error(result?.error || t('export.exportFailed'));
@@ -538,10 +543,13 @@
           setActionButtonLabel(dom.exportSheetsBtn, t('export.exported'), DOWNLOAD_ICON);
           // The folder is already named in the footer ("Export to …").
           // Parts whose label didn't fit are exported without one; say so.
-          const exported = t('export.filesExported', { count: result.fileCount });
-          showStatus('success', result.unlabeledCount > 0
-            ? `${exported} · ${t('export.tooSmallToEngrave', { count: result.unlabeledCount })}`
-            : exported);
+          // The exported sheets' offcuts, when that is switched on (remnants.js).
+          const remnantsNote = await onExported(geometry).catch(error => error.message);
+          showStatus('success', [
+            t('export.filesExported', { count: result.fileCount }),
+            result.unlabeledCount > 0 && t('export.tooSmallToEngrave', { count: result.unlabeledCount }),
+            remnantsNote,
+          ].filter(Boolean).join(' · '));
 
           setTimeout(() => {
             refreshActionButtons();

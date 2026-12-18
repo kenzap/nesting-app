@@ -515,5 +515,32 @@
     "optInUpdatesTitle": "主要な更新情報をメールで受け取る",
     "optInUpdatesHint": "重要な機能や改善についてのお知らせです。",
     "privacyNote": "同意した場合、メールアドレス、選択した設定、アプリのバージョン、OS 情報が Kenzap に送信されます。DXF ファイルは送信されません。"
+  },
+  "remnants": {
+    "library": "端材ライブラリ",
+    "saveOnExport": "書き出し時に端材を保存",
+    "importDxf": "DXF を読み込む",
+    "noContour": "{{name}} に輪郭が見つかりません",
+    "name": "名前",
+    "empty": "まだ端材はありません。",
+    "free": "空き {{percent}}%",
+    "remove": "端材を削除",
+    "confirmRemove": "端材「{{name}}」を削除しますか？",
+    "defaultName": "シート {{sheet}} · {{date}}",
+    "saved": "端材を {{count}} 件保存しました",
+    "failed": "端材を更新できませんでした: {{message}}",
+    "use": "次のネスティングで {{name}} を使う",
+    "useHint": "チェックすると次のネスティングでこの端材を先に埋めます",
+    "tab": "端材: {{name}}",
+    "filling": "端材を埋めています…",
+    "usedUp": "使用済みの端材を {{count}} 件削除しました",
+    "noMirrorTrials": "両方の鏡像を試している間は端材を使えません",
+    "useShort": "使う",
+    "useNext": "次のネスティングで使う",
+    "preview": "大きく表示",
+    "askTitle": "残材を保存しますか？",
+    "keep": "保存",
+    "keepChosen": "選択したものを保存",
+    "keepNone": "保存しない"
   }
 }

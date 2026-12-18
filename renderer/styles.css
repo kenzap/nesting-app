@@ -3671,3 +3671,44 @@ body.platform-linux .linux-menubar {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Remnant library (remnants.js). */
+.remnants-modal { width: min(560px, 100%); }
+.remnants-body { padding: 12px 20px 16px; }
+.remnants-import { margin-bottom: 14px; }
+.remnants-toggle[aria-pressed="true"] { background: var(--accent-glow); color: var(--accent); }
+/* The configured sheet keeps its height; the remnants scroll below it. */
+#sheetList { flex: none; padding-bottom: 2px; }
+.remnant-sheet { padding: 0 8px 0 0; }
+/* Only the thumbnail opens the large view; the name ticks the box. */
+.remnant-open { flex: none; display: flex; padding: 6px 0 6px 8px; border: none; background: none; color: inherit; cursor: zoom-in; }
+.remnant-item .remnant-open { padding: 0; }
+.remnant-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 8px; cursor: pointer; }
+.remnant-pick .sheet-info { flex: 1; min-width: 0; }
+.remnant-title { font-size: 13px; padding-inline-start: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remnants-ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.remnant-use { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.remnant-use input { margin: 0; accent-color: var(--accent); }
+.remnant-use[hidden] { display: none; }
+.remnant-preview-modal { width: min(620px, 100%); }
+.remnant-preview-body { padding: 12px 20px 16px; }
+.remnant-preview-figure { display: flex; justify-content: center; color: var(--accent); }
+.remnant-preview-figure .remnant-thumb { width: min(520px, 100%); height: auto; max-height: 62vh; }
+.remnant-preview-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.remnant-sheet .remnant-thumb { flex: none; width: 28px; height: 28px; }
+.remnant-sheet .sheet-dims { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remnant-sheet .sheet-material { display: block; }
+.remnant-sheet input { flex: none; margin: 0; accent-color: var(--accent); }
+.remnant-sheet:not(.is-used) .remnant-thumb { opacity: .55; }
+.remnants-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow-y: auto; }
+.remnants-empty { padding: 18px 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+.remnant-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.remnant-item.is-new { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+.remnant-thumb { flex: none; color: var(--accent); }
+.remnant-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.remnant-info input { width: 100%; box-sizing: border-box; font-weight: 600; background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 3px 6px; color: var(--text); font: inherit; font-size: 13px; }
+.remnant-info input:hover { border-color: var(--border); }
+.remnant-info input:focus { border-color: var(--accent); outline: none; background: var(--surface); }
+.remnant-meta { font-size: 11.5px; color: var(--text-muted); padding-inline-start: 7px; }
+.remnant-remove { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 5px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.remnant-remove:hover { background: rgba(247,95,95,.15); color: var(--danger); }

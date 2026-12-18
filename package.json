@@ -12,6 +12,7 @@
     "debug:dxf-contour": "node scripts/debug-dxf-contour.js",
     "test": "node scripts/run-tests.js",
     "test:ui": "electron scripts/test-placement-editor-ui.js",
+    "test:remnants": "node scripts/test-remnants.js",
     "test:dxf-grouping": "node scripts/test-dxf-grouping.js",
     "test:dxf-units": "node scripts/test-dxf-units.js",
     "test:arc-tessellation": "node scripts/test-arc-tessellation.js",

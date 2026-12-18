@@ -515,5 +515,32 @@
     "optInUpdatesTitle": "Kirim kabar pembaruan utama lewat email",
     "optInUpdatesHint": "Kabar tentang fitur dan peningkatan penting.",
     "privacyNote": "Jika Anda setuju, email, pilihan pengaturan, versi aplikasi, dan sistem operasi Anda akan dikirim ke Kenzap. File DXF Anda tidak dikirim."
+  },
+  "remnants": {
+    "library": "Pustaka sisa bahan",
+    "saveOnExport": "Simpan sisa bahan saat ekspor",
+    "importDxf": "Impor DXF",
+    "noContour": "Tidak ada kontur di {{name}}",
+    "name": "Nama",
+    "empty": "Belum ada sisa bahan.",
+    "free": "{{percent}}% kosong",
+    "remove": "Hapus sisa bahan",
+    "confirmRemove": "Hapus sisa bahan \"{{name}}\"?",
+    "defaultName": "Lembar {{sheet}} · {{date}}",
+    "saved": "{{count}} sisa bahan disimpan",
+    "failed": "Sisa bahan tidak dapat diperbarui: {{message}}",
+    "use": "Gunakan {{name}} pada nesting berikutnya",
+    "useHint": "Centang untuk mengisi sisa bahan ini lebih dulu pada nesting berikutnya",
+    "tab": "Sisa bahan: {{name}}",
+    "filling": "Mengisi sisa bahan…",
+    "usedUp": "{{count}} sisa bahan terpakai dihapus",
+    "noMirrorTrials": "Sisa bahan tidak bisa dipakai saat mencoba kedua sisi cermin",
+    "useShort": "Gunakan",
+    "useNext": "Gunakan pada nesting berikutnya",
+    "preview": "Lihat besar",
+    "askTitle": "Simpan sisa bahan?",
+    "keep": "Simpan",
+    "keepChosen": "Simpan yang dipilih",
+    "keepNone": "Jangan simpan"
   }
 }

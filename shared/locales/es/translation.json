@@ -528,5 +528,32 @@
     "optInUpdatesTitle": "Envíenme las principales novedades",
     "optInUpdatesHint": "Noticias sobre funciones y mejoras importantes.",
     "privacyNote": "Si acepta, su correo, opciones de configuración, versión de la aplicación y sistema operativo se enviarán a Kenzap. Sus archivos DXF no se enviarán."
+  },
+  "remnants": {
+    "library": "Biblioteca de retales",
+    "saveOnExport": "Guardar los sobrantes como retales al exportar",
+    "importDxf": "Importar DXF",
+    "noContour": "No se encontró ningún contorno en {{name}}",
+    "name": "Nombre",
+    "empty": "Aún no hay retales.",
+    "free": "{{percent}} % libre",
+    "remove": "Borrar retal",
+    "confirmRemove": "¿Borrar el retal «{{name}}»?",
+    "defaultName": "Hoja {{sheet}} · {{date}}",
+    "saved": "{{count}} retales guardados",
+    "failed": "No se pudieron actualizar los retales: {{message}}",
+    "use": "Usar {{name}} en el siguiente anidado",
+    "useHint": "Márcalo para llenar primero este retal en el siguiente anidado",
+    "tab": "Retal: {{name}}",
+    "filling": "Llenando retales…",
+    "usedUp": "{{count}} retales usados quitados",
+    "noMirrorTrials": "No se pueden usar retales mientras se prueban las dos caras en espejo",
+    "useShort": "Usar",
+    "useNext": "Usar en el siguiente anidado",
+    "preview": "Ver en grande",
+    "askTitle": "¿Guardar lo que sobra?",
+    "keep": "Guardar",
+    "keepChosen": "Guardar seleccionados",
+    "keepNone": "No guardar"
   }
 }

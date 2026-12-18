@@ -528,5 +528,32 @@
     "optInUpdatesTitle": "Ricevere gli aggiornamenti principali via email",
     "optInUpdatesHint": "Notizie su funzionalità e miglioramenti importanti.",
     "privacyNote": "Se acconsenti, la tua email, le scelte di configurazione, la versione dell'app e il sistema operativo saranno inviati a Kenzap. I tuoi file DXF non saranno inviati."
+  },
+  "remnants": {
+    "library": "Libreria degli sfridi",
+    "saveOnExport": "Salva i ritagli all'esportazione",
+    "importDxf": "Importa DXF",
+    "noContour": "Nessun contorno trovato in {{name}}",
+    "name": "Nome",
+    "empty": "Ancora nessuno sfrido.",
+    "free": "{{percent}} % libero",
+    "remove": "Elimina sfrido",
+    "confirmRemove": "Eliminare lo sfrido «{{name}}»?",
+    "defaultName": "Foglio {{sheet}} · {{date}}",
+    "saved": "{{count}} ritagli salvati",
+    "failed": "Impossibile aggiornare gli sfridi: {{message}}",
+    "use": "Usa {{name}} nel prossimo nesting",
+    "useHint": "Spunta per riempire prima questo ritaglio nel prossimo nesting",
+    "tab": "Ritaglio: {{name}}",
+    "filling": "Riempimento ritagli…",
+    "usedUp": "{{count}} ritagli usati rimossi",
+    "noMirrorTrials": "I ritagli non si possono usare mentre si provano entrambi i lati speculari",
+    "useShort": "Usa",
+    "useNext": "Usa nel prossimo nesting",
+    "preview": "Vedi in grande",
+    "askTitle": "Conservare gli avanzi?",
+    "keep": "Conserva",
+    "keepChosen": "Conserva selezionati",
+    "keepNone": "Non conservare"
   }
 }

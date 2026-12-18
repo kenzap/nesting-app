@@ -528,5 +528,32 @@
     "optInUpdatesTitle": "Recevoir les mises à jour majeures par e-mail",
     "optInUpdatesHint": "Des nouvelles sur les fonctionnalités et améliorations importantes.",
     "privacyNote": "Si vous acceptez, votre e-mail, vos choix de configuration, la version de l’application et votre système d’exploitation seront envoyés à Kenzap. Vos fichiers DXF ne seront pas envoyés."
+  },
+  "remnants": {
+    "library": "Bibliothèque de chutes",
+    "saveOnExport": "Enregistrer les chutes à l'export",
+    "importDxf": "Importer un DXF",
+    "noContour": "Aucun contour trouvé dans {{name}}",
+    "name": "Nom",
+    "empty": "Aucune chute pour l’instant.",
+    "free": "{{percent}} % libre",
+    "remove": "Supprimer la chute",
+    "confirmRemove": "Supprimer la chute « {{name}} » ?",
+    "defaultName": "Feuille {{sheet}} · {{date}}",
+    "saved": "{{count}} chutes enregistrées",
+    "failed": "Impossible de mettre à jour les chutes : {{message}}",
+    "use": "Utiliser {{name}} au prochain placement",
+    "useHint": "Cochez pour remplir d'abord cette chute au prochain placement",
+    "tab": "Chute : {{name}}",
+    "filling": "Remplissage des chutes…",
+    "usedUp": "{{count}} chutes utilisées retirées",
+    "noMirrorTrials": "Les chutes ne sont pas utilisables pendant l'essai des deux faces en miroir",
+    "useShort": "Utiliser",
+    "useNext": "Utiliser au prochain placement",
+    "preview": "Voir en grand",
+    "askTitle": "Conserver les chutes ?",
+    "keep": "Conserver",
+    "keepChosen": "Conserver la sélection",
+    "keepNone": "Ne pas conserver"
   }
 }

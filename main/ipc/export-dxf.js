@@ -67,6 +67,8 @@ function processSheets({
     joinConnectedLinework,
     removeSharedEdges,
     exportFormat = 'dxf',
+    // Only each sheet's placed part outlines (remnants.js), nothing written.
+    outlinesOnly = false,
   }, estimateOnly) {
     try {
       if (!estimateOnly) fs.mkdirSync(outputDir, { recursive: true });
@@ -76,7 +78,9 @@ function processSheets({
         try {
           const inputData = JSON.parse(fs.readFileSync(inputPath, 'utf-8'));
           Object.assign(exportSettings, normalizeSettings(inputData.settings || {}));
-          (inputData.items || []).forEach(item => { globalItemsById[item.id] = item; });
+          // remnant_items: every part as it was before some went onto remnants
+          // (main/ipc/remnants.js), for the remnant sheets of the same job.
+          [...(inputData.remnant_items || []), ...(inputData.items || [])].forEach(item => { globalItemsById[item.id] = item; });
           exportItems = { ...(inputData.cutout_exports || {}), ...exportItems };
         } catch (e) {
           // Fall through — will export what it can.
@@ -141,6 +145,9 @@ function processSheets({
         const displayIndex = Number(strip?.sheet_number) >= 1 ? Number(strip.sheet_number)
           : Number.isFinite(Number(orderIndex)) ? Number(orderIndex) + 1 : 1;
         const idx = String(displayIndex).padStart(2, '0');
+        // A remnant sheet is named after the remnant, to find the right piece.
+        const remnant = String(strip?.remnant_name || '').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+        if (remnant) return `${idx}_remnant_${remnant}`;
         const width = roundUpDim(strip.sheet_width ?? strip.strip_width);
         const height = roundUpDim(strip.strip_height);
         return `${idx}_sheet_${height}x${width}`;
@@ -1430,6 +1437,7 @@ function processSheets({
       let fileCount = 0;
       const lengths = estimateOnly ? Array(strips.length).fill(null) : null;
       const pierces = estimateOnly ? Array(strips.length).fill(null) : null;
+      const sheetOutlines = [];
 
       for (let exportIndex = 0; exportIndex < strips.length; exportIndex++) {
         const strip = strips[exportIndex];
@@ -1478,6 +1486,18 @@ function processSheets({
               maxY: sheetHeight,
             }
           : null;
+
+        if (outlinesOnly) {
+          // Outer rings in sheet millimetres, the same frame as the exports.
+          sheetOutlines.push({
+            sheet_number: strip.sheet_number, width: sheetWidth, height: sheetHeight,
+            outlines: parts.filter(({ item }) => item?.shape?.data).map(({ placement, item }) => applyTransform(
+              item.export?.polygon || item.shape.data, Number(placement.transformation?.rotation) || 0,
+              (Number(placement.transformation?.translation?.[0]) || 0) + sheetMargin,
+              (Number(placement.transformation?.translation?.[1]) || 0) + sheetMargin)),
+          });
+          continue;
+        }
 
         const asSvg = exportFormat === 'svg';
         parts.forEach(({ placement, item }, owner) => {
@@ -1642,6 +1662,7 @@ function processSheets({
         fileCount++;
       }
 
+      if (outlinesOnly) return { success: true, sheets: sheetOutlines };
       return estimateOnly ? { success: true, lengths, pierces } : { success: true, fileCount, outputDir, unlabeledCount };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code };

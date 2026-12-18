@@ -541,5 +541,32 @@
     "optInUpdatesTitle": "Wysyłajcie informacje o ważnych aktualizacjach",
     "optInUpdatesHint": "Wiadomości o istotnych funkcjach i ulepszeniach.",
     "privacyNote": "Jeśli wyrazisz zgodę, Twój e-mail, wybrane ustawienia, wersja aplikacji i system operacyjny zostaną wysłane do Kenzap. Pliki DXF nie są wysyłane."
+  },
+  "remnants": {
+    "library": "Biblioteka resztek",
+    "saveOnExport": "Zapisuj resztki przy eksporcie",
+    "importDxf": "Importuj DXF",
+    "noContour": "Nie znaleziono konturu w {{name}}",
+    "name": "Nazwa",
+    "empty": "Brak resztek.",
+    "free": "{{percent}}% wolne",
+    "remove": "Usuń resztkę",
+    "confirmRemove": "Usunąć resztkę „{{name}}”?",
+    "defaultName": "Arkusz {{sheet}} · {{date}}",
+    "saved": "Zapisano resztki: {{count}}",
+    "failed": "Nie udało się zaktualizować resztek: {{message}}",
+    "use": "Użyj {{name}} w następnym rozmieszczeniu",
+    "useHint": "Zaznacz, aby najpierw wypełnić tę resztkę w następnym rozmieszczeniu",
+    "tab": "Resztka: {{name}}",
+    "filling": "Wypełnianie resztek…",
+    "usedUp": "Usunięto zużyte resztki: {{count}}",
+    "noMirrorTrials": "Resztek nie można używać podczas próbowania obu stron lustrzanych",
+    "useShort": "Użyj",
+    "useNext": "Użyj w następnym rozmieszczeniu",
+    "preview": "Pokaż w dużym rozmiarze",
+    "askTitle": "Zachować pozostałości?",
+    "keep": "Zachowaj",
+    "keepChosen": "Zachowaj zaznaczone",
+    "keepNone": "Nie zachowuj"
   }
 }
