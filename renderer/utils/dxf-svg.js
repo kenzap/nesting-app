@@ -124,12 +124,15 @@
         return d ? `<path d="${d}" ${sw} stroke-linecap="round"/>` : '';
       }
       case 'ELLIPSE': {
+        const { rx, ry, rotation, span, full, start, end } = geometry.ellipseGeometry(ent);
+        if (!full) {
+          const point = p => `${f(p.x - ox)},${f(originMaxY - p.y)}`;
+          const d = `M${point(start)} A${f(rx)},${f(ry)},${f(rotation)},${span > Math.PI ? 1 : 0},0,${point(end)}`;
+          return `<path d="${d}" ${sw}/>`;
+        }
         const cx = f(ent.center.x - ox);
         const cy = f(originMaxY - ent.center.y);
-        const rx = f(Math.sqrt(ent.majorAxisEndPoint.x ** 2 + ent.majorAxisEndPoint.y ** 2));
-        const ry = f(+rx * (ent.axisRatio || 1));
-        const ang = f(-Math.atan2(ent.majorAxisEndPoint.y, ent.majorAxisEndPoint.x) * 180 / Math.PI);
-        return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${ang} ${cx} ${cy})" ${sw}/>`;
+        return `<ellipse cx="${cx}" cy="${cy}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rotation)} ${cx} ${cy})" ${sw}/>`;
       }
       case 'SPLINE': {
         const d = splinePath(ent, ox, originMaxY);

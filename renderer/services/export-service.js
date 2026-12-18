@@ -264,8 +264,6 @@
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
         exportFormat: settings.exportFormat === 'svg' ? 'svg' : 'dxf',
-        svgStyle: settings.svgStyle,
-        svgStartCorner: settings.svgStartCorner,
       };
     }
 

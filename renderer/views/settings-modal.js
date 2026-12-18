@@ -15,9 +15,6 @@
     const sharedEdgesField = settingsFields.find(field => field.dataset.settingKey === 'favorSharedEdges');
     const exactFitField = settingsFields.find(field => field.dataset.settingKey === 'exactFitAssist');
     const strategyField = settingsFields.find(field => field.dataset.settingKey === 'multiSheetStrategy');
-    const exportFormatField = settingsFields.find(field => field.dataset.settingKey === 'exportFormat');
-    const svgStyleField = settingsFields.find(field => field.dataset.settingKey === 'svgStyle');
-    const joinLineworkField = settingsFields.find(field => field.dataset.settingKey === 'joinConnectedLinework');
     const cutoutField = settingsFields.find(field => field.dataset.settingKey === 'allowCutoutNesting');
     const partSpacingField = settingsFields.find(field => field.dataset.settingKey === 'partSpacing');
     const t = globalScope.NestI18n.t;
@@ -116,7 +113,6 @@
       });
       updateSharedEdgesAvailability();
       updateExactFitAvailability();
-      updateSvgRows();
       if (cutoutField) cutoutField.disabled = state.supportsCutoutNesting === false;
       const cutoutHint = document.getElementById('cutoutUnavailableHint');
       if (cutoutHint) cutoutHint.hidden = state.supportsCutoutNesting !== false;
@@ -141,18 +137,6 @@
           value: `${partSpacingField.value} ${unitLabel(dialogUnitSystem)}`,
         });
       }
-    }
-
-    // SVG-only options stay out of the way while exporting DXF. Laser SVGs
-    // always join paths (export-dxf.js), so that switch is shown as inert
-    // without changing its saved value, which still applies to DXF.
-    function updateSvgRows() {
-      const svg = exportFormatField?.value === 'svg';
-      document.querySelectorAll('[data-svg-only]').forEach(row => { row.style.display = svg ? '' : 'none'; });
-      const laser = svg && svgStyleField?.value === 'laser';
-      if (joinLineworkField) joinLineworkField.disabled = laser;
-      const hint = document.getElementById('joinLineworkLaserHint');
-      if (hint) hint.hidden = !laser;
     }
 
     function setSpacingToZeroForSharedEdges() {
@@ -279,8 +263,6 @@
         updateExactFitAvailability();
       });
       strategyField?.addEventListener('change', updateExactFitAvailability);
-      exportFormatField?.addEventListener('change', updateSvgRows);
-      svgStyleField?.addEventListener('change', updateSvgRows);
       document.getElementById('sharedEdgesHintAction')?.addEventListener('click', setSpacingToZeroForSharedEdges);
       // The hint text is built from t() at runtime, so it needs refreshing
       // when the language changes (static data-i18n nodes refresh themselves).
