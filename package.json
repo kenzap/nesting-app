@@ -32,6 +32,7 @@
     "test:engraving-label-holes": "node scripts/test-engraving-label-holes.js",
     "test:engraving-fit": "node scripts/test-engraving-fit.js",
     "test:part-hover-tooltip": "node scripts/test-part-hover-tooltip.js",
+    "test:file-name-quantity": "node scripts/test-file-name-quantity.js",
     "test:part-colors": "node scripts/test-part-colors.js",
     "test:stale-result-banner": "node scripts/test-stale-result-banner.js",
     "test:run-countdown": "node scripts/test-run-countdown.js",
