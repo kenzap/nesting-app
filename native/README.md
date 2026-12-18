@@ -143,8 +143,10 @@ Both repositories must be included when shipping or reviewing this feature.
   search remains a heuristic, not a guarantee of the best possible subset.
 - Background preparation is debounced and serialized, with bounded geometry,
   candidates, copies, samples and elapsed time. Geometry validation runs in a
-  worker, outside Electron's UI/main threads. Run uses only completed results;
-  an early Run or a skipped/failed preparation uses ordinary nesting instead.
+  worker, outside Electron's UI/main threads. Run waits for pending searches
+  and starts nesting automatically. The status chip shows hole preparation
+  only during that wait. Stop cancels the pending run. Skipped or failed
+  openings fall back to ordinary nesting.
 - Cached patterns are keyed by exact contours, rotations, spacing and bounded
   remaining demand. Openings are prepared in order using the quantities left
   after earlier packages, including repeated parent copies; Run resolves the
