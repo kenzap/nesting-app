@@ -3665,3 +3665,14 @@ body.platform-linux .linux-menubar {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Open dropdown lists: Windows draws them on white, so the translucent
+   control background turned into light grey under light text. Give the
+   options an opaque surface and the native popup the theme's scheme. */
+:root { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--text);
+}
