@@ -3665,3 +3665,43 @@ body.platform-linux .linux-menubar {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Settings: sections as tabs in a side menu, one section shown at a time. */
+#settingsModal .modal { width: 700px; }
+.modal-body.settings-tabs {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+  padding: 0;
+  flex: none;
+  height: min(540px, 72vh);
+}
+.settings-nav {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border-inline-end: 1px solid var(--border);
+}
+.settings-tab {
+  text-align: start;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.settings-tab:hover { background: var(--surface3); color: var(--text); }
+.settings-tab[aria-selected="true"] { background: var(--accent-glow); color: var(--text); font-weight: 600; }
+.settings-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.settings-tabs .settings-section { grid-column: 2; grid-row: 1; padding: 16px 20px; }
+.settings-tabs .settings-section + .settings-section { border-top: 0; }
+.settings-tabs .settings-section[hidden] { display: none; }
