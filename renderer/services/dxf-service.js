@@ -16,12 +16,22 @@
     const preparedCutouts = new Map();
     let cutoutGeneration = 0;
     let cutoutTimer;
-    let preparingCutouts = false;
+    let activeSearch = null;
 
-    function scheduleCutouts() {
+    function cancelCutouts() {
       clearTimeout(cutoutTimer);
       cutoutGeneration++;
       window.electronAPI?.cancelCutoutPreparation?.();
+    }
+
+    function scheduleCutouts() {
+      // Run takes over the current search. A redraw or a delayed input
+      // notification must not cancel work for the run's snapshot.
+      if (state.status === 'running') {
+        clearTimeout(cutoutTimer);
+        return;
+      }
+      cancelCutouts();
       if (!getCurrentNestingSettings().allowCutoutNesting) {
         preparedCutouts.clear();
         return;
@@ -29,22 +39,63 @@
       cutoutTimer = setTimeout(prepareCutouts, 400);
     }
 
-    async function prepareCutouts() {
-      if (preparingCutouts) {
-        cutoutTimer = setTimeout(prepareCutouts, 400);
-        return;
-      }
-      if (!getCurrentNestingSettings().allowCutoutNesting || state.supportsCutoutNesting === false || state.status === 'running'
+    function canPrepareCutouts(settings) {
+      if (!settings.allowCutoutNesting || state.supportsCutoutNesting === false
           || !state.files.length || !state.files.every(file => file.shapes?.length)
-          || !window.electronAPI?.prepareCutout) return;
+          || !window.electronAPI?.prepareCutout) return false;
       const shapes = state.files.flatMap(file => file.shapes);
-      if (shapes.length > 512 || shapes.reduce((sum, shape) => sum + (shape.polygonPoints?.length || 0)
-          + (shape.holes || []).reduce((n, hole) => n + (hole.points?.length || 0), 0), 0) > 20000
-          || shapes.reduce((sum, shape) => sum + (shape.exportEntities?.length || 0), 0) > 10000) return;
+      return shapes.length <= 512 && shapes.reduce((sum, shape) => sum + (shape.polygonPoints?.length || 0)
+          + (shape.holes || []).reduce((n, hole) => n + (hole.points?.length || 0), 0), 0) <= 20000
+          && shapes.reduce((sum, shape) => sum + (shape.exportEntities?.length || 0), 0) <= 10000;
+    }
+
+    async function searchCutout(job, generation) {
+      // Keep the full request as the cache key even when a smaller retry
+      // succeeds. Older engines may omit the exhaustion flag.
+      let result;
+      for (const batch of cutouts.searchBatches(job.request)) {
+        result = await window.electronAPI.prepareCutout({ ...job.request, items: batch });
+        if (generation !== cutoutGeneration) return;
+        if (!result.success || result.placements?.length) break;
+        // A completed search of the larger half says nothing about the smaller half.
+        if (batch === job.request.items && result.exhausted === false) break;
+      }
+      preparedCutouts.set(job.key, result.success ? result : { placements: [] });
+      if (preparedCutouts.size > 64) preparedCutouts.delete(preparedCutouts.keys().next().value);
+      if (!result.success) console.warn('[Cutouts] Preparation skipped:', result.error);
+      return result;
+    }
+
+    async function prepareOpenings({ items, exportItems, settings }, generation, onProgress) {
+      let searches = 0;
+      const isCurrent = () => generation === cutoutGeneration && (!!onProgress || state.status !== 'running');
+      for (const job of cutouts.preparationJobs(items, exportItems, settings.partSpacing, preparedCutouts)) {
+        if (!isCurrent()) break;
+        if (preparedCutouts.has(job.key)) continue;
+        onProgress?.(++searches);
+        // The worker handles one hole at a time. If Run arrived mid-search,
+        // wait for its result and reuse it only when the exact key matches.
+        if (activeSearch) {
+          await activeSearch;
+          if (!isCurrent()) break;
+          if (preparedCutouts.has(job.key)) continue;
+        }
+        activeSearch = searchCutout(job, generation);
+        try {
+          const result = await activeSearch;
+          if (result?.unsupported) break;
+        } finally {
+          activeSearch = null;
+        }
+      }
+    }
+
+    // Warm the cache silently. Only a user-started run reports progress.
+    async function prepareCutouts() {
+      const currentSettings = getCurrentNestingSettings();
+      if (state.status === 'running' || !canPrepareCutouts(currentSettings)) return;
       const generation = cutoutGeneration;
-      preparingCutouts = true;
       try {
-        const currentSettings = getCurrentNestingSettings();
         for (const file of state.files) {
           if (file._shapeCacheVersion !== DXF_SHAPE_CACHE_VERSION
               || file._multiSketchDetection !== !!currentSettings.multiSketchDetection
@@ -53,26 +104,15 @@
           }
           if (generation !== cutoutGeneration || state.status === 'running') return;
         }
-        const { items, exportItems, settings } = await buildPlacementPayload({ prepareOnly: true });
-        for (const job of cutouts.preparationJobs(items, exportItems, settings.partSpacing, preparedCutouts)) {
-          if (generation !== cutoutGeneration || state.status === 'running') break;
-          if (preparedCutouts.has(job.key)) continue;
-          const result = await window.electronAPI.prepareCutout(job.request);
-          if (generation !== cutoutGeneration) break;
-          // Sampling failure is only an exhausted attempt, not a geometric impossibility.
-          preparedCutouts.set(job.key, result.success ? result : { placements: [] });
-          if (preparedCutouts.size > 64) preparedCutouts.delete(preparedCutouts.keys().next().value);
-          if (!result.success) console.warn('[Cutouts] Preparation skipped:', result.error);
-          if (result.unsupported) break;
-        }
+        const payload = await buildPlacementPayload({ prepareOnly: true });
+        await prepareOpenings(payload, generation);
       } catch (error) {
         console.warn('[Cutouts] Preparation skipped:', error.message);
-      } finally {
-        preparingCutouts = false;
       }
     }
     window.addEventListener('nest-cutout-input-changed', scheduleCutouts);
     window.addEventListener('nest-status-changed', scheduleCutouts);
+    window.addEventListener('nest-run-stopping', cancelCutouts);
 
     function engravingLayerIndex(settings = getCurrentNestingSettings()) {
       const raw = settings?.engravingLayer;
@@ -104,6 +144,7 @@
       sourceLayers[targetIndex - 1] = {
         name: batchTemplate?.name || `Layer ${targetIndex}`,
         color: batchTemplate?.color || sourceLayers[targetIndex - 1]?.color || fallbackColor,
+        sourceColor: batchTemplate?.sourceColor ?? sourceLayers[targetIndex - 1]?.sourceColor,
       };
       return sourceLayers.filter(Boolean);
     }
@@ -169,7 +210,8 @@
     // Assembles the full JSON payload the Sparrow solver expects.
     // Iterates all files, sanitises polygon points, assigns integer IDs, and builds
     // the exportItems side-table so the export pipeline can look up layer/entity data by ID.
-    async function buildPlacementPayload({ prepareOnly = false } = {}) {
+    async function buildPlacementPayload({ prepareOnly = false, onCutoutProgress } = {}) {
+      const generation = cutoutGeneration;
       let items = [];
       let exportItems = {};
       let nextId = 0;
@@ -249,9 +291,28 @@
       }
 
       if (prepareOnly) return { items, exportItems, settings };
-      clearTimeout(cutoutTimer);
-      cutoutGeneration++;
-      window.electronAPI?.cancelCutoutPreparation?.();
+      // The parts list and sheet settings can change while Run waits.
+      const name = buildJobName(state.files);
+      const sheets = state.sheets.map(sheet => ({
+        id: sheet.id,
+        width: sheet.widthMode === 'unlimited' ? null : sheet.width,
+        height: sheet.height,
+        width_mode: sheet.widthMode || 'fixed',
+        quantity: 'auto',
+        material: sheet.material || '',
+      }));
+      if (onCutoutProgress) {
+        if (canPrepareCutouts(settings)) {
+          try {
+            await prepareOpenings({ items, exportItems, settings }, generation, onCutoutProgress);
+          } catch (error) {
+            console.warn('[Cutouts] Preparation skipped:', error.message);
+          }
+        }
+        if (generation !== cutoutGeneration) throw new Error('Nesting stopped during preparation');
+      } else {
+        cancelCutouts();
+      }
       if (settings.allowCutoutNesting && preparedCutouts.size) {
         const packaged = cutouts.packageItems(items, exportItems,
           [...cutouts.preparationJobs(items, exportItems, settings.partSpacing, preparedCutouts)], preparedCutouts);
@@ -265,18 +326,11 @@
       state.lastPlacementExportItems = exportItems;
 
       return {
-        name: buildJobName(state.files),
+        name,
         settings,
         items,
-        sheets: state.sheets.map(sheet => ({
-          id: sheet.id,
-          width: sheet.widthMode === 'unlimited' ? null : sheet.width,
-          height: sheet.height,
-          width_mode: sheet.widthMode || 'fixed',
-          quantity: 'auto',
-          material: sheet.material || '',
-        })),
-        strip_height: state.sheets[0]?.height || 0,
+        sheets,
+        strip_height: sheets[0]?.height || 0,
         // Persist the package manifest with the solver input for diagnostics/recovery.
         ...(Object.values(exportItems).some(item => item.cutout_children?.length) ? { cutout_exports: exportItems } : {}),
       };
@@ -284,8 +338,13 @@
 
     // Calls buildPlacementPayload and writes the result to disk via the Electron bridge.
     // Returns the file path so the nesting service can log it and pass it to Sparrow.
-    async function exportPlacementJSON() {
-      const payload = await buildPlacementPayload();
+    async function exportPlacementJSON(onCutoutProgress) {
+      let showingProgress = false;
+      const payload = await buildPlacementPayload({ onCutoutProgress(opening) {
+        showingProgress = true;
+        onCutoutProgress?.(opening);
+      } });
+      if (showingProgress) onCutoutProgress?.(0);
       if (!window.electronAPI?.savePlacementJSON) {
         throw new Error(globalScope.NestI18n.t('nesting.placementExportUnavailable'));
       }

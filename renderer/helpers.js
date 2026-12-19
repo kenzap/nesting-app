@@ -58,8 +58,15 @@
    *
    * Example: "bracket_v2.dxf" → "bracket_v2"
    */
+  // A trailing quantity tag ("…-qty4") is an instruction for the app, not
+  // part of the part's name: when it sets the quantity (see
+  // quantityFromFileName) it is left out of engraved labels and job names.
+  const QUANTITY_TAG = /[-_.\s]qty[-_\s]?\d{1,5}$/i;
+
   function partLabelFromName(name) {
-    return String(name || '').replace(/\.dxf$/i, '').trim();
+    const base = String(name || '').replace(/\.dxf$/i, '').trim();
+    if (quantityFromFileName(name) === null) return base;
+    return base.replace(QUANTITY_TAG, '').trim() || base;
   }
 
   /**
@@ -255,6 +262,20 @@
   }
 
   /**
+   * Reads a quantity encoded at the end of a file name, e.g.
+   * "4-Cepure_Nochka_Uglovaja-qty4.dxf" → 4. The tag must be the last part
+   * of the name (before the extension), separated by "-", "_", "." or a
+   * space; "qty-4", "qty_4" and "QTY 4" work too. Returns null when there is
+   * no tag, so callers keep their default quantity.
+   */
+  function quantityFromFileName(name) {
+    const base = String(name || '').replace(/\.[^./\\]+$/, '');
+    const match = base.match(/(?:^|[-_.\s])qty[-_\s]?(\d{1,5})$/i);
+    const qty = match ? Number.parseInt(match[1], 10) : NaN;
+    return qty >= 1 ? qty : null;
+  }
+
+  /**
    * Creates a human-readable name for a nesting job.
    *
    * Single-file jobs use the filename (e.g. "bracket_v2") so the resulting
@@ -324,6 +345,7 @@
     sanitizePolygonPoints,
     clonePlain,
     effectiveFileQty,
+    quantityFromFileName,
     partsSignature,
     totalPartCount,
     buildJobName,

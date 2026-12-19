@@ -5,6 +5,7 @@ const { normalizeSettings } = require('../../shared/settings');
 const { sheetCutLength, sheetPierceCount } = require('../utils/cut-length');
 const { removeSharedEdges: removeDuplicateSharedEdges } = require('../utils/dxf-shared-edges');
 const { expandPlacements } = require('../../shared/cutout-packages');
+const { dxfToSvg, sourceColor } = require('../utils/dxf-to-svg');
 const {
   layoutEngravingLabel,
   DEFAULT_LAYOUT: ENGRAVING_LAYOUT_DEFAULTS,
@@ -27,15 +28,18 @@ function registerExportDxfIpc() {
   const { ipcMain, shell } = require('electron');
   const { Worker } = require('node:worker_threads');
   const { withSecurityScopedAccess } = require('../utils/security-scoped-bookmarks');
-  ipcMain.handle('estimate-cut-length', (_event, payload) => new Promise((resolve, reject) => {
-    const worker = new Worker(path.join(__dirname, '../workers/cut-length.js'), { workerData: payload });
+  const processInWorker = (payload, estimateOnly) => new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, '../workers/sheet-export.js'), { workerData: { payload, estimateOnly } });
     worker.once('message', resolve);
     worker.once('error', reject);
-    worker.once('exit', code => reject(new Error(`Cut length worker exited (${code})`)));
-  }));
+    worker.once('exit', code => reject(new Error(`Sheet export worker exited (${code})`)));
+  });
+  ipcMain.handle('estimate-cut-length', (_event, payload) => processInWorker(payload, true));
   ipcMain.handle('export-sheets-dxf', async (_event, payload) => {
     try {
-      const result = await withSecurityScopedAccess(payload.outputDirBookmark, () => processSheets(payload, false));
+      // Keep DXF parsing and SVG conversion off the main thread for large sheets.
+      const result = await withSecurityScopedAccess(payload.outputDirBookmark, () =>
+        payload.exportFormat === 'svg' ? processInWorker(payload, false) : processSheets(payload, false));
       if (result?.success) lastExport = { dir: result.outputDir, bookmark: payload.outputDirBookmark || null };
       return result;
     } catch (err) {
@@ -62,6 +66,7 @@ function processSheets({
     includeSheetOutline,
     joinConnectedLinework,
     removeSharedEdges,
+    exportFormat = 'dxf',
   }, estimateOnly) {
     try {
       if (!estimateOnly) fs.mkdirSync(outputDir, { recursive: true });
@@ -291,6 +296,7 @@ function processSheets({
           layer: entity?.layer || '0',
           colorType: color?.type || null,
           colorValue: color?.value ?? null,
+          svgColor: entity.svgColor,
         });
       }
 
@@ -828,7 +834,7 @@ function processSheets({
         return entities;
       }
 
-      function writeEntity(lines, entity, rotation, tx, ty, emitDebug = null, nextHandle = null, ownerHandle = null) {
+      function writeEntity(lines, entity, rotation, tx, ty, emitDebug, nextHandle, ownerHandle, onHandle) {
         if (!entity?.type) {
           if (emitDebug) emitDebug.skipped.push({ reason: 'missing-type', entity: entity || null });
           return false;
@@ -837,6 +843,7 @@ function processSheets({
         const pushHeader = (typeName) => {
           lines.push('0', typeName);
           const handle = nextHandle ? nextHandle() : null;
+          onHandle?.(handle);
           if (handle) lines.push('5', handle);
           if (ownerHandle) lines.push('330', ownerHandle);
           lines.push('100', 'AcDbEntity');
@@ -1014,8 +1021,10 @@ function processSheets({
           lines.push('10', `${center.x}`, '20', `${center.y}`, '30', `${center.z || 0}`);
           lines.push('11', `${major.x}`, '21', `${major.y}`, '31', `${major.z || 0}`);
           lines.push('40', `${entity.axisRatio || 1}`);
-          if (Number.isFinite(entity.startParameter)) lines.push('41', `${entity.startParameter}`);
-          if (Number.isFinite(entity.endParameter)) lines.push('42', `${entity.endParameter}`);
+          const start = entity.startParameter ?? entity.startAngle;
+          const end = entity.endParameter ?? entity.endAngle;
+          if (Number.isFinite(start)) lines.push('41', `${start}`);
+          if (Number.isFinite(end)) lines.push('42', `${end}`);
           if (emitDebug) emitDebug.emitted.ELLIPSE = (emitDebug.emitted.ELLIPSE || 0) + 1;
           return true;
         }
@@ -1144,6 +1153,7 @@ function processSheets({
         emitDebug,
         sheetFrame = null,
         includeSheetOutline = false,
+        svgColorsByHandle = null,
       ) {
         const lines = [];
         const L = s => lines.push(s);
@@ -1367,10 +1377,16 @@ function processSheets({
         L('0'); L('SECTION');
         L('2'); L('ENTITIES');
 
-        sheetBoundaryEntities.forEach(entity => {
-          writeEntity(lines, entity, 0, 0, 0, emitDebug, nextHandle, modelSpaceHandle);
+        // Generated handles stay unique across parts, even when two input
+        // drawings use the same layer name for different colors.
+        function emit(entity, color, rotation = 0, tx = 0, ty = 0) {
+          writeEntity(lines, entity, rotation, tx, ty, emitDebug, nextHandle, modelSpaceHandle,
+            svgColorsByHandle && (handle => svgColorsByHandle.set(handle, color)));
+        }
+        sheetBoundaryEntities.forEach(entity => emit(entity, SHEET_BOUNDARY_LAYER.color));
+        sheetEntities.forEach(({ entity, rotation, tx, ty }) => {
+          emit(entity, entity.svgColor, rotation, tx, ty);
         });
-        sheetEntities.forEach(entity => writeEntity(lines, entity.entity, entity.rotation, entity.tx, entity.ty, emitDebug, nextHandle, modelSpaceHandle));
         engravings.forEach(engraving => {
           if (engraving.engravingLayer && engraving.placedPolygon?.length) {
             const labelEntities = buildStrokeLabelEntities(
@@ -1379,7 +1395,7 @@ function processSheets({
               engraving,
             );
             labelEntities.forEach(entity => {
-              writeEntity(lines, entity, 0, 0, 0, emitDebug, nextHandle, modelSpaceHandle);
+              emit(entity, engraving.svgColor);
             });
           }
         });
@@ -1463,6 +1479,7 @@ function processSheets({
             }
           : null;
 
+        const asSvg = exportFormat === 'svg';
         parts.forEach(({ placement, item }, owner) => {
           const exportItem = item.export;
           if (!item?.shape?.data) return;
@@ -1481,6 +1498,8 @@ function processSheets({
           const closesOnItself = sourcePolygon.length > 3
             && Math.abs(sourcePolygon[0][0] - sourcePolygon[sourcePolygon.length - 1][0]) < 0.01
             && Math.abs(sourcePolygon[0][1] - sourcePolygon[sourcePolygon.length - 1][1]) < 0.01;
+          const labelLayer = getEngravingLayer(item);
+          const engravingLayer = labelLayer?.name || null;
           engravings.push({
             rotation,
             tx,
@@ -1488,11 +1507,18 @@ function processSheets({
             sourcePolygon: closesOnItself ? sourcePolygon.slice(0, -1) : sourcePolygon,
             sourceHoles: Array.isArray(item.export?.holes) ? item.export.holes : [],
             placedPolygon: pts,
-            engravingLayer: getEngravingLayer(item)?.name || null,
+            engravingLayer,
+            svgColor: asSvg && sourceColor({}, labelLayer),
             label: labelForItem(item),
           });
-          const rawEntities = (item.export?.entities || []).filter(isRenderableExportEntity);
-          const edgeMetadata = { owner, outerContour: pts, engravingLayer: getEngravingLayer(item)?.name || null };
+          let rawEntities = (item.export?.entities || []).filter(isRenderableExportEntity);
+          if (asSvg) {
+            const layers = new Map((exportItem?.layers || []).map(layer => [layer.name, layer]));
+            rawEntities = rawEntities.map(entity => ({
+              ...entity, svgColor: sourceColor(entity, layers.get(entity.layer || '0')),
+            }));
+          }
+          const edgeMetadata = { owner, outerContour: pts, engravingLayer };
           const entities = exportSettings.joinConnectedLinework
             ? joinConnectedLineworkEntities(rawEntities)
             : rawEntities;
@@ -1514,6 +1540,7 @@ function processSheets({
               entity: {
                 type: 'LWPOLYLINE',
                 layer: '0',
+                svgColor: asSvg ? sourceColor({}, exportItem?.layers?.find(layer => layer.name === '0')) : undefined,
                 closed: true,
                 vertices: pts.map(([x, y]) => ({ x, y, z: 0 })),
               },
@@ -1571,6 +1598,7 @@ function processSheets({
         const layerDefs = includeSheetOutline
           ? ensureLayerDef(collectLayerDefs(parts), SHEET_BOUNDARY_LAYER)
           : collectLayerDefs(parts);
+        const svgColorsByHandle = asSvg ? new Map() : null;
         const dxf = buildDXF(
           sheetEntities,
           engravings,
@@ -1578,11 +1606,14 @@ function processSheets({
           emitDebug,
           sheetFrame,
           includeSheetOutline,
+          svgColorsByHandle,
         );
         const fileBase = exportSheetFileBase(strip, exportIndex);
-        const outPath = path.join(outputDir, `${fileBase}.dxf`);
+        const outPath = path.join(outputDir, `${fileBase}.${asSvg ? 'svg' : 'dxf'}`);
         const debugPath = path.join(outputDir, `${fileBase}.debug.json`);
-        overwriteTextFile(outPath, dxf);
+        // The sheet frame keeps SVG coordinates aligned with the sheet origin.
+        const bbox = asSvg && (sheetFrame || computeSheetBbox(sheetEntities) || { minX: 0, minY: 0, maxX: 0, maxY: 0 });
+        overwriteTextFile(outPath, asSvg ? dxfToSvg(dxf, bbox, svgColorsByHandle) : dxf);
         if (exportSettings.exportDebug) {
           overwriteTextFile(debugPath, JSON.stringify({
             strip_index: strip.index,

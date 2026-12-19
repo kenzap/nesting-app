@@ -37,7 +37,12 @@
     if (Number.isFinite(ent.colorNumber)) out.colorNumber = ent.colorNumber;
     if (Number.isFinite(ent.colorIndex)) out.colorIndex = ent.colorIndex;
     if (Number.isFinite(ent.aci)) out.aci = ent.aci;
-    if (Number.isFinite(ent.trueColor)) out.trueColor = ent.trueColor;
+    const trueColor = ent.rawTrueColor ?? ent.trueColor;
+    if (Number.isInteger(trueColor)) out.trueColor = trueColor;
+    // Without a DXF handle the parser's resolved RGB may be the only copy of
+    // a true-color override. Leave inherited and adaptive colors to the layer/ACI resolver.
+    else if (Number.isInteger(ent.color) && ent.colorIndex !== 0 && ent.colorIndex !== 256
+      && !(ent.colorIndex === 7 && ent.color === 0xffffff)) out.color = ent.color;
     if (typeof ent.color === 'string') out.color = ent.color;
 
     if (ent.center) out.center = serializePoint(ent.center);

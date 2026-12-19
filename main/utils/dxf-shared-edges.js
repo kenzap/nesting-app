@@ -78,7 +78,7 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
   const groups = new Map();
   records.forEach((record, recordIndex) => {
     const entity = record.entity;
-    if ((entity.layer || '0') === record.engravingLayer || entity.layer === 'SHEET_BOUNDARY') return;
+    if ((entity.layer || '0') === record.engravingLayer) return;
     const segments = straightSegments(entity);
     if (!segments) return;
     const edges = segments.map(segment => {

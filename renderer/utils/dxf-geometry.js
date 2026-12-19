@@ -290,40 +290,40 @@
     return points;
   }
 
+  // Ellipse parameters are measured on the unrotated unit circle. Use the
+  // major axis and its perpendicular for the two scaled basis vectors.
+  function ellipseGeometry(ent) {
+    const { center, majorAxisEndPoint: major } = ent;
+    const ratio = Math.abs(ent.axisRatio || 1);
+    const rx = Math.hypot(major.x, major.y);
+    const rotation = -Math.atan2(major.y, major.x) * 180 / Math.PI;
+    const a = ent.startParameter ?? ent.startAngle ?? 0;
+    const b = ent.endParameter ?? ent.endAngle ?? TWO_PI;
+    const span = ((b - a) % TWO_PI + TWO_PI) % TWO_PI;
+    const full = span < 1e-10 || TWO_PI - span < 1e-10;
+    const at = t => ({
+      x: center.x + major.x * Math.cos(t) - major.y * ratio * Math.sin(t),
+      y: center.y + major.y * Math.cos(t) + major.x * ratio * Math.sin(t),
+    });
+    const start = at(full ? 0 : a);
+    return { rx, ry: rx * ratio, rotation, span: full ? TWO_PI : span, full, start, end: full ? start : at(b), startParam: a, at };
+  }
+
   // Tessellates a DXF ELLIPSE entity into a flat point array, handling the
   // rotation of the major axis and partial ellipses (start/end parameters).
   // Needed because the nesting solver works with point polygons, not parametric curves.
   function ellipseToPoints(ent, forceClosed = false) {
     if (!ent.center || !ent.majorAxisEndPoint) return [];
-    const rx = Math.hypot(ent.majorAxisEndPoint.x, ent.majorAxisEndPoint.y);
-    const ry = rx * Math.abs(ent.axisRatio || 1);
+    const { rx, ry, full, startParam, span, at } = ellipseGeometry(ent);
     if (rx < EPS || ry < EPS) return [];
-    const baseAngle = Math.atan2(ent.majorAxisEndPoint.y, ent.majorAxisEndPoint.x);
-    const startParam = ent.startParameter ?? ent.startAngle ?? 0;
-    const endParamRaw = ent.endParameter ?? ent.endAngle ?? TWO_PI;
-    const closed = forceClosed || Math.abs((endParamRaw - startParam) % TWO_PI) < 1e-4 ||
-      Math.abs(Math.abs(endParamRaw - startParam) - TWO_PI) < 1e-4;
-    const span = normalizeAngleSpan(startParam, endParamRaw, true);
-    const delta = closed ? TWO_PI : span.end - span.start;
-    const stepCount = Math.max(24, Math.ceil(Math.abs(delta) / (Math.PI / 18)));
+    const closed = forceClosed || full;
+    const delta = closed ? TWO_PI : span;
+    const stepCount = Math.max(24, Math.ceil(delta / (Math.PI / 18)));
     const points = [];
-    for (let i = 0; i <= stepCount; i++) {
-      if (!closed && i === stepCount) {
-        const angle = span.start + delta;
-        points.push({
-          x: ent.center.x + rx * Math.cos(angle) * Math.cos(baseAngle) - ry * Math.sin(angle) * Math.sin(baseAngle),
-          y: ent.center.y + rx * Math.cos(angle) * Math.sin(baseAngle) + ry * Math.sin(angle) * Math.cos(baseAngle),
-        });
-        break;
-      }
-      if (closed && i === stepCount) break;
-      const t = i / stepCount;
-      const angle = span.start + delta * t;
-      points.push({
-        x: ent.center.x + rx * Math.cos(angle) * Math.cos(baseAngle) - ry * Math.sin(angle) * Math.sin(baseAngle),
-        y: ent.center.y + rx * Math.cos(angle) * Math.sin(baseAngle) + ry * Math.sin(angle) * Math.cos(baseAngle),
-      });
+    for (let i = 0; i < stepCount; i++) {
+      points.push(at(startParam + delta * (i / stepCount)));
     }
+    if (!closed) points.push(at(startParam + delta));
     return dedupePoints(points, closed);
   }
 
@@ -636,6 +636,7 @@
     normalizeAngleSpan,
     bulgeToArcInfo,
     bulgeToPoints,
+    ellipseGeometry,
     ellipseToPoints,
     polylineVerticesToPoints,
     splineToPoints,

@@ -48,15 +48,19 @@ function setup(overrides = {}) {
 async function tests() {
   {
     const exported = deferred();
-    const { state, dom, calls } = setup({ export: () => exported.promise });
+    const { state, dom, calls } = setup({ export: progress => {
+      progress(1);
+      return exported.promise;
+    } });
     const running = dom.startBtn.click();
+    assert.equal(state.status, 'running', 'Run can start during background hole preparation');
     assert.equal(dom.startBtn.disabled, true);
     await dom.startBtn.click();
     await dom.stopBtn.click();
     exported.resolve({ payload: {} });
     await running;
     assert.equal(calls.run, 0, 'Stop during preparation must prevent launch');
-    assert.deepEqual(calls.events, ['nest-run-stopping'], 'the countdown never starts for a run stopped before launch');
+    assert.deepEqual(calls.events, ['nest-run-cutouts', 'nest-run-stopping'], 'Stop during hole preparation prevents launch');
     assert.equal(state.status, 'idle');
     assert.equal(dom.startBtn.disabled, false);
   }
