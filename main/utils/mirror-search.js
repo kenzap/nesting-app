@@ -84,4 +84,4 @@ function createMirrorSearch(payload, options) {
   };
 }
 
-module.exports = { createMirrorSearch };
+module.exports = { createMirrorSearch, scoreLayout, better };

@@ -342,12 +342,26 @@
             <span class="unit" data-i18n="settings.seed">seed</span>
           </div>
         </div>
-        <div class="setting-row" data-dev-only-setting="workers" hidden style="display: none;">
-          <label data-i18n="settings.workers">Workers</label>
+        <div class="setting-row">
+          <label title="CPU threads the nesting engine uses while optimizing. More threads only help large jobs; leave a few free to keep the app responsive." data-i18n="settings.workers" data-i18n-title="settings.workersHelp">Workers</label>
           <div class="input-with-unit">
             <input type="number" value="3" min="1" step="1" data-setting-key="workers" />
             <span class="unit" data-i18n="settings.threads">threads</span>
           </div>
+        </div>
+        <div class="setting-row">
+          <label title="Runs the nesting engine several times at once with different random seeds and keeps the best layout. Each run uses the threads set above. Auto runs as many as the free cores allow." data-i18n="settings.parallelAttempts" data-i18n-title="settings.parallelAttemptsHelp">Parallel attempts</label>
+          <select data-setting-key="parallelAttempts">
+            <option value="auto" data-i18n="common.auto">Auto</option>
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+          </select>
         </div>
         <div class="setting-row">
           <label title="Only applies when running placements on multiple sheets. Auto uses the unified barrier-mode packer — recommended for most jobs. The bucketed options run the legacy planner that partitions items into per-sheet buckets up-front." data-i18n="settings.multiSheetStrategy" data-i18n-title="settings.multiSheetHelp">Multi-sheet strategy</label>

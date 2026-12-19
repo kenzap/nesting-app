@@ -595,10 +595,14 @@
               (!Number.isFinite(usableSheetLength) || usableSheetLength <= 0)) {
             throw new Error(t('nesting.marginTooLarge'));
           }
+          const workers = Number.isFinite(Number(settings.workers)) ? Math.max(1, Math.trunc(Number(settings.workers))) : 3;
           const sparrowOptions = {
             globalTime: Number(settings.timeLimit) || 60,
             rngSeed: Number.isFinite(Number(settings.rngSeed)) ? Math.trunc(Number(settings.rngSeed)) : 42,
-            workers: Number.isFinite(Number(settings.workers)) ? Math.max(1, Math.trunc(Number(settings.workers))) : 3,
+            workers,
+            parallelAttempts: settings.parallelAttempts === 'auto'
+              ? Math.min(8, Math.max(1, Math.floor((navigator.hardwareConcurrency || 1) / workers)))
+              : Math.max(1, Math.trunc(Number(settings.parallelAttempts)) || 1),
             earlyTermination: !!settings.earlyStopping,
             maxStripLength: primarySheet.widthMode === 'unlimited'
               ? null

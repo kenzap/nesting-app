@@ -19,6 +19,8 @@
     const partSpacingField = settingsFields.find(field => field.dataset.settingKey === 'partSpacing');
     const t = globalScope.NestI18n.t;
     const devOnlyRows = Array.from(document.querySelectorAll('[data-dev-only-setting]'));
+    const workersField = settingsFields.find(field => field.dataset.settingKey === 'workers');
+    if (workersField && navigator.hardwareConcurrency) workersField.max = String(navigator.hardwareConcurrency);
     let isDevBuild = false;
     let dialogUnitSystem = resolveMeasurementSystem(SETTINGS_DEFAULTS.measurementSystem);
 
