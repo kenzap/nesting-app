@@ -51,7 +51,7 @@
     let end = rawEnd;
     while (end <= start) end += TWO_PI;
     const span = end - start;
-    const steps = Math.max(12, Math.ceil(span / (Math.PI / 18)));
+    const steps = geometry.arcSegmentCount(entity.radius, span, 12, Math.PI / 18);
     const points = [];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
@@ -217,7 +217,7 @@
 
   function sampleFlattenArc(arc, includeStart = true) {
     const delta = arc.counterClockwise ? arc.sweep : -arc.sweep;
-    const steps = Math.max(12, Math.ceil(Math.abs(delta) / (Math.PI / 18)));
+    const steps = geometry.arcSegmentCount(arc.r, delta, 12, Math.PI / 18);
     const points = [];
     const startIndex = includeStart ? 0 : 1;
     for (let i = startIndex; i <= steps; i++) {

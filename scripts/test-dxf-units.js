@@ -105,7 +105,7 @@ assert.ok(!fs.readFileSync(path.join(root,'renderer/index.html'),'utf8').include
   'preview no longer exposes a per-file unit control');
 
 const state = { files:[{id:'inch',path:'inch.dxf',name:'inch.dxf',qty:7,
-  shapes:[{...parsed.shapes[0],qty:7}],layers:parsed.layers,_shapeCacheVersion:12,
+  shapes:[{...parsed.shapes[0],qty:7}],layers:parsed.layers,_shapeCacheVersion:16,
   _multiSketchDetection:true,_sketchContourMethod:'auto'}],sheets:[] };
 let reads = 0;
 sandbox.electronAPI = { parseDXF: async filePath=>{reads++;return {success:true,data:filePath==='unitless.dxf'?unitlessSource:source,raw};} };

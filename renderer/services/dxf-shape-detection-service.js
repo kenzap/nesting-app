@@ -395,7 +395,7 @@
         while (span > TWO_PI) span -= TWO_PI;
         const startAngle = Math.atan2(start.y - entity.center.y, start.x - entity.center.x);
         const signedSpan = reversed ? -span : span;
-        const steps = Math.max(2, Math.ceil(span / (Math.PI / 18)));
+        const steps = geometry.arcSegmentCount(entity.radius, span, 2, Math.PI / 18);
         for (let step = 1; step < steps; step++) {
           const angle = startAngle + signedSpan * (step / steps);
           append({
