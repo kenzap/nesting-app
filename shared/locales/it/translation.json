@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Tieni premuto {{key}} per disattivare l’aggancio · R per ruotare",
+    "snapHint": "Tieni premuto {{key}} per disattivare l’aggancio",
     "edgeSnapped": "Bordi allineati",
     "angle": "Angolo (°)",
     "rotationHint": "Trascina la maniglia per ruotare",
@@ -13,8 +13,8 @@
     "undo": "Annulla",
     "redo": "Ripristina",
     "reset": "Reimposta disposizione",
-    "hint": "Trascina per spostare · Maiusc+clic per selezionarne più di uno · R per ruotare",
-    "selectedCount": "Selezionati: {{count}} · Maiusc+clic per aggiungere o togliere · R per ruotare",
+    "hint": "Trascina per spostare · Maiusc+clic per selezionarne più di uno",
+    "selectedCount": "Selezionati: {{count}} · Maiusc+clic per aggiungere o togliere",
     "deleted": "Copia rimossa. Usa Annulla per recuperarla.",
     "deletedSelection": "Copie selezionate rimosse. Usa Annulla per recuperarle.",
     "bounds": "Annullato: il pezzo deve restare entro i margini della lamiera.",

@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Yapışmayı devre dışı bırakmak için {{key}} tuşunu basılı tutun · Döndürmek için R",
+    "snapHint": "Yapışmayı devre dışı bırakmak için {{key}} tuşunu basılı tutun",
     "edgeSnapped": "Kenarlar hizalandı",
     "angle": "Açı (°)",
     "rotationHint": "Döndürmek için tutamacı sürükleyin",
@@ -13,8 +13,8 @@
     "undo": "Geri al",
     "redo": "Yinele",
     "reset": "Yerleşimi sıfırla",
-    "hint": "Taşımak için sürükleyin · Birden fazla seçmek için Shift+tıklayın · Döndürmek için R",
-    "selectedCount": "Seçili: {{count}} · Eklemek veya çıkarmak için Shift+tıklayın · Döndürmek için R",
+    "hint": "Taşımak için sürükleyin · Birden fazla seçmek için Shift+tıklayın",
+    "selectedCount": "Seçili: {{count}} · Eklemek veya çıkarmak için Shift+tıklayın",
     "deleted": "Kopya kaldırıldı. Geri al ile geri yükleyin.",
     "deletedSelection": "Seçili kopyalar kaldırıldı. Geri al ile geri yükleyin.",
     "bounds": "İptal edildi: parça levha kenar boşlukları içinde kalmalı.",

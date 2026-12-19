@@ -6,6 +6,11 @@
   const cutouts = typeof module !== 'undefined' && module.exports
     ? require('./cutout-packages') : root.NestCutoutPackages;
   const EPS = 1e-6;
+  // Edges up to this far off parallel snap and the part turns to co-edge.
+  const SNAP_ANGLE_DEGREES = 5;
+  // Straight sides this close in angle are a co-edging pair (aligned by the
+  // edge snap within its angle limit), never seated as a curve contact.
+  const COEDGE_GUARD_DEGREES = 15;
   const CORNER_ANGLE_TOLERANCE = 0.01;
   const EDIT_VERSION = 2;
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -254,12 +259,15 @@
     // Source metadata distinguishes true lines from polygonized arcs/splines.
     // Without it, only plain polygon inputs are safe to treat as straight.
     if (!Array.isArray(segments) && item.export?.entities?.length) return [];
+    // Outlines are rounded for the solver (seen up to ~0.0035 mm off the
+    // DXF lines), so a tighter match would miss real straight edges.
+    const tolerance = 0.01;
     const onSegment = (p, a, b) => {
       const v = subtract(b, a), len = Math.hypot(...v);
       if (len < EPS) return false;
       const rel = subtract(p, a), projection = dot(rel, v) / len;
-      return Math.abs(rel[0] * v[1] - rel[1] * v[0]) / len < 0.001
-        && projection >= -0.001 && projection <= len + 0.001;
+      return Math.abs(rel[0] * v[1] - rel[1] * v[0]) / len < tolerance
+        && projection >= -tolerance && projection <= len + tolerance;
     };
     return rings.flatMap(points => points.map((a, i) => [a, points[(i + 1) % points.length]]))
       .filter(([a, b]) => distance(a, b) > EPS && (!Array.isArray(segments)
@@ -267,19 +275,35 @@
           && onSegment(a, s.slice(0, 2), s.slice(2)) && onSegment(b, s.slice(0, 2), s.slice(2)))));
   }
 
+  // Outline points that lie on curves (arcs, splines), never on a straight
+  // source edge: a tilted straight-edged part has none, so its corners never
+  // seat on a neighbour. Unknown source geometry and dense contours: none.
+  function curvePoints(item) {
+    const points = outline(item);
+    if (points.length > 4096 || (!Array.isArray(item.shared_edge_segments) && item.export?.entities?.length)) return [];
+    const ends = new Set(straightEdges(item).flat().map(p => `${p[0]},${p[1]}`));
+    return points.filter(p => !ends.has(`${p[0]},${p[1]}`));
+  }
+
   // Build once per drag. Outer contours and approved cutout boundaries must
   // match original straight DXF segments; curve chords remain ineligible.
   function prepareEdgeSnap(placements, index, items) {
-    const cache = new Map();
+    const cache = new Map(), curveCache = new Map();
     const edges = id => {
       if (!cache.has(id)) cache.set(id, straightEdges(items[id]));
       return cache.get(id);
+    };
+    const curves = id => {
+      if (!curveCache.has(id)) curveCache.set(id, curvePoints(items[id]));
+      return curveCache.get(id);
     };
     const targets = [], others = [];
     placements.forEach((placement, i) => {
       if (i === index) return;
       const points = transform(outline(items[placement.item_id]), placement);
-      others.push({ points, placementIndex: i, minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])),
+      others.push({ curve: transform(curves(placement.item_id), placement),
+        sides: edges(placement.item_id).map(edge => transform(edge, placement)), placementIndex: i,
+        minX: Math.min(...points.map(p => p[0])), maxX: Math.max(...points.map(p => p[0])),
         minY: Math.min(...points.map(p => p[1])), maxY: Math.max(...points.map(p => p[1])) });
       edges(placement.item_id).forEach(edge => {
         const [a, b] = transform(edge, placement);
@@ -288,11 +312,11 @@
       });
     });
     targets.sort((a, b) => a.minX - b.minX);
-    return { edges: edges(placements[index].item_id), targets, others };
+    return { edges: edges(placements[index].item_id), curve: curves(placements[index].item_id), targets, others };
   }
 
   function findEdgeSnap(placements, index, edit, items, frame, spacing, context,
-    { distanceLimit, angleLimit = 3 } = {}) {
+    { distanceLimit, angleLimit = SNAP_ANGLE_DEGREES } = {}) {
     if (!(distanceLimit > 0) || !Number.isFinite(distanceLimit) || !Number.isFinite(angleLimit)
         || angleLimit <= 0 || !Number.isFinite(spacing) || spacing < 0) return null;
     const placement = placements[index], candidates = [];
@@ -313,7 +337,10 @@
         if (Math.abs(degrees) > angleLimit) continue;
         const midpoint = a.map((value, axis) => (value + b[axis]) / 2);
         const gap = dot(subtract(midpoint, target.a), normal);
-        if (Math.abs(Math.abs(gap) - spacing) > distanceLimit) continue;
+        // Reach is judged at the nearer end: on a long, slightly tilted edge
+        // the far end can be well away while the near end already touches.
+        const nearGap = Math.min(...[a, b].map(p => Math.abs(Math.abs(dot(subtract(p, target.a), normal)) - spacing)));
+        if (nearGap > distanceLimit) continue;
         const localMidpoint = edge[0].map((value, axis) => (value + edge[1][axis]) / 2);
         const rotation = ((Number(placement.transformation.rotation) + degrees) % 360 + 360) % 360;
         const rotatedMidpoint = transform([localMidpoint], { transformation: { rotation, translation: [0, 0] } })[0];
@@ -321,7 +348,9 @@
           const translation = midpoint.map((value, axis) => value - rotatedMidpoint[axis] + normal[axis] * (side * spacing - gap));
           const snapped = { ...placement, transformation: { ...placement.transformation, rotation, translation } };
           const [sa, sb] = transform(edge, snapped);
-          const displacement = Math.max(distance(a, sa), distance(b, sb));
+          // The part pivots onto the edge: the near end must stay within
+          // reach, the far end may swing further (bounded by angleLimit).
+          const displacement = Math.min(distance(a, sa), distance(b, sb));
           if (displacement > distanceLimit) continue;
           const pa = dot(subtract(sa, target.a), tangent), pb = dot(subtract(sb, target.a), tangent);
           const overlap = Math.min(targetLength, Math.max(pa, pb)) - Math.max(0, Math.min(pa, pb));
@@ -337,11 +366,24 @@
     }
     candidates.sort((a, b) => a.score - b.score);
     // Curved contours (rounded ears, arcs) have no straight edge to pair with,
-    // so also seat the part's outline points on a neighbour's straight edge,
-    // and a neighbour's points on the part's straight edges. Rotation is kept.
+    // so also seat the part's curve points on a neighbour's straight edge,
+    // and a neighbour's curve points on the part's straight edges. Rotation is
+    // kept. Corners of straight edges never seat, so a part tilted beyond
+    // angleLimit does not snap and co-edging stays the alignment snap's job.
     // ponytail: O(edges x points) per update, bounded by the box prefilter.
     const reach = distanceLimit + spacing;
     const movedPoints = transform(outline(items[placement.item_id]), placement);
+    const movedCurve = transform(context.curve || [], placement);
+    const ownSides = context.edges.map(edge => transform(edge, placement));
+    // A straight side nearly parallel to, and near, segment a-b: two straight
+    // sides meeting, even if tilted. That is co-edging, not a curve contact.
+    const coEdging = (sides, a, b) => sides.some(([p, q]) => {
+      let degrees = Math.abs((Math.atan2(q[1] - p[1], q[0] - p[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) * 180 / Math.PI) % 180;
+      degrees = Math.min(degrees, 180 - degrees);
+      return degrees <= COEDGE_GUARD_DEGREES
+        && !(Math.min(p[0], q[0]) > Math.max(a[0], b[0]) + reach || Math.max(p[0], q[0]) < Math.min(a[0], b[0]) - reach
+          || Math.min(p[1], q[1]) > Math.max(a[1], b[1]) + reach || Math.max(p[1], q[1]) < Math.min(a[1], b[1]) - reach);
+    });
     const box = [0, 1].map(axis => [Math.min(...movedPoints.map(p => p[axis])), Math.max(...movedPoints.map(p => p[axis]))]);
     const center = box.map(([min, max]) => (min + max) / 2);
     const near = ({ minX, maxX, minY, maxY }) => !(minX > box[0][1] + reach || maxX < box[0][0] - reach
@@ -369,8 +411,9 @@
     };
     const sideOf = (a, b, p) => Math.sign(dot(subtract(p, a), [a[1] - b[1], b[0] - a[0]])) || 1;
     for (const target of context.targets) {
-      if (!near(target)) continue;
-      const side = sideOf(target.a, target.b, center), hit = closest(movedPoints, target.a, target.b, side);
+      if (!movedCurve.length) break;
+      if (!near(target) || coEdging(ownSides, target.a, target.b)) continue;
+      const side = sideOf(target.a, target.b, center), hit = closest(movedCurve, target.a, target.b, side);
       if (!hit) continue;
       const shift = hit.normal.map(value => value * (spacing - hit.gap));
       const point = hit.point.map((value, axis) => value + shift[axis]);
@@ -379,8 +422,8 @@
     for (const local of context.edges) {
       const [a, b] = transform(local, placement), side = -sideOf(a, b, center);
       for (const other of context.others || []) {
-        if (!near(other)) continue;
-        const hit = closest(other.points, a, b, side);
+        if (!other.curve?.length || !near(other) || coEdging(other.sides || [], a, b)) continue;
+        const hit = closest(other.curve, a, b, side);
         if (!hit) continue;
         const shift = hit.normal.map(value => value * (hit.gap - spacing));
         seat(shift, { target: [hit.point, hit.point], edge: [a, b].map(p => p.map((value, axis) => value + shift[axis])) });
@@ -429,7 +472,8 @@
     corners.sort((a, b) => a.score - b.score);
     // Prefer two real contacts, but fall back to a single edge if the corner
     // would collide or violate spacing/margins. Geometry checks stay bounded.
-    const singles = [...candidates.slice(0, 12), ...seats].sort((a, b) => a.score - b.score).slice(0, 16);
+    // A straight-edge alignment always wins over a curve seat (co-edging).
+    const singles = [...candidates.slice(0, 12), ...seats.sort((a, b) => a.score - b.score).slice(0, 8)];
     for (const candidate of [...corners.slice(0, 12), ...singles]) {
       const proposed = placements.slice(); proposed[index] = candidate.placement;
       if (!validateMove(proposed, index, items, frame, spacing)) return candidate;

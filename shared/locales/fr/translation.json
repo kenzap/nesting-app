@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Maintenez {{key}} pour désactiver l’accrochage · R pour pivoter",
+    "snapHint": "Maintenez {{key}} pour désactiver l’accrochage",
     "edgeSnapped": "Bords alignés",
     "angle": "Angle (°)",
     "rotationHint": "Glissez la poignée pour pivoter",
@@ -13,8 +13,8 @@
     "undo": "Annuler",
     "redo": "Rétablir",
     "reset": "Réinitialiser le placement",
-    "hint": "Glisser pour déplacer · Maj+clic pour en sélectionner plusieurs · R pour pivoter",
-    "selectedCount": "Sélection : {{count}} · Maj+clic pour ajouter ou retirer · R pour pivoter",
+    "hint": "Glisser pour déplacer · Maj+clic pour en sélectionner plusieurs",
+    "selectedCount": "Sélection : {{count}} · Maj+clic pour ajouter ou retirer",
     "deleted": "Copie supprimée. Annuler pour la restaurer.",
     "deletedSelection": "Copies sélectionnées supprimées. Annuler pour les restaurer.",
     "bounds": "Annulé : la pièce doit rester dans les marges de la tôle.",

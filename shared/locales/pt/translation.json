@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Segure {{key}} para desativar o encaixe · R para girar",
+    "snapHint": "Segure {{key}} para desativar o encaixe",
     "edgeSnapped": "Arestas alinhadas",
     "angle": "Ângulo (°)",
     "rotationHint": "Arraste a alça para girar",
@@ -13,8 +13,8 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "reset": "Restaurar disposição",
-    "hint": "Arraste para mover · Shift+clique para selecionar várias · R para girar",
-    "selectedCount": "Selecionadas: {{count}} · Shift+clique para adicionar ou remover · R para girar",
+    "hint": "Arraste para mover · Shift+clique para selecionar várias",
+    "selectedCount": "Selecionadas: {{count}} · Shift+clique para adicionar ou remover",
     "deleted": "Cópia removida. Use Desfazer para restaurá-la.",
     "deletedSelection": "Cópias selecionadas removidas. Use Desfazer para restaurá-las.",
     "bounds": "Cancelado: a peça deve ficar dentro das margens da chapa.",

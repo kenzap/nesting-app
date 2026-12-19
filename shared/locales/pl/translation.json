@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Przytrzymaj {{key}}, aby wyłączyć przyciąganie · R, aby obrócić",
+    "snapHint": "Przytrzymaj {{key}}, aby wyłączyć przyciąganie",
     "edgeSnapped": "Krawędzie wyrównane",
     "angle": "Kąt (°)",
     "rotationHint": "Przeciągnij uchwyt, aby obrócić",
@@ -13,8 +13,8 @@
     "undo": "Cofnij",
     "redo": "Ponów",
     "reset": "Przywróć rozkład",
-    "hint": "Przeciągnij, aby przesunąć · Shift+klik, aby zaznaczyć kilka · R, aby obrócić",
-    "selectedCount": "Zaznaczono: {{count}} · Shift+klik, aby dodać lub usunąć · R, aby obrócić",
+    "hint": "Przeciągnij, aby przesunąć · Shift+klik, aby zaznaczyć kilka",
+    "selectedCount": "Zaznaczono: {{count}} · Shift+klik, aby dodać lub usunąć",
     "deleted": "Kopia usunięta. Użyj Cofnij, aby ją przywrócić.",
     "deletedSelection": "Usunięto zaznaczone kopie. Użyj Cofnij, aby je przywrócić.",
     "bounds": "Anulowano: detal musi mieścić się w marginesach arkusza.",

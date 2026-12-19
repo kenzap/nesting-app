@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "{{key}} gedrückt halten, um das Einrasten zu deaktivieren · R zum Drehen",
+    "snapHint": "{{key}} gedrückt halten, um das Einrasten zu deaktivieren",
     "edgeSnapped": "Kanten ausgerichtet",
     "angle": "Winkel (°)",
     "rotationHint": "Griff ziehen zum Drehen",
@@ -13,8 +13,8 @@
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "reset": "Layout zurücksetzen",
-    "hint": "Ziehen zum Verschieben · Umschalt+Klick für Mehrfachauswahl · R zum Drehen",
-    "selectedCount": "Ausgewählt: {{count}} · Umschalt+Klick zum Hinzufügen oder Entfernen · R zum Drehen",
+    "hint": "Ziehen zum Verschieben · Umschalt+Klick für Mehrfachauswahl",
+    "selectedCount": "Ausgewählt: {{count}} · Umschalt+Klick zum Hinzufügen oder Entfernen",
     "deleted": "Kopie entfernt. Mit Rückgängig wiederherstellen.",
     "deletedSelection": "Ausgewählte Kopien entfernt. Mit Rückgängig wiederherstellen.",
     "bounds": "Abgebrochen: Teil muss innerhalb der Blechrandabstände bleiben.",

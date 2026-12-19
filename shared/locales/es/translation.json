@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Mantén {{key}} para desactivar el ajuste · R para girar",
+    "snapHint": "Mantén {{key}} para desactivar el ajuste",
     "edgeSnapped": "Bordes alineados",
     "angle": "Ángulo (°)",
     "rotationHint": "Arrastra el control para girar",
@@ -13,8 +13,8 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "reset": "Restablecer distribución",
-    "hint": "Arrastra para mover · Mayús+clic para seleccionar varias · R para girar",
-    "selectedCount": "Seleccionadas: {{count}} · Mayús+clic para añadir o quitar · R para girar",
+    "hint": "Arrastra para mover · Mayús+clic para seleccionar varias",
+    "selectedCount": "Seleccionadas: {{count}} · Mayús+clic para añadir o quitar",
     "deleted": "Copia eliminada. Usa Deshacer para recuperarla.",
     "deletedSelection": "Copias seleccionadas eliminadas. Usa Deshacer para recuperarlas.",
     "bounds": "Cancelado: la pieza debe quedar dentro de los márgenes de la lámina.",

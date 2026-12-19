@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Hold {{key}} to disable snapping · R to rotate",
+    "snapHint": "Hold {{key}} to disable snapping",
     "edgeSnapped": "Edges aligned",
     "angle": "Angle (°)",
     "rotationHint": "Drag the handle to rotate",
@@ -13,8 +13,8 @@
     "undo": "Undo",
     "redo": "Redo",
     "reset": "Reset layout",
-    "hint": "Drag to move · Shift+click to select several · R to rotate",
-    "selectedCount": "{{count}} selected · Shift+click to add or remove · R to rotate",
+    "hint": "Drag to move · Shift+click to select several",
+    "selectedCount": "{{count}} selected · Shift+click to add or remove",
     "deleted": "Copy removed. Use Undo to restore it.",
     "deletedSelection": "Selected copies removed. Use Undo to restore them.",
     "bounds": "Canceled: the part must stay within the sheet margins.",

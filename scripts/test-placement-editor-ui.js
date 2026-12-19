@@ -177,6 +177,10 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits[0].rotation'), 0, 'do not intercept Ctrl+R');
   await evaluate('document.body.dispatchEvent(new KeyboardEvent("keydown", {key:"r",bubbles:true}))');
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits[0].rotation'), 270, 'R turns right');
+  await key('t');
+  assert.equal(await evaluate('state.nestResult.strips[0].manual_edits[0].rotation'), 90, 'T turns 180° in one step');
+  await key('T', { shiftKey: true });
+  assert.equal(await evaluate('state.nestResult.strips[0].manual_edits[0].rotation'), 270, 'T (with or without Shift) turns it back');
   await evaluate('document.getElementById("layoutEdit-rotateLeft").click()');
   await drag(65, -15);
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits'), moved, 'overlapping drop reverted');
@@ -300,7 +304,7 @@ app.whenReady().then(async () => {
     assert.equal(await evaluate('document.querySelectorAll(".layout-snap-guide").length'), 0, 'Alt disables snapping without moving the pointer');
     const modifier = await evaluate(`/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '') ? 'Option' : 'Alt'`);
     assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'),
-      `Hold ${modifier} to disable snapping · R to rotate`, 'short hint uses the platform-specific modifier name');
+      `Hold ${modifier} to disable snapping`, 'short hint uses the platform-specific modifier name');
     assert.equal(await evaluate('document.getElementById("layoutEdit-angle").value'), '1');
     if (!disable) {
       await evaluate('document.body.dispatchEvent(new KeyboardEvent("keyup",{key:"Alt",bubbles:true}))');
@@ -398,6 +402,13 @@ app.whenReady().then(async () => {
   await key('r');
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'a group turn that hits another part is rejected');
   assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.collision');
+  // Too tight for a 90° turn, but 180° in one step (only the end pose is checked) fits.
+  await key('t');
+  near(await translations(), [[140,40],[60,40],[55,45]], 'T turns the group 180° where 90° is blocked');
+  assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits.map(e => e.rotation)'), [180,180,0]);
+  await evaluate('document.getElementById("layoutEdit-undo").click()');
+  assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'one undo reverses the 180° turn');
+  await clickPart(0); await clickPart(1, ['shift']);
 
   await dragPart(0, 0, 100);
   near(await translations(), [[20,120],[100,120],[55,45]], 'dragging one selected part moves the whole group');

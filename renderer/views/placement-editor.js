@@ -637,14 +637,17 @@
           if (drag) { cancelDrag(); say('hint'); } else exit();
         }
         else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); remove(); }
-        else if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        else if (['r', 't'].includes(event.key.toLowerCase()) && !event.ctrlKey && !event.metaKey && !event.altKey) {
           event.preventDefault();
           if (event.repeat) return;
+          // T turns 180° in one step: only the end pose is checked, so it
+          // works where a 90° intermediate would collide in a tight spot.
+          const degrees = event.key.toLowerCase() === 't' ? 180 : event.shiftKey ? 90 : -90;
           if (drag?.kind === 'move') {
-            drag.turn = ((drag.turn || 0) + (event.shiftKey ? 90 : -90)) % 360;
+            drag.turn = ((drag.turn || 0) + degrees) % 360;
             drag.moved = true;
             previewMove(false);
-          } else rotate(event.shiftKey ? 90 : -90);
+          } else rotate(degrees);
         }
         else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
           event.preventDefault(); event.shiftKey ? travel(redo, undo, 'after') : travel(undo, redo, 'before');

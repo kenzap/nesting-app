@@ -1,6 +1,6 @@
 {
   "layoutEditor": {
-    "snapHint": "Tahan {{key}} untuk menonaktifkan penempelan · R untuk memutar",
+    "snapHint": "Tahan {{key}} untuk menonaktifkan penempelan",
     "edgeSnapped": "Tepi selaras",
     "angle": "Sudut (°)",
     "rotationHint": "Seret pegangan untuk memutar",
@@ -13,8 +13,8 @@
     "undo": "Urungkan",
     "redo": "Ulangi",
     "reset": "Reset tata letak",
-    "hint": "Seret untuk memindahkan · Shift+klik untuk memilih beberapa · R untuk memutar",
-    "selectedCount": "Dipilih: {{count}} · Shift+klik untuk menambah atau menghapus · R untuk memutar",
+    "hint": "Seret untuk memindahkan · Shift+klik untuk memilih beberapa",
+    "selectedCount": "Dipilih: {{count}} · Shift+klik untuk menambah atau menghapus",
     "deleted": "Salinan dihapus. Gunakan Urungkan untuk memulihkannya.",
     "deletedSelection": "Salinan terpilih dihapus. Gunakan Urungkan untuk memulihkannya.",
     "bounds": "Dibatalkan: komponen harus tetap di dalam margin lembaran.",
