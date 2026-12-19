@@ -35,7 +35,7 @@
           </div>
           <div class="sheet-info">
             <div class="sheet-dims">${widthLabel}</div>
-            <div class="sheet-material">${s.material || t('sheet.noMaterial')} · ${modeLabel}</div>
+            <div class="sheet-material">${globalScope.NestHelpers.escapeHtml(s.material || t('sheet.noMaterial'))} · ${modeLabel}</div>
           </div>
           <button class="file-remove" data-id="${s.id}" title="${t('common.remove')}">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">

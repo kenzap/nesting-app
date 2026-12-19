@@ -57,7 +57,7 @@
           const color = (pv.layers.find(layer => layer.name === shape.layer) || {}).color || '#888';
           const header = document.createElement('div');
           header.className = 'shapes-group-hdr';
-          header.innerHTML = `<span class="layer-dot" style="background:${adjustHexColorForTheme(color)}"></span>${shape.layer}`;
+          header.innerHTML = `<span class="layer-dot" style="background:${adjustHexColorForTheme(color)}"></span>${global.NestHelpers.escapeHtml(shape.layer)}`;
           listEl.appendChild(header);
         }
 
@@ -85,7 +85,7 @@
         row.innerHTML = `
           <div class="pvw-thumb">${thumb}</div>
           <div class="pvw-info">
-            <div class="pvw-name">${shape.name}${fitWarning ? `
+            <div class="pvw-name">${global.NestHelpers.escapeHtml(shape.name)}${fitWarning ? `
               <span class="fit-pill" role="status">${t('parts.tooLarge')}</span>` : ''}</div>
             <div class="pvw-dims">${formatShapeDimensions(shape)}${shape.visible === false ? ` · ${t('preview.removed')}` : ''}</div>
           </div>
