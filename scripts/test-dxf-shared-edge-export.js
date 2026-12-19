@@ -35,6 +35,10 @@ const records = [
   line([0, 0], [100, 0], { layer: 'engrave' }),
 ].map(entity => ({ entity, engravingLayer: 'engrave' }));
 assert.ok(Math.abs(sheetCutLength(records) - (14 * Math.PI + 5)) < 1e-8);
+const quarter = { type: 'ELLIPSE', layer: 'SHEET_BOUNDARY', center: origin,
+  majorAxisEndPoint: { x: 4, y: 0 }, axisRatio: 1, startAngle: 0, endAngle: Math.PI / 2 };
+assert.ok(Math.abs(sheetCutLength([{ entity: quarter }]) - 2 * Math.PI) < 1e-8,
+  'an imported layer named SHEET_BOUNDARY still contributes the partial arc length');
 const length = records => records.reduce((sum, r) => {
   const e = r.entity;
   const points = e.vertices || [e.start, e.end];

@@ -65,7 +65,7 @@ async function run() {
     const input = path.join(directory, 'input.json');
     fs.writeFileSync(input, JSON.stringify({ ...request, spacing: request.spacing + 0.02 }));
     const stdout = await new Promise((resolve, reject) => execFile(executable, ['--cutout', '-i', input], {
-      cwd: directory, timeout: 2500, killSignal: 'SIGKILL', signal: controller.signal,
+      cwd: directory, timeout: 4000, killSignal: 'SIGKILL', signal: controller.signal,
       windowsHide: true, maxBuffer: 1024 * 1024,
     }, (error, stdout) => error ? reject(error) : resolve(stdout)));
     const result = validate(request, JSON.parse(stdout));

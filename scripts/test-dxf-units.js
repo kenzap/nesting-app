@@ -194,6 +194,26 @@ const service = sandbox.NestDxfService.createDxfService({state,getCurrentNesting
     close(exported.entities.find(e=>e.type==='SPLINE').controlPoints[1].x,.123456789*25.4);
     assert.deepEqual(units.normalizeEntities(exported.entities,exported.header,'imperial').entities,exported.entities,
       'reimporting millimeter output does not scale a second time');
+
+    // dxf-parser drops the layer's group 420 and reports a separate entity override.
+    const colored = raw.replace('2\nENTITIES', '2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n1\n0\nLAYER\n2\nCUT\n70\n0\n62\n3\n420\n1193046\n0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES')
+      .replace('CIRCLE\n8\nCUT', 'CIRCLE\n5\nAA\n8\nCUT\n62\n1\n420\n43981');
+    for (const measurementSystem of ['metric','imperial']) {
+      settings.measurementSystem = measurementSystem;
+      // Some producers omit handles, leaving only the parser's resolved RGB.
+      const drawing = measurementSystem === 'metric' ? colored : colored.replace('5\nAA\n', '');
+      const { shapes, layers } = parse(new DxfParser().parseSync(drawing),drawing,settings);
+      state.files = [{...declaredFile,shapes,layers,_shapeCacheVersion:sandbox.NestConstants.DXF_SHAPE_CACHE_VERSION}];
+      fs.writeFileSync(inputPath,JSON.stringify(await service.buildPlacementPayload()));
+      const result = await exportDxf(null,{outputDir:dir,inputPath,exportFormat:'svg',
+        exportItems:state.lastPlacementExportItems,
+        strips:[{index:1,json_path:jsonPath,sheet_width:304.8,strip_height:152.4,sheet_margin:6.35}]});
+      assert.equal(result.success,true,result.error);
+      const svg = fs.readFileSync(path.join(dir,'01_sheet_153x305.svg'),'utf8');
+      assert.match(svg,/width="304.8mm" height="152.4mm" viewBox="0 0 304.8 152.4"/);
+      assert.match(svg,/<path d="M6.350,146.050 L82.550,146.050 [^"]+" stroke="#123456"/);
+      assert.match(svg,/<circle cx="44.450" cy="107.950" r="6.350" stroke="#00abcd"/i);
+    }
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
   console.log('DXF units: declared-unit priority, metric/imperial/auto fallback, stable imported size, curves, precision, cache refresh and millimeter export round trip passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

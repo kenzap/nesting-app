@@ -4,7 +4,8 @@
   // What a nesting run is doing, and how much of its time limit is left,
   // shown in the top-bar status chip:
   //
-  //   "Preparing…"   from Run until the solver starts optimizing: the app
+  //   "Preparing holes…"   only while Run waits for unfinished cutouts
+  //   "Preparing…"   until the solver starts optimizing: the app
   //                  exports the parts, then the engine sets up (big jobs can
   //                  spend many seconds choosing the sheet count and laying
   //                  out a first placement before nesting really begins)
@@ -80,6 +81,8 @@
       if (counting) {
         dot()?.style.setProperty('--run-progress', `${Math.min(1, elapsed / run.seconds).toFixed(3)}turn`);
         label().textContent = t('app.status.timeLeft', { time: formatDuration(left) });
+      } else if (run.opening && !run.stopping) {
+        label().textContent = t('app.preparingCutouts') + ' ' + run.opening;
       } else {
         dot()?.style.removeProperty('--run-progress');
         label().textContent = t(run.stopping ? 'app.status.stopping'
@@ -109,6 +112,7 @@
       const budget = Number(seconds);
       run = {
         ...(run || {}),
+        opening: null,
         startedAt: now(),
         seconds: Number.isFinite(budget) && budget > 0 ? budget : 0,
         earlyStop: !!earlyStop,
@@ -132,6 +136,11 @@
     }
 
     function bind() {
+      globalScope.addEventListener('nest-run-cutouts', event => {
+        if (state.status !== 'running' || !run || run.stopping || run.startedAt != null) return;
+        run.opening = event.detail.opening;
+        render();
+      });
       globalScope.addEventListener('nest-run-started', event => start(event.detail || {}));
       globalScope.addEventListener('nest-run-optimizing', optimizing);
       globalScope.addEventListener('nest-run-stopping', stopping);
