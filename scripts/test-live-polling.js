@@ -18,7 +18,9 @@ function load() {
   const children = [];
   const realRequire = createRequire(sourcePath);
   const module = { exports: {} };
-  vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), {
+  // Inspect retention and await cleanup deterministically in this VM only.
+  vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8') +
+    '\nObject.assign(module.exports, { sparrowRuns, pruneIntermediateSolutions });', {
     module, __dirname: path.dirname(sourcePath), setTimeout,
     console: { info() {}, warn() {} },
     process: { platform: 'win32', resourcesPath: temp, argv: [], env: {} },
@@ -45,15 +47,69 @@ function load() {
     },
   });
   module.exports.registerSparrowIpc();
-  return { handlers, children };
+  return { handlers, children, ...module.exports };
 }
 
 const svg = n => `<svg>${'<use href="#item_0"/>'.repeat(n)}</svg>`;
 const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
+const placements = count => Array.from({ length: count }, () => ({ item_id: 0 }));
+
+async function checkCleanup(prune) {
+  const dir = path.join(temp, 'cleanup');
+  const intermediate = path.join(dir, 'output', 'sols_job', '1.svg');
+  const finalDir = path.join(dir, 'output', 'final_job');
+  const summary = path.join(finalDir, 'summary.json');
+  const strips = ['01', '02'].map(id => ({
+    svg_path: `output/final_job/strip_${id}.svg`, json_path: `output/final_job/strip_${id}.json`, item_count: 1,
+  }));
+  const valid = JSON.stringify({ solution: { layout: { placed_items: placements(1) } } });
+  const keep = async reason => {
+    await prune(dir, 'job');
+    assert.ok(fs.existsSync(intermediate), reason);
+  };
+  write(intermediate, svg(1));
+  write(path.join(dir, strips[0].svg_path), svg(1));
+  await keep('an SVG-only fallback is not a complete layout');
+  write(summary, JSON.stringify({ strip_count: 2, strips }));
+  write(path.join(dir, strips[0].json_path), valid);
+  const secondSvg = path.join(dir, strips[1].svg_path);
+  const secondJson = path.join(dir, strips[1].json_path);
+  write(secondSvg, svg(1));
+  await keep('missing second placement file');
+  write(secondJson, '{');
+  await keep('truncated placement JSON');
+  write(secondJson, '{}');
+  await keep('missing placement data');
+  write(secondJson, JSON.stringify({ solution: { layout: { placed_items: placements(2) } } }));
+  await keep('placement count disagrees with the summary');
+  write(secondJson, valid);
+  fs.unlinkSync(secondSvg);
+  await keep('missing second SVG');
+  write(secondSvg, '');
+  await keep('empty second SVG');
+  write(secondSvg, svg(1));
+  write(summary, JSON.stringify({ strip_count: 2, strips: strips.slice(0, 1) }));
+  await keep('summary omits a sheet');
+  write(summary, JSON.stringify({ strip_count: 2, strips }));
+  await prune(dir, 'job');
+  assert.ok(!fs.existsSync(intermediate), 'all sheets ready');
+  assert.ok(fs.existsSync(secondJson) && fs.existsSync(secondSvg));
+
+  const unlimited = path.join(temp, 'unlimited');
+  const preview = path.join(unlimited, 'output', 'sols_job', '1.svg');
+  write(preview, svg(1));
+  write(path.join(unlimited, 'output', 'final_job.svg'), svg(1));
+  await prune(unlimited, 'job');
+  assert.ok(fs.existsSync(preview), 'unlimited jobs also need placement JSON');
+  write(path.join(unlimited, 'output', 'final_job.json'), JSON.stringify({ solution: { placed_items: placements(1) } }));
+  await prune(unlimited, 'job');
+  assert.ok(!fs.existsSync(preview), 'complete unlimited layout');
+}
 
 (async () => {
   try {
-    const { handlers, children } = load();
+    const { handlers, children, sparrowRuns, pruneIntermediateSolutions } = load();
+    await checkCleanup(pruneIntermediateSolutions);
     const payload = { name: 'job', items: [], sheets: [{ width: 300, height: 300 }], settings: { sheetMargin: 2 } };
     const run = await handlers.get('run-sparrow')(null, payload);
     assert.equal(run.success, true, run.error);
@@ -77,14 +133,32 @@ const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: tr
     result = await poll();
     assert.equal(result.summary.strips[0].item_count, 3, 'a rewritten preview is read again');
 
+    const job = sparrowRuns.get(run.runId);
+    const other = path.join(path.dirname(live), '..', 'strip_02', '1.svg');
+    write(other, svg(1));
+    await poll();
+    const unchanged = job.previewCache.get(other);
+    assert.ok(unchanged);
+    for (let i = 2; i <= 25; i++) {
+      const latest = path.join(path.dirname(live), `${i}.svg`);
+      write(latest, svg(i));
+      result = await poll();
+      assert.equal(result.summary.strips[0].item_count, i);
+      assert.equal(job.previewCache.get(other), unchanged, 'unchanged sheet reused');
+      assert.ok(job.previewCache.has(latest));
+      assert.equal(job.previewCache.size, 3, 'only two current SVGs and the job input');
+    }
+
     const finalDir = path.join(run.runDir, 'output', 'final_job');
     write(path.join(finalDir, 'strip_01.svg'), svg(4));
+    write(path.join(finalDir, 'strip_01.json'), JSON.stringify({ solution: { layout: { placed_items: placements(4) } } }));
     write(path.join(finalDir, 'summary.json'), JSON.stringify({
       strip_count: 1,
       strips: [{ index: 1, svg_path: 'output/final_job/strip_01.svg', json_path: 'output/final_job/strip_01.json' }],
     }));
     child.emit('close', 0, null);
     result = await poll();
+    assert.equal(job.previewCache, null, 'finished jobs release their preview cache');
     assert.equal(result.status, 'completed');
     assert.equal(result.summary.strips[0].is_preview, false);
     assert.equal(result.summary.strips[0].svg, svg(4));
