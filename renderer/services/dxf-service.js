@@ -193,6 +193,15 @@
       return file.shapes;
     }
 
+    // DXF text is parsed in worker threads, so a few files can be read at once
+    // while this thread turns the previous ones into shapes.
+    async function ensureAllFileShapes(files, limit = 4) {
+      const queue = [...files];
+      await Promise.all(Array.from({ length: limit }, async () => {
+        while (queue.length) await ensureFileShapes(queue.shift());
+      }));
+    }
+
     // Best-effort background parse triggered right after a file is added to the list.
     // Silently swallows errors so a parse failure doesn't break the UI or file list rendering.
     async function hydrateFileShapesForList(file, onHydrated) {
@@ -218,8 +227,8 @@
       const settings = getCurrentNestingSettings();
       const allowedOrientations = buildAllowedOrientations(settings.rotationStep);
 
+      if (!prepareOnly) await ensureAllFileShapes(state.files);
       for (const file of prepareOnly ? [] : state.files) {
-        await ensureFileShapes(file);
         file.layers = synthesizeEngravingLayer(file.layers || [], settings, file.id);
       }
 
