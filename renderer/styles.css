@@ -953,6 +953,12 @@ body.platform-linux .linux-menubar {
   letter-spacing: .04em;
 }
 
+.file-thumb {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
 /* Tile tinted with the file's part color, so the list doubles as the canvas
    legend. --part-fill / --part-stroke are set per row from part-colors.js. */
 .file-icon.part-tinted {
