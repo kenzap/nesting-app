@@ -263,6 +263,7 @@
         includeSheetOutline: !!settings.includeSheetOutline,
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
+        exportFormat: settings.exportFormat === 'svg' ? 'svg' : 'dxf',
       };
     }
 

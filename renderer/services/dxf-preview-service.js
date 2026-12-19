@@ -660,11 +660,11 @@
 
   // Reads the raw DXF text line-by-line to pull out fields that dxf-parser
   // doesn't expose (handle, ACI color, true color, extrusion vector).
-  // Returns a Map keyed by entity handle so callers can look up metadata fast.
-  function parseRawEntityMeta(raw) {
-    if (!raw) return new Map();
+  // dxf-parser also drops group 420 from the layer table.
+  function parseRawMeta(raw) {
+    const entities = new Map(), layerColors = new Map();
+    if (!raw) return { entities, layerColors };
     const lines = raw.split(/\r\n|\r|\n/g);
-    const meta = new Map();
     let i = 0;
     let inEntities = false;
     while (i < lines.length - 1) {
@@ -676,13 +676,14 @@
         continue;
       }
       if (inEntities && code === '0' && value === 'ENDSEC') break;
-      if (inEntities && code === '0') {
+      if (code === '0' && (inEntities || value.trim() === 'LAYER')) {
         const entity = { type: value.trim() };
         i += 2;
         while (i < lines.length - 1) {
           const groupCode = lines[i].trim();
           const groupValue = lines[i + 1];
           if (groupCode === '0') break;
+          if (!inEntities && groupCode === '2') entity.name = groupValue.trim();
           if (groupCode === '5') entity.handle = groupValue.trim();
           if (groupCode === '62') entity.aciColor = parseInt(groupValue, 10);
           if (groupCode === '420') entity.trueColor = parseInt(groupValue, 10);
@@ -691,12 +692,15 @@
           if (groupCode === '230') entity.extrusionZ = parseFloat(groupValue);
           i += 2;
         }
-        if (entity.handle) meta.set(entity.handle, entity);
+        if (inEntities && entity.handle) entities.set(entity.handle, entity);
+        if (!inEntities && entity.name && Number.isInteger(entity.trueColor)) {
+          layerColors.set(entity.name, entity.trueColor);
+        }
         continue;
       }
       i += 2;
     }
-    return meta;
+    return { entities, layerColors };
   }
 
   // When an entity's extrusion Z is negative it was drawn on a mirrored UCS.
@@ -727,8 +731,7 @@
   // Merges raw-text metadata (color, extrusion) back onto the parsed entity
   // objects by matching entity handles. Also triggers the mirroring fix for
   // any entity whose extrusion Z came back negative.
-  function enrichEntitiesFromRaw(entities, raw) {
-    const rawMeta = parseRawEntityMeta(raw);
+  function enrichEntitiesFromRaw(entities, rawMeta) {
     if (!rawMeta.size) return entities;
     return entities.map(entity => {
       const info = rawMeta.get(entity.handle);
@@ -760,7 +763,8 @@
     // contour reparses cannot resize a drawing that has no declared units.
     const normalized = global.NestDxfUnits.normalizeEntities(dxf.entities, dxf.header,
       fallbackSystem || settings.measurementSystem);
-    const entities = enrichEntitiesFromRaw(normalized.entities, raw);
+    const rawMeta = parseRawMeta(raw);
+    const entities = enrichEntitiesFromRaw(normalized.entities, rawMeta.entities);
     const layerTable = (dxf.tables && dxf.tables.layer && dxf.tables.layer.layers) || {};
     const layerOrder = Object.keys(layerTable);
     const { layerColor, resolveEntityColor } = createLayerResolver(layerTable);
@@ -827,7 +831,13 @@
 
     const usedLayers = [...new Set(shapes.flatMap(shape => shape.involvedLayers || [shape.layer]))];
     const layerMap = new Map(usedLayers.map(name => [name, layerColor(name)]));
-    const orderedLayers = layerOrder.map(name => ({ name, color: layerColor(name) })).filter(layer => layer.name && usedLayers.includes(layer.name));
+    // Keep source RGB separate from the theme-friendly preview palette.
+    // ACI 7 is adaptive foreground, drawn black on a white SVG page.
+    const orderedLayers = layerOrder.filter(name => name && layerMap.has(name)).map(name => {
+      const def = layerTable[name];
+      const sourceColor = rawMeta.layerColors.get(name) ?? def.trueColor ?? (def.colorIndex === 7 ? 0 : def.color);
+      return { name, color: layerColor(name), sourceColor };
+    });
     const extraLayers = [...layerMap.entries()]
       .filter(([name]) => !layerOrder.includes(name))
       .map(([name, color]) => ({ name, color }));

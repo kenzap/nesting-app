@@ -144,6 +144,7 @@
       sourceLayers[targetIndex - 1] = {
         name: batchTemplate?.name || `Layer ${targetIndex}`,
         color: batchTemplate?.color || sourceLayers[targetIndex - 1]?.color || fallbackColor,
+        sourceColor: batchTemplate?.sourceColor ?? sourceLayers[targetIndex - 1]?.sourceColor,
       };
       return sourceLayers.filter(Boolean);
     }

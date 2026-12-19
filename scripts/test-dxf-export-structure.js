@@ -157,6 +157,97 @@ function inspect(text) {
       if (process.argv[3]) fs.writeFileSync(process.argv[3], rewritten, { flag: 'wx' });
       console.log(`Supplied DXF: ${original.length} entities re-exported with consistent polyline types and unchanged geometry.`);
     }
+    fs.writeFileSync(jsonPath, JSON.stringify({ solution: { layout: { placed_items: [{ item_id: 0,
+      transformation: { rotation: 0, translation: [0, 0] } }] } } }));
+    const svgResult = await exportDxf(null, { outputDir: dir, inputPath, exportFormat: 'svg',
+      exportItems: { 0: { polygon, entities: [
+        { type: 'LINE', layer: '0', start: { x: 0, y: 0 }, end: { x: 100, y: 0 } },
+        { type: 'ARC', layer: '0', center: { x: 50, y: 50 }, radius: 10, startAngle: 0, endAngle: 90 },
+        { type: 'CIRCLE', layer: '0', center: { x: 20, y: 20 }, radius: 5 },
+      ] } }, joinConnectedLinework: false, removeSharedEdges: false,
+      strips: [{ index: 1, json_path: jsonPath, sheet_width: 1000, strip_height: 1000 }] });
+    assert.equal(svgResult.success, true, svgResult.error);
+    const svg = fs.readFileSync(path.join(dir, '01_sheet_1000x1000.svg'), 'utf8');
+    assert.match(svg, /width="1000mm" height="1000mm" viewBox="0 0 1000 1000"/, 'SVG is sized in millimetres');
+    assert.match(svg, /<line x1="0.000" y1="1000.000" x2="100.000" y2="1000.000"/, 'DXF Y-up is flipped to SVG Y-down');
+    assert.match(svg, / A10.000,10.000,/, 'arcs stay true arcs');
+    assert.match(svg, /<circle cx="20.000" cy="980.000" r="5.000"/);
+    assert.doesNotMatch(svg, /stroke="#ffffff"/i, 'white (DXF color 7) is drawn black so it is visible on paper');
+    assert.match(svg, /stroke="#000000"/, 'default SVG preserves the adaptive DXF foreground');
+    const svgModule = require('../main/utils/dxf-to-svg');
+    assert.equal(svgModule.polylinePath({ type: 'LWPOLYLINE', shape: false,
+      vertices: [{ x: 0, y: 0, bulge: 1 }, { x: 10, y: 0 }] }, 0, 0), 'M0.000,0.000 A5.000,5.000,0,0,0,10.000,0.000',
+      'a bulge becomes a true SVG arc with the flipped sweep');
+    const lineDxf = await write([{ type: 'LINE', layer: '0', start: { x: 0, y: 0 }, end: { x: 5, y: 0 } }]);
+    const layerSvg = svgModule.dxfToSvg(lineDxf, { minX: 0, minY: 0, maxX: 10, maxY: 10 });
+    assert.match(layerSvg, /stroke="#000000"/, 'layer colors keep DXF color 7 visible as black');
+    const segment = (x, extra = {}) => ({ type: 'LINE', layer: 'CUT',
+      start: { x, y: 0 }, end: { x: x + 10, y: 0 }, ...extra });
+    for (const joinConnectedLinework of [false, true]) {
+      const result = await exportDxf(null, { outputDir: dir, inputPath, exportFormat: 'svg',
+        joinConnectedLinework,
+        exportItems: [{ polygon, layers: [{ name: 'CUT', color: '#FF4444', sourceColor: 0x336699 }],
+          entities: [segment(0), segment(10), segment(20, { trueColor: 0x225511 }),
+            segment(30, { colorIndex: 2 }), segment(40, { colorIndex: 255 })] }],
+        strips: [{ index: 1, json_path: jsonPath, sheet_width: 100, strip_height: 100 }] });
+      assert.equal(result.success, true, result.error);
+      const text = fs.readFileSync(path.join(dir, '01_sheet_100x100.svg'), 'utf8');
+      const paths = text.match(/<(?:line|path) [^>]+>/g);
+      assert.equal(paths.length, joinConnectedLinework ? 4 : 5);
+      assert.equal(paths.filter(p => p.startsWith('<path ')).length, Number(joinConnectedLinework));
+      assert.match(text, /stroke="#336699"/);
+      assert.match(text, /stroke="#225511"/);
+      assert.match(text, /stroke="#ffff00"/i, 'explicit ACI overrides the layer');
+      assert.match(text, /stroke="#ffffff"/i, 'ACI 255 stays white');
+    }
+    // Two drawings can reuse layer names with different colors.
+    const part = (names, colors) => ({
+      polygon,
+      layers: names.map((name, i) => ({ name, color: colors[i] })),
+      entities: names.map((layer, i) => ({ type: 'CIRCLE', layer, center: { x: 50, y: 50 }, radius: 40 - 10 * i })),
+    });
+    const parts = [
+      part(['CUT', 'MARK', 'SHEET_BOUNDARY'], ['#FF4444', '#FFCC55', '#123456']),
+      part(['MARK', 'CUT'], ['#BBBBBB', '#2468AC']),
+    ];
+    parts[1].entities[1].trueColor = 0x0088AA;
+    const ellipse = { type: 'ELLIPSE', layer: 'CUT', center: { x: 50, y: 50 },
+      majorAxisEndPoint: { x: 10, y: 0 }, axisRatio: 0.5 };
+    parts[0].entities.push(
+      { ...ellipse, startAngle: 0, endAngle: Math.PI / 2 },
+      { ...ellipse, startParameter: Math.PI / 2, endParameter: 0 },
+      { ...ellipse, startParameter: 0, endParameter: Math.PI * 2 },
+    );
+    parts[1].entities.push({ ...ellipse, layer: 'MARK', startParameter: Math.PI * 1.5, endParameter: 0 });
+    fs.writeFileSync(inputPath, JSON.stringify({ items: parts.map((_, id) => ({ id, shape: { data: polygon } })),
+      settings: { engravingLayer: '2', sheetMargin: 0 } }));
+    fs.writeFileSync(jsonPath, JSON.stringify({ solution: { layout: { placed_items: [
+      { item_id: 0, transformation: { rotation: 0, translation: [0, 0] } },
+      { item_id: 1, transformation: { rotation: 90, translation: [200, 0] } },
+    ] } } }));
+    const mixedSheet = { outputDir: dir, inputPath, exportItems: parts, includeSheetOutline: true,
+      strips: [{ index: 1, json_path: jsonPath, sheet_width: 200, strip_height: 100 }] };
+    for (const exportFormat of ['dxf', 'svg']) {
+      const result = await exportDxf(null, { ...mixedSheet, exportFormat });
+      assert.equal(result.success, true, result.error);
+    }
+    const dxf = new DxfParser().parseSync(fs.readFileSync(path.join(dir, '01_sheet_100x200.dxf'), 'utf8'));
+    const text = fs.readFileSync(path.join(dir, '01_sheet_100x200.svg'), 'utf8');
+    const circles = [...text.matchAll(/<circle cx="([^"]+)" cy="[^"]+" r="([^"]+)" stroke="([^"]+)"/g)]
+      .map(([, x, r, color]) => [Number(x), Number(r), color.toUpperCase()]);
+    assert.deepEqual(circles.map(([x, r]) => [x, r]),
+      dxf.entities.filter(e => e.type === 'CIRCLE').map(e => [e.center.x, e.radius]),
+      'SVG keeps the DXF entity order across parts, nested contours and engraving layers');
+    assert.deepEqual(circles, [
+      [50, 40, '#FF4444'], [50, 30, '#FFCC55'], [50, 20, '#123456'],
+      [150, 40, '#BBBBBB'], [150, 30, '#0088AA'],
+    ]);
+    assert.equal(text.match(/stroke="#9CA3AF"/gi)?.length, 1, 'the generated sheet keeps its own outline color');
+    assert.equal(text.match(/<ellipse /g)?.length, 1, 'only a full ellipse is closed');
+    assert.ok(text.includes('M60.000,50.000 A10.000,5.000,0.000,0,0,50.000,45.000'));
+    assert.ok(text.includes('M50.000,45.000 A10.000,5.000,0.000,1,0,60.000,50.000'));
+    assert.ok(text.includes('M155.000,50.000 A10.000,5.000,-90.000,0,0,150.000,40.000'));
+    console.log('SVG export: millimetre sizing, Y flip, geometry, DXF colors, path joining and entity order passed.');
     console.log('DXF structure: polyline types, geometry, small/large handle counters, ownership links, and linetype records passed.');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
