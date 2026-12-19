@@ -205,7 +205,22 @@
     "automaticCrashReportsHelp": "有効にすると、クラッシュ後にアプリを再起動した際、ローカルに保存されたクラッシュレポートが送信されます。DXF ファイルやネスティングプロジェクトは意図的に含まれません。",
     "resetDefaults": "デフォルトにリセットする",
     "apply": "適用",
-    "saveFailed": "設定の保存に失敗しました"
+    "saveFailed": "設定の保存に失敗しました",
+    "cutCost": "切断時間とコスト",
+    "cutSpeed": "切断速度",
+    "cutSpeedHelp": "この材料でのマシンの平均切断速度。切断時間の見積もりに使います。0 で非表示。",
+    "pierceTime": "ピアス1回の時間",
+    "machineRate": "マシン時間単価",
+    "machineRateHelp": "マシン1時間あたりのコスト。0 でコスト見積もりを非表示。",
+    "perHour": "/時間",
+    "pierceTimeHelp": "各輪郭は材料を貫通するピアスから始まります。短い停止と次の輪郭への移動も含みます。",
+    "pierceNone": "なし (0 秒)",
+    "pierceWood": "木材・段ボール・紙 (0.1 秒)",
+    "pierceAcrylic": "アクリル・樹脂 (0.2 秒)",
+    "pierceThinMetal": "薄い金属 3 mm まで (0.5 秒)",
+    "pierceMetal": "金属 3–6 mm (1 秒)",
+    "pierceThickMetal": "厚い金属 6 mm 超 (2 秒)",
+    "pierceCustom": "カスタム…"
   },
   "sheet": {
     "add": "シートを追加",
@@ -321,7 +336,9 @@
     "filesExported_other": "{{count}} 個のファイルを保存しました",
     "tooSmallToEngrave_one": "{{count}} 個の部品は小さすぎて刻印できません",
     "tooSmallToEngrave_other": "{{count}} 個の部品は小さすぎて刻印できません",
-    "error": "エラー: {{message}}"
+    "error": "エラー: {{message}}",
+    "cutTime": "切断時間",
+    "cutCost": "切断コスト"
   },
   "preview": {
     "close": "DXF プレビューを閉じる",
@@ -396,7 +413,9 @@
     "material": "材質",
     "utilization": "使用率",
     "noSheets": "印刷できるシートがありません",
-    "defaultJob": "ネスティングジョブ"
+    "defaultJob": "ネスティングジョブ",
+    "cutTime": "切断時間",
+    "cutCost": "切断コスト"
   },
   "diagnostics": {
     "unexpectedTitle": "予期しない終了",

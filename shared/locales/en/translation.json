@@ -205,7 +205,22 @@
     "automaticCrashReportsHelp": "When enabled, locally captured crash reports are sent after the app restarts following a crash. DXF files and nesting projects are not intentionally included.",
     "resetDefaults": "Reset defaults",
     "apply": "Apply",
-    "saveFailed": "Failed to save settings"
+    "saveFailed": "Failed to save settings",
+    "cutCost": "Cut time & cost",
+    "cutSpeed": "Cutting speed",
+    "cutSpeedHelp": "Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate.",
+    "pierceTime": "Time per pierce",
+    "machineRate": "Machine rate",
+    "machineRateHelp": "What an hour of machine time costs you. 0 hides the cost estimate.",
+    "perHour": "per hour",
+    "pierceTimeHelp": "Each contour starts by burning through the material. Includes the short stop and move to the next contour.",
+    "pierceNone": "None (0 s)",
+    "pierceWood": "Wood, cardboard, paper (0.1 s)",
+    "pierceAcrylic": "Acrylic, plastics (0.2 s)",
+    "pierceThinMetal": "Thin metal, up to 3 mm (0.5 s)",
+    "pierceMetal": "Metal 3–6 mm (1 s)",
+    "pierceThickMetal": "Thick metal, over 6 mm (2 s)",
+    "pierceCustom": "Custom…"
   },
   "sheet": {
     "add": "Add Sheet",
@@ -321,7 +336,9 @@
     "filesExported_other": "{{count}} files saved",
     "tooSmallToEngrave_one": "{{count}} part too small to engrave",
     "tooSmallToEngrave_other": "{{count}} parts too small to engrave",
-    "error": "Error: {{message}}"
+    "error": "Error: {{message}}",
+    "cutTime": "Cut time",
+    "cutCost": "Cut cost"
   },
   "preview": {
     "close": "Close DXF preview",
@@ -396,7 +413,9 @@
     "material": "Material",
     "utilization": "Utilization",
     "noSheets": "No sheets available to print",
-    "defaultJob": "Nesting job"
+    "defaultJob": "Nesting job",
+    "cutTime": "Cut time",
+    "cutCost": "Cut cost"
   },
   "diagnostics": {
     "unexpectedTitle": "Unexpected closure",

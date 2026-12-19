@@ -96,6 +96,14 @@
           <span class="export-summary-label" data-i18n="export.pierces">Pierces</span>
           <span class="export-summary-value" id="exportSummaryPierces">—</span>
         </div>
+        <div class="export-summary-item" id="exportSummaryTimeItem" hidden>
+          <span class="export-summary-label" data-i18n="export.cutTime">Cut time</span>
+          <span class="export-summary-value" id="exportSummaryTime">—</span>
+        </div>
+        <div class="export-summary-item" id="exportSummaryCostItem" hidden>
+          <span class="export-summary-label" data-i18n="export.cutCost">Cut cost</span>
+          <span class="export-summary-value" id="exportSummaryCost">—</span>
+        </div>
       </div>
       <!-- One sheet: a card with its preview, size and material -->
       <div class="export-single" id="exportSingleSheet" hidden>
@@ -374,6 +382,41 @@
         </div>
       </div>
 
+      <div class="settings-section">
+        <div class="settings-section-title" data-i18n="settings.cutCost">Cut time &amp; cost</div>
+        <div class="setting-row">
+          <label title="Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate." data-i18n="settings.cutSpeed" data-i18n-title="settings.cutSpeedHelp">Cutting speed</label>
+          <div class="input-with-unit">
+            <input type="number" value="0" min="0" step="100" data-setting-key="cutSpeed" />
+            <span class="unit"><span data-length-unit>mm</span>/min</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label id="pierceTimeLabel" title="Each contour starts by burning through the material. Includes the short stop and move to the next contour." data-i18n="settings.pierceTime" data-i18n-title="settings.pierceTimeHelp">Time per pierce</label>
+          <div class="pierce-time-control">
+          <select id="pierceTimePreset" aria-labelledby="pierceTimeLabel">
+            <option value="0" data-i18n="settings.pierceNone">None (0 s)</option>
+            <option value="0.1" data-i18n="settings.pierceWood">Wood, cardboard, paper (0.1 s)</option>
+            <option value="0.2" data-i18n="settings.pierceAcrylic">Acrylic, plastics (0.2 s)</option>
+            <option value="0.5" data-i18n="settings.pierceThinMetal">Thin metal, up to 3 mm (0.5 s)</option>
+            <option value="1" data-i18n="settings.pierceMetal">Metal 3–6 mm (1 s)</option>
+            <option value="2" data-i18n="settings.pierceThickMetal">Thick metal, over 6 mm (2 s)</option>
+            <option value="custom" data-i18n="settings.pierceCustom">Custom…</option>
+          </select>
+          <div class="input-with-unit" id="pierceTimeCustom" hidden>
+            <input type="number" value="0.5" min="0" step="0.1" data-setting-key="pierceTime" aria-labelledby="pierceTimeLabel" />
+            <span class="unit" data-i18n="settings.seconds">seconds</span>
+          </div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label title="What an hour of machine time costs you. 0 hides the cost estimate." data-i18n="settings.machineRate" data-i18n-title="settings.machineRateHelp">Machine rate</label>
+          <div class="input-with-unit">
+            <input type="number" value="0" min="0" step="1" data-setting-key="machineRate" />
+            <span class="unit" data-i18n="settings.perHour">per hour</span>
+          </div>
+        </div>
+      </div>
       <div class="settings-section">
         <div class="settings-section-title" data-i18n="settings.output">Export</div>
         <div class="setting-row">

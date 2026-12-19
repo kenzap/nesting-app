@@ -84,6 +84,10 @@
     timeLimit: 60,
     rngSeed: 42,
     workers: 3,
+    // Cut time and cost estimates; 0 hides them.
+    cutSpeed: 0,
+    pierceTime: 0.5,
+    machineRate: 0,
     exportFormat: 'dxf',
     exportDebug: false,
     joinConnectedLinework: false,
@@ -251,6 +255,10 @@
     normalized.workers = Math.max(1, Math.trunc(Number(normalized.workers) || SETTINGS_DEFAULTS.workers));
     normalized.partSpacing = Math.max(0, Number(normalized.partSpacing) || 0);
     normalized.sheetMargin = Math.max(0, Number(normalized.sheetMargin) || 0);
+    for (const key of ['cutSpeed', 'machineRate']) normalized[key] = Math.max(0, Number(normalized[key]) || 0);
+    const pierceTime = Number(normalized.pierceTime);
+    normalized.pierceTime = Number.isFinite(pierceTime) && pierceTime >= 0
+      ? pierceTime : SETTINGS_DEFAULTS.pierceTime;
     if (!['fixed', 'max', 'unlimited'].includes(normalized.defaultSheetWidthMode)) {
       normalized.defaultSheetWidthMode = SETTINGS_DEFAULTS.defaultSheetWidthMode;
     }

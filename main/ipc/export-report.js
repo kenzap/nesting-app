@@ -7,6 +7,9 @@ const {
   formatLength,
   formatLongLength,
   formatCutLength,
+  cutMinutes,
+  cutCost,
+  formatMinutes,
 } = require('../../shared/units');
 const { t, getLocalizationState } = require('../i18n');
 
@@ -168,7 +171,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
           /* Key figures as one divided strip rather than separate cards. */
           .stats {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(${5 + (summary.cutMinutes == null ? 0 : 1) + (summary.cutCost == null ? 0 : 1)}, minmax(0, 1fr));
             margin-block-end: 14px;
             border-block: 1px solid var(--rule);
           }
@@ -302,6 +305,8 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
             ${stat(formatUtilization(summary.avgUtilization), t('report.averageUtilization'))}
             ${stat(formatLongLength(summary.totalLengthMm, measurementSystem), t('report.totalLength'))}
             ${stat(formatCutLength(summary.estimatedCutLengthMm, measurementSystem), t('report.estimatedCutLength'))}
+            ${summary.cutMinutes == null ? '' : stat(formatMinutes(summary.cutMinutes), t('report.cutTime'))}
+            ${summary.cutCost == null ? '' : stat(summary.cutCost.toFixed(2), t('report.cutCost'))}
           </section>
           <table>
             <thead>
@@ -376,6 +381,7 @@ function registerExportReportIpc() {
     jobName,
     sheetMaterial,
     measurementSystem: measurementPreference,
+    cutCost: costSettings = {},
     strips = [],
   }) => {
     try {
@@ -389,6 +395,7 @@ function registerExportReportIpc() {
         material: String(strip.material || sheetMaterial || '').trim() || '—',
         density: Number(strip.density),
         estimatedCutLengthMm: strip.estimatedCutLengthMm,
+        estimatedPierces: strip.estimatedPierces,
       }));
 
       if (!normalizedStrips.length) {
@@ -409,6 +416,12 @@ function registerExportReportIpc() {
         estimatedCutLengthMm: normalizedStrips.every(strip => Number.isFinite(strip.estimatedCutLengthMm))
           ? normalizedStrips.reduce((sum, strip) => sum + strip.estimatedCutLengthMm, 0) : null,
       };
+      const pierces = normalizedStrips.every(strip => Number.isFinite(strip.estimatedPierces))
+        ? normalizedStrips.reduce((sum, strip) => sum + strip.estimatedPierces, 0) : null;
+      summary.cutMinutes = cutMinutes(summary.estimatedCutLengthMm, pierces, {
+        cutSpeed: Number(costSettings.cutSpeed), pierceTime: Number(costSettings.pierceTime),
+      });
+      summary.cutCost = cutCost(summary.cutMinutes, Number(costSettings.machineRate));
 
       const html = buildReportHtml({
         jobName: String(jobName || '').trim() || t('report.defaultJob'),

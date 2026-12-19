@@ -209,7 +209,22 @@
     "automaticCrashReportsHelp": "Po włączeniu lokalnie zapisane raporty o awariach są wysyłane po ponownym uruchomieniu aplikacji. Pliki DXF i projekty rozkładu nie są celowo dołączane.",
     "resetDefaults": "Przywróć domyślne",
     "apply": "Zastosuj",
-    "saveFailed": "Nie udało się zapisać ustawień"
+    "saveFailed": "Nie udało się zapisać ustawień",
+    "cutCost": "Czas i koszt cięcia",
+    "cutSpeed": "Prędkość cięcia",
+    "cutSpeedHelp": "Średnia prędkość cięcia maszyny dla tego materiału. Służy do szacowania czasu cięcia; 0 ukrywa szacunek.",
+    "pierceTime": "Czas przebicia",
+    "machineRate": "Stawka maszyny",
+    "machineRateHelp": "Ile kosztuje godzina pracy maszyny. 0 ukrywa szacunek kosztu.",
+    "perHour": "na godzinę",
+    "pierceTimeHelp": "Każdy kontur zaczyna się od przebicia materiału. Obejmuje krótki postój i przejazd do następnego konturu.",
+    "pierceNone": "Brak (0 s)",
+    "pierceWood": "Drewno, karton, papier (0,1 s)",
+    "pierceAcrylic": "Akryl, tworzywa (0,2 s)",
+    "pierceThinMetal": "Cienki metal, do 3 mm (0,5 s)",
+    "pierceMetal": "Metal 3–6 mm (1 s)",
+    "pierceThickMetal": "Gruby metal, ponad 6 mm (2 s)",
+    "pierceCustom": "Własny…"
   },
   "sheet": {
     "add": "Dodaj arkusz",
@@ -341,7 +356,9 @@
     "tooSmallToEngrave_few": "{{count}} części za małe do grawerowania",
     "tooSmallToEngrave_many": "{{count}} części za małych do grawerowania",
     "tooSmallToEngrave_other": "{{count}} części za małe do grawerowania",
-    "error": "Błąd: {{message}}"
+    "error": "Błąd: {{message}}",
+    "cutTime": "Czas cięcia",
+    "cutCost": "Koszt cięcia"
   },
   "preview": {
     "close": "Zamknij podgląd DXF",
@@ -422,7 +439,9 @@
     "material": "Materiał",
     "utilization": "Wykorzystanie",
     "noSheets": "Brak arkuszy do wydrukowania",
-    "defaultJob": "Zadanie rozkładu"
+    "defaultJob": "Zadanie rozkładu",
+    "cutTime": "Czas cięcia",
+    "cutCost": "Koszt cięcia"
   },
   "diagnostics": {
     "unexpectedTitle": "Nieoczekiwane zamknięcie",

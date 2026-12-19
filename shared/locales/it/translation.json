@@ -207,7 +207,22 @@
     "automaticCrashReportsHelp": "Se attivata, i rapporti sugli arresti anomali acquisiti localmente vengono inviati al riavvio dell'app dopo un arresto. I file DXF e i progetti di nesting non vengono inclusi intenzionalmente.",
     "resetDefaults": "Ripristina impostazioni predefinite",
     "apply": "Applica",
-    "saveFailed": "Impossibile salvare le impostazioni"
+    "saveFailed": "Impossibile salvare le impostazioni",
+    "cutCost": "Tempo e costo di taglio",
+    "cutSpeed": "Velocità di taglio",
+    "cutSpeedHelp": "Velocità media di taglio della macchina per questo materiale. Serve a stimare il tempo di taglio; 0 nasconde la stima.",
+    "pierceTime": "Tempo per foratura",
+    "machineRate": "Costo orario macchina",
+    "machineRateHelp": "Quanto ti costa un’ora di macchina. 0 nasconde la stima del costo.",
+    "perHour": "all’ora",
+    "pierceTimeHelp": "Ogni contorno inizia forando il materiale. Include la breve sosta e lo spostamento al contorno successivo.",
+    "pierceNone": "Nessuno (0 s)",
+    "pierceWood": "Legno, cartone, carta (0,1 s)",
+    "pierceAcrylic": "Acrilico, plastica (0,2 s)",
+    "pierceThinMetal": "Metallo sottile, fino a 3 mm (0,5 s)",
+    "pierceMetal": "Metallo 3–6 mm (1 s)",
+    "pierceThickMetal": "Metallo spesso, oltre 6 mm (2 s)",
+    "pierceCustom": "Personalizzato…"
   },
   "sheet": {
     "add": "Aggiungi foglio",
@@ -331,7 +346,9 @@
     "tooSmallToEngrave_one": "{{count}} pezzo troppo piccolo da incidere",
     "tooSmallToEngrave_many": "{{count}} pezzi troppo piccoli da incidere",
     "tooSmallToEngrave_other": "{{count}} pezzi troppo piccoli da incidere",
-    "error": "Errore: {{message}}"
+    "error": "Errore: {{message}}",
+    "cutTime": "Tempo di taglio",
+    "cutCost": "Costo di taglio"
   },
   "preview": {
     "close": "Chiudi anteprima DXF",
@@ -409,7 +426,9 @@
     "material": "Materiale",
     "utilization": "Utilizzo",
     "noSheets": "Nessun foglio disponibile per la stampa",
-    "defaultJob": "Lavoro di nesting"
+    "defaultJob": "Lavoro di nesting",
+    "cutTime": "Tempo di taglio",
+    "cutCost": "Costo di taglio"
   },
   "diagnostics": {
     "unexpectedTitle": "Chiusura imprevista",

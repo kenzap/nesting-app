@@ -207,7 +207,22 @@
     "apply": "Aplicar",
     "saveFailed": "Falha ao salvar as configurações",
     "lastCharacters_many": "Últimos {{count}} caracteres",
-    "firstCharacters_many": "Primeiros {{count}} caracteres"
+    "firstCharacters_many": "Primeiros {{count}} caracteres",
+    "cutCost": "Tempo e custo de corte",
+    "cutSpeed": "Velocidade de corte",
+    "cutSpeedHelp": "Velocidade média de corte da máquina para este material. Usada para estimar o tempo de corte; 0 oculta a estimativa.",
+    "pierceTime": "Tempo por perfuração",
+    "machineRate": "Taxa da máquina",
+    "machineRateHelp": "Quanto custa uma hora de máquina. 0 oculta a estimativa de custo.",
+    "perHour": "por hora",
+    "pierceTimeHelp": "Cada contorno começa perfurando o material. Inclui a breve parada e o movimento até o próximo contorno.",
+    "pierceNone": "Nenhum (0 s)",
+    "pierceWood": "Madeira, papelão, papel (0,1 s)",
+    "pierceAcrylic": "Acrílico, plásticos (0,2 s)",
+    "pierceThinMetal": "Metal fino, até 3 mm (0,5 s)",
+    "pierceMetal": "Metal de 3 a 6 mm (1 s)",
+    "pierceThickMetal": "Metal grosso, acima de 6 mm (2 s)",
+    "pierceCustom": "Personalizado…"
   },
   "sheet": {
     "add": "Adicionar folha",
@@ -331,7 +346,9 @@
     "filesExported_many": "{{count}} arquivos salvos",
     "tooSmallToEngrave_one": "{{count}} peça pequena demais para gravar",
     "tooSmallToEngrave_other": "{{count}} peças pequenas demais para gravar",
-    "tooSmallToEngrave_many": "{{count}} peças pequenas demais para gravar"
+    "tooSmallToEngrave_many": "{{count}} peças pequenas demais para gravar",
+    "cutTime": "Tempo de corte",
+    "cutCost": "Custo de corte"
   },
   "preview": {
     "close": "Fechar pré-visualização DXF",
@@ -409,7 +426,9 @@
     "material": "Material",
     "utilization": "Aproveitamento",
     "noSheets": "Não há folhas disponíveis para impressão",
-    "defaultJob": "Trabalho de nesting"
+    "defaultJob": "Trabalho de nesting",
+    "cutTime": "Tempo de corte",
+    "cutCost": "Custo de corte"
   },
   "diagnostics": {
     "unexpectedTitle": "Fechamento inesperado",
