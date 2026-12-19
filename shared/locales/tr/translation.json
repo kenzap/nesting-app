@@ -22,8 +22,7 @@
     "spacing": "İptal edildi: parçalar arası boşluğu koruyun.",
     "geometry": "İptal edildi: geometri doğrulanamadı.",
     "unavailable": "Bu yerleşim henüz düzenlenemez.",
-    "confirmReset": "Tüm manuel değişiklikler silinsin ve tüm levhalarda optimize edilmiş yerleşim geri yüklensin mi?",
-    "groupRotation": "Döndürme aynı anda yalnızca bir parçada çalışır."
+    "confirmReset": "Tüm manuel değişiklikler silinsin ve tüm levhalarda optimize edilmiş yerleşim geri yüklensin mi?"
   },
   "common": {
     "auto": "Otomatik",

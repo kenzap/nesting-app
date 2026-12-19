@@ -22,8 +22,7 @@
     "spacing": "Anulowano: zachowaj odstęp między detalami.",
     "geometry": "Anulowano: nie udało się sprawdzić geometrii.",
     "unavailable": "Tego rozkładu nie można jeszcze edytować.",
-    "confirmReset": "Odrzucić wszystkie ręczne zmiany i przywrócić zoptymalizowany rozkład na wszystkich arkuszach?",
-    "groupRotation": "Obracać można tylko jeden detal naraz."
+    "confirmReset": "Odrzucić wszystkie ręczne zmiany i przywrócić zoptymalizowany rozkład na wszystkich arkuszach?"
   },
   "common": {
     "auto": "Auto",

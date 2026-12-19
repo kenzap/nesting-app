@@ -22,8 +22,7 @@
     "spacing": "Cancelado: respeta la separación entre piezas.",
     "geometry": "Cancelado: no se pudo verificar la geometría.",
     "unavailable": "Esta distribución aún no se puede editar.",
-    "confirmReset": "¿Descartar todos los cambios manuales y restaurar la distribución optimizada en todas las láminas?",
-    "groupRotation": "Solo se puede girar una pieza a la vez."
+    "confirmReset": "¿Descartar todos los cambios manuales y restaurar la distribución optimizada en todas las láminas?"
   },
   "common": {
     "auto": "Auto",

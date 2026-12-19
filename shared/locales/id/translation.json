@@ -22,8 +22,7 @@
     "spacing": "Dibatalkan: pertahankan jarak antar komponen.",
     "geometry": "Dibatalkan: geometri tidak dapat diverifikasi.",
     "unavailable": "Tata letak ini belum dapat diedit.",
-    "confirmReset": "Buang semua perubahan manual dan pulihkan tata letak optimal pada semua lembaran?",
-    "groupRotation": "Rotasi hanya untuk satu komponen sekaligus."
+    "confirmReset": "Buang semua perubahan manual dan pulihkan tata letak optimal pada semua lembaran?"
   },
   "common": {
     "auto": "Otomatis",

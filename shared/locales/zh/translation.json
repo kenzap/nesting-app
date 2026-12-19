@@ -22,8 +22,7 @@
     "spacing": "已取消：请保持零件间距。",
     "geometry": "已取消：无法校验此几何图形。",
     "unavailable": "暂时无法编辑此排样。",
-    "confirmReset": "放弃所有手动修改并恢复所有板材的优化排样？",
-    "groupRotation": "一次只能旋转一个零件。"
+    "confirmReset": "放弃所有手动修改并恢复所有板材的优化排样？"
   },
   "common": {
     "auto": "自动",

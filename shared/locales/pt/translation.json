@@ -22,8 +22,7 @@
     "spacing": "Cancelado: mantenha o espaçamento entre as peças.",
     "geometry": "Cancelado: não foi possível verificar a geometria.",
     "unavailable": "Esta disposição ainda não pode ser editada.",
-    "confirmReset": "Descartar todas as alterações manuais e restaurar a disposição otimizada em todas as chapas?",
-    "groupRotation": "A rotação funciona em uma peça por vez."
+    "confirmReset": "Descartar todas as alterações manuais e restaurar a disposição otimizada em todas as chapas?"
   },
   "common": {
     "auto": "Automático",

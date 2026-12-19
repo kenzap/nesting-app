@@ -22,8 +22,7 @@
     "spacing": "Annullato: rispetta la distanza tra i pezzi.",
     "geometry": "Annullato: impossibile verificare la geometria.",
     "unavailable": "Questa disposizione non può ancora essere modificata.",
-    "confirmReset": "Scartare tutte le modifiche manuali e ripristinare la disposizione ottimizzata su tutte le lamiere?",
-    "groupRotation": "Si può ruotare un solo pezzo alla volta."
+    "confirmReset": "Scartare tutte le modifiche manuali e ripristinare la disposizione ottimizzata su tutte le lamiere?"
   },
   "common": {
     "auto": "Auto",

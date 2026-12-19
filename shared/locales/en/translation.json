@@ -22,8 +22,7 @@
     "spacing": "Canceled: keep the required part spacing.",
     "geometry": "Canceled: this geometry couldn’t be verified.",
     "unavailable": "This layout cannot be edited yet.",
-    "confirmReset": "Discard all manual changes and restore the optimized layout on every sheet?",
-    "groupRotation": "Rotation works on one part at a time."
+    "confirmReset": "Discard all manual changes and restore the optimized layout on every sheet?"
   },
   "common": {
     "auto": "Auto",
