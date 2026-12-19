@@ -401,6 +401,22 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
 // the layout on screen.
 const staleResultBannerApi = window.NestStaleResultBanner.createStaleResultBanner({ state, dom });
 const runCountdownApi = window.NestRunCountdown.createRunCountdown({ state, dom });
+// Notes after a run: cutout nesting turned off, sheet count set by the largest parts.
+const nestInsightsApi = window.NestInsights.createNestInsights({
+  state,
+  getPayload: () => dxfServiceApi.buildPlacementPayload({ prepareOnly: true }),
+  async enableCutouts() {
+    state.settings.allowCutoutNesting = true;
+    settingsModalApi.applySettingsToDialog(state.settings);
+    window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
+    try {
+      await window.electronAPI?.saveAppSettings?.(state.settings);
+    } catch (err) {
+      console.error('[Settings] Failed to persist cutout nesting:', err);
+    }
+  },
+});
+nestInsightsApi.bind();
 
 // Parts history — persisted snapshot stack that powers the revert popover
 // in the Parts header. Snapshots only fire when a nesting run starts, so this

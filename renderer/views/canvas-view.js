@@ -804,6 +804,14 @@
         setNestStatsTone('');
         const partsText = placed > 0 || strip.manual_edits !== undefined ? ` · ${t('canvas.partsPlaced', { count: placed })}` : '';
         const utilText = density ? ` · ${t('canvas.utilization', { value: density })}` : '';
+        // The free end of a fixed-size sheet, reusable as an offcut.
+        const config = stripSheetConfig(strip, sheet);
+        const offcut = !previewPrefix && config.widthMode === 'fixed' ? globalScope.NestInsights?.offcutLength({
+          sheetWidth: Number(config.width), usedWidth: Number(strip.strip_width), margin: config.margin,
+        }) : 0;
+        const offcutText = offcut ? ` · ${t('canvas.freeOffcut', {
+          value: formatDimensions(offcut, Number(config.height), { system: measurementSystem(), metricPrecision: 0 }),
+        })}` : '';
         const sharedLength = state.nestResult.total_shared_edge_length_mm;
         // Parts can only share an edge when they may touch. With part spacing
         // the total is always a meaningless 0, so leave it off the stats line.
@@ -813,7 +821,7 @@
             ? formatLength(sharedLength, { system: measurementSystem() })
             : t('canvas.sharedEdgesUnavailable'),
         })}`;
-        dom.nestStats.textContent = `${previewPrefix}${placementLabel}${partsText}${utilText} · ${t('canvas.widthValue', { value: usedWidth })}${sharedText}`;
+        dom.nestStats.textContent = `${previewPrefix}${placementLabel}${partsText}${utilText} · ${t('canvas.widthValue', { value: usedWidth })}${offcutText}${sharedText}`;
         dom.nestStats.title = dom.nestStats.textContent;
         // Only touch the view when the SVG actually got swapped; see `recenter`.
         if (didSwap) applyZoom(recenter);

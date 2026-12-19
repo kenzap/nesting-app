@@ -283,7 +283,8 @@
     "partsPlaced_other": "{{count}} peças colocadas",
     "partsPlaced_many": "{{count}} peças colocadas",
     "layoutOutdated": "Layout desatualizado",
-    "renest": "Executar novamente"
+    "renest": "Executar novamente",
+    "freeOffcut": "Retalho livre {{value}}"
   },
   "export": {
     "title": "Exportar folhas",
@@ -529,5 +530,11 @@
     "optInUpdatesTitle": "Receber grandes atualizações por e-mail",
     "optInUpdatesHint": "Notícias sobre recursos e melhorias importantes.",
     "privacyNote": "Se você aceitar, seu e-mail, escolhas de configuração, versão do aplicativo e sistema operacional serão enviados à Kenzap. Seus arquivos DXF não serão enviados."
+  },
+  "insights": {
+    "cutoutsOff": "Algumas peças caberiam dentro de furos, mas o encaixe em recortes está desligado",
+    "enableCutouts": "Ativar",
+    "sheetLimit": "Mínimo {{count}} chapas: {{total}} peças de {{size}}, máx. {{perSheet}} por chapa",
+    "longerSheet": "{{count}} com chapa de {{size}}"
   }
 }

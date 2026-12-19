@@ -283,7 +283,8 @@
     "partsPlaced_other": "{{count}} piezas colocadas",
     "partsPlaced_many": "{{count}} piezas colocadas",
     "layoutOutdated": "Distribución desactualizada",
-    "renest": "Volver a ejecutar"
+    "renest": "Volver a ejecutar",
+    "freeOffcut": "Retal libre {{value}}"
   },
   "export": {
     "title": "Exportar hojas",
@@ -529,5 +530,11 @@
     "optInUpdatesTitle": "Envíenme las principales novedades",
     "optInUpdatesHint": "Noticias sobre funciones y mejoras importantes.",
     "privacyNote": "Si acepta, su correo, opciones de configuración, versión de la aplicación y sistema operativo se enviarán a Kenzap. Sus archivos DXF no se enviarán."
+  },
+  "insights": {
+    "cutoutsOff": "Algunas piezas cabrían dentro de huecos, pero el anidado en huecos está desactivado",
+    "enableCutouts": "Activar",
+    "sheetLimit": "Mínimo {{count}} chapas: {{total}} piezas de {{size}}, máx. {{perSheet}} por chapa",
+    "longerSheet": "{{count}} con chapa de {{size}}"
   }
 }

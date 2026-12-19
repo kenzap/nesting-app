@@ -283,7 +283,8 @@
     "partsPlaced_other": "{{count}} pièces placées",
     "partsPlaced_many": "{{count}} pièces placées",
     "layoutOutdated": "Imbrication obsolète",
-    "renest": "Relancer"
+    "renest": "Relancer",
+    "freeOffcut": "Chute libre {{value}}"
   },
   "export": {
     "title": "Exporter les tôles",
@@ -529,5 +530,11 @@
     "optInUpdatesTitle": "Recevoir les mises à jour majeures par e-mail",
     "optInUpdatesHint": "Des nouvelles sur les fonctionnalités et améliorations importantes.",
     "privacyNote": "Si vous acceptez, votre e-mail, vos choix de configuration, la version de l’application et votre système d’exploitation seront envoyés à Kenzap. Vos fichiers DXF ne seront pas envoyés."
+  },
+  "insights": {
+    "cutoutsOff": "Certaines pièces tiendraient dans des trous, mais l’imbrication dans les découpes est désactivée",
+    "enableCutouts": "Activer",
+    "sheetLimit": "Minimum {{count}} tôles : {{total}} pièces de {{size}}, max. {{perSheet}} par tôle",
+    "longerSheet": "{{count}} avec une tôle de {{size}}"
   }
 }

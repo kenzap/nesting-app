@@ -1687,6 +1687,18 @@ body.platform-linux .linux-menubar {
   border-inline-end: 1px solid var(--border);
 }
 .canvas-statusbar.stale #nestStats { opacity: .5; }
+/* Notes after a run (nest-insights.js): trail the stats, divided by a hairline. */
+.nest-insight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.nest-insight[hidden] { display: none; }
 /* Export dialog: a full-width row above the summary, indented like it. */
 .export-modal-body > .stale-result {
   display: flex;

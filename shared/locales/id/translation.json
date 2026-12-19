@@ -276,7 +276,8 @@
     "partsPlaced_one": "{{count}} komponen ditempatkan",
     "partsPlaced_other": "{{count}} komponen ditempatkan",
     "layoutOutdated": "Tata letak usang",
-    "renest": "Jalankan ulang"
+    "renest": "Jalankan ulang",
+    "freeOffcut": "Sisa bebas {{value}}"
   },
   "export": {
     "title": "Ekspor lembar",
@@ -516,5 +517,11 @@
     "optInUpdatesTitle": "Kirim kabar pembaruan utama lewat email",
     "optInUpdatesHint": "Kabar tentang fitur dan peningkatan penting.",
     "privacyNote": "Jika Anda setuju, email, pilihan pengaturan, versi aplikasi, dan sistem operasi Anda akan dikirim ke Kenzap. File DXF Anda tidak dikirim."
+  },
+  "insights": {
+    "cutoutsOff": "Beberapa part muat di dalam lubang, tetapi nesting di dalam potongan dimatikan",
+    "enableCutouts": "Aktifkan",
+    "sheetLimit": "Minimal {{count}} lembar: {{total}} part {{size}}, maks. {{perSheet}} per lembar",
+    "longerSheet": "{{count}} dengan lembar {{size}}"
   }
 }

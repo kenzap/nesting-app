@@ -276,7 +276,8 @@
     "partsPlaced_one": "已放置 {{count}} 个零件",
     "partsPlaced_other": "已放置 {{count}} 个零件",
     "layoutOutdated": "布局已过期",
-    "renest": "重新运行"
+    "renest": "重新运行",
+    "freeOffcut": "剩余余料 {{value}}"
   },
   "export": {
     "title": "导出板材",
@@ -516,5 +517,11 @@
     "optInUpdatesTitle": "通过邮件接收重要更新",
     "optInUpdatesHint": "有关重要功能和改进的消息。",
     "privacyNote": "如果您同意，您的邮箱、设置选项、应用版本和操作系统将发送给 Kenzap。您的 DXF 文件不会发送。"
+  },
+  "insights": {
+    "cutoutsOff": "部分零件可放入孔内，但孔内排样已关闭",
+    "enableCutouts": "开启",
+    "sheetLimit": "至少 {{count}} 张板：{{total}} 个 {{size}} 零件，每张最多 {{perSheet}} 个",
+    "longerSheet": "使用 {{size}} 板材需 {{count}} 张"
   }
 }
