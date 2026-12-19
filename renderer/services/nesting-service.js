@@ -297,7 +297,7 @@
       });
     }
 
-    // Called on a 500ms interval while the solver is running to fetch the latest result.
+    // Called every 500ms while the solver is running to fetch the latest result.
     // Updates state and re-renders the canvas whenever new strips arrive, and cleans up
     // the interval on completion, error, or stop.
     async function pollSparrowRun(runId) {
@@ -440,24 +440,32 @@
       syncExportButton();
     }
 
+    // Polls every 500ms, waiting for each answer before scheduling the next so
+    // slow polls (large sheets) never pile up. clearInterval(nestInterval) or a
+    // new beginPolling() ends the chain.
     function beginPolling(runId) {
       if (nestInterval) clearInterval(nestInterval);
-      nestInterval = window.setInterval(async () => {
-        if (activeSparrowRunId !== runId || sparrowRunAborted) return;
-        try {
-          await pollSparrowRun(runId);
-        } catch (pollError) {
-          if (sparrowRunAborted) return;
-          clearInterval(nestInterval);
-          nestInterval = null;
-          activeSparrowRunId = null;
-          presentRunError('Live preview', pollError);
-          dom.startBtn.classList.remove('running');
-          dom.startBtn.disabled = false;
-          dom.stopBtn.disabled = true;
-          dom.stopBtn.classList.remove('active');
+      let timer = null;
+      const tick = async () => {
+        if (activeSparrowRunId === runId && !sparrowRunAborted) {
+          try {
+            await pollSparrowRun(runId);
+          } catch (pollError) {
+            if (sparrowRunAborted) return;
+            clearInterval(nestInterval);
+            nestInterval = null;
+            activeSparrowRunId = null;
+            presentRunError('Live preview', pollError);
+            dom.startBtn.classList.remove('running');
+            dom.startBtn.disabled = false;
+            dom.stopBtn.disabled = true;
+            dom.stopBtn.classList.remove('active');
+            return;
+          }
         }
-      }, 500);
+        if (nestInterval === timer) timer = nestInterval = window.setTimeout(tick, 500);
+      };
+      timer = nestInterval = window.setTimeout(tick, 500);
     }
 
     async function stopActiveRun(runId) {
