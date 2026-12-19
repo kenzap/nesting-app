@@ -28,41 +28,6 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     return priorInstall;
   }
 
-  ipcMain.on('to-planar-graph-sync', (event, payload) => {
-    try {
-      const toPlanarGraphLib = require('to-planar-graph');
-      event.returnValue = {
-        success: true,
-        data: toPlanarGraphLib.toPlanarGraph(
-          payload?.nodes || [],
-          payload?.edges || [],
-          payload?.gapTolerance
-        ),
-      };
-    } catch (err) {
-      event.returnValue = {
-        success: false,
-        error: err.message,
-      };
-    }
-  });
-
-  ipcMain.on('discover-planar-faces-sync', (event, payload) => {
-    try {
-      const planarFaceDiscoveryLib = require('planar-face-discovery');
-      const solver = new planarFaceDiscoveryLib.PlanarFaceTree();
-      event.returnValue = {
-        success: true,
-        data: solver.discover(payload?.nodes || [], payload?.edges || []),
-      };
-    } catch (err) {
-      event.returnValue = {
-        success: false,
-        error: err.message,
-      };
-    }
-  });
-
   // Parse a DXF file and return structured entity data.
   ipcMain.handle('parse-dxf', async (event, payload) => {
     try {

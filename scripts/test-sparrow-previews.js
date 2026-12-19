@@ -21,7 +21,8 @@ const { collectRunningSparrowArtifacts, collectSparrowArtifacts, attachRunSheetM
 
 // Expose internal preview helpers in this isolated test without expanding
 // the renderer's public API or requiring an Electron window.
-const canvasSource = fs.readFileSync(path.join(root, 'renderer/views/canvas-view.js'), 'utf8');
+// Normalise CRLF so the injection point is found on Windows checkouts too.
+const canvasSource = fs.readFileSync(path.join(root, 'renderer/views/canvas-view.js'), 'utf8').replace(/\r\n/g, '\n');
 assert.ok(canvasSource.includes('      renderTabs,\n'));
 const window = {
   dispatchEvent() {},
