@@ -37,7 +37,7 @@
     let end = Number.isFinite(entity.endAngle) ? entity.endAngle : start;
     while (end <= start) end += Math.PI * 2;
     const span = end - start;
-    const steps = Math.max(16, Math.ceil(span / (Math.PI / 24)));
+    const steps = geometry.arcSegmentCount(entity.radius, span, 16, Math.PI / 24);
     const points = [];
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;

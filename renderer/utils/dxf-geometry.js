@@ -267,6 +267,26 @@
     };
   }
 
+  // Number of chords for an arc of `radius` spanning `span` radians. Besides
+  // each caller's minimum count and maximum angular step, the chord's sagitta
+  // (how far the true arc bulges past it) is kept under ARC_CHORD_TOLERANCE:
+  // the solver nests these polygons but the exported DXF cuts the true arcs,
+  // so a fixed angular step let large convex arcs of neighbouring parts
+  // overlap on the sheet (0.21 mm at R100 with 48 chords). Small arcs are
+  // unchanged. Tolerance is in drawing units, before any unit scaling.
+  // ponytail: fixed tolerance; make it a setting if inch drawings need it.
+  const ARC_CHORD_TOLERANCE = 0.02;
+  const MAX_CHORDS_PER_TURN = 720;
+  function arcSegmentCount(radius, span, minSteps, maxStep) {
+    const sweep = Math.abs(span);
+    let steps = Math.max(minSteps, Math.ceil(sweep / maxStep));
+    if (Number.isFinite(radius) && radius > ARC_CHORD_TOLERANCE) {
+      const chordStep = 2 * Math.acos(1 - ARC_CHORD_TOLERANCE / radius);
+      steps = Math.max(steps, Math.ceil(sweep / chordStep));
+    }
+    return Math.min(steps, Math.max(minSteps, Math.ceil(sweep / TWO_PI * MAX_CHORDS_PER_TURN)));
+  }
+
   // Converts a DXF polyline bulge value into a sequence of arc points so that
   // curved polyline segments are tessellated correctly. Bulge encodes tan(θ/4)
   // of the included arc angle, which this function decodes into centre + radius.
@@ -275,8 +295,7 @@
     const arc = bulgeToArcInfo(start, end, bulge);
     if (!arc) return [];
     const delta = arc.theta;
-    const step = (maxStepDeg * Math.PI) / 180;
-    const steps = Math.max(2, Math.ceil(Math.abs(delta) / step));
+    const steps = arcSegmentCount(arc.radius, delta, 2, (maxStepDeg * Math.PI) / 180);
     const points = [];
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
@@ -318,7 +337,8 @@
     if (rx < EPS || ry < EPS) return [];
     const closed = forceClosed || full;
     const delta = closed ? TWO_PI : span;
-    const stepCount = Math.max(24, Math.ceil(delta / (Math.PI / 18)));
+    // Flattest point of the ellipse: largest radius of curvature, a²/b.
+    const stepCount = arcSegmentCount(Math.max(rx, ry) ** 2 / Math.min(rx, ry), delta, 24, Math.PI / 18);
     const points = [];
     for (let i = 0; i < stepCount; i++) {
       points.push(at(startParam + delta * (i / stepCount)));
@@ -439,7 +459,7 @@
   // a closed polygon by the nesting solver and geometry helpers.
   function circleToPoints(ent) {
     if (!ent.center || !ent.radius || ent.radius < EPS) return [];
-    const steps = 48;
+    const steps = arcSegmentCount(ent.radius, TWO_PI, 48, TWO_PI / 48);
     const points = [];
     for (let i = 0; i < steps; i++) {
       const angle = (i / steps) * TWO_PI;
@@ -635,6 +655,7 @@
     unionBBox,
     normalizeAngleSpan,
     bulgeToArcInfo,
+    arcSegmentCount,
     bulgeToPoints,
     ellipseGeometry,
     ellipseToPoints,
