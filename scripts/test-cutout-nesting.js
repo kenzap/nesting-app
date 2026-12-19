@@ -446,7 +446,7 @@ async function testRetriesAndIndicator() {
 (async()=>{
   await testRetriesAndIndicator();
   await testBackground();
-  await testNative();
+  if (process.argv[2] !== '--skip-native') await testNative();
   await testExport();
   console.log('Cutout nesting: quantities, cache invalidation, background preparation, Run handoff, rotations, preview rings, stats, editing and DXF export passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

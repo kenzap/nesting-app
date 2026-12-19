@@ -51,7 +51,7 @@ async function main() {
     await assert.rejects(verifyAssets(root), /out of date/);
     await fs.writeFile(sourceFile, source);
     assert.equal(await verifyAssets(root), ASSETS.length);
-    await fs.writeFile(sourceFile, source.replace(/\n/g, '\r\n'));
+    await fs.writeFile(sourceFile, source.replace(/\r?\n/g, '\r\n'));
     assert.equal(await verifyAssets(root), ASSETS.length);
     const manifestFile = path.join(root, 'AppxManifest.xml');
     await fs.writeFile(manifestFile, '<Package><Dependencies></Dependencies></Package>');
