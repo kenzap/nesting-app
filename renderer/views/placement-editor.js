@@ -1,7 +1,7 @@
 'use strict';
 
 (function definePlacementEditorView(root) {
-  function createPlacementEditorView({ state, dom, canvasView }) {
+  function createPlacementEditorView({ state, dom, canvasView, onEdited }) {
     const core = root.NestPlacementEditor;
     const label = (key, options = {}) => root.NestI18n.t(`layoutEditor.${key}`, { key: isMac ? 'Option' : 'Alt', ...options });
     const clone = value => JSON.parse(JSON.stringify(value));
@@ -87,7 +87,7 @@
       rotationHandle.style.left = `${Math.max(viewport.left + 20, Math.min(viewport.right - 20, box.x + box.width / 2))}px`;
       rotationHandle.style.top = `${Math.max(viewport.top + 20, Math.min(viewport.bottom - 20, box.top - 26))}px`;
     }
-    const eligible = () => state.status === 'done' && state.nestRunId
+    const eligible = () => state.status === 'done' && (state.nestRunId || state.nestResult === state.restoredNest)
       && state.nestResult?.strips?.length && !state.nestResult.is_preview;
 
     function sync() {
@@ -157,6 +157,7 @@
       const modified = [...models.values()].some(m => m.strip.manual_edits !== undefined);
       // Solver shared-edge totals no longer describe an edited layout.
       state.nestResult.total_shared_edge_length_mm = modified ? null : result.originalSharedLength;
+      onEdited?.();
     }
 
     function commit(model, edits, group = null) {
@@ -175,7 +176,8 @@
       const snapshot = state.nestResult;
       try {
         if (result !== snapshot) {
-          const data = await root.electronAPI.loadPlacementEditor(state.nestRunId);
+          const data = state.nestRunId ? await root.electronAPI.loadPlacementEditor(state.nestRunId)
+            : await root.electronAPI.lastNest.editor();
           if (state.nestResult !== snapshot || !eligible()) return;
           if (!data.success) throw new Error(data.error);
           const pending = [];
