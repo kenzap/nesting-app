@@ -320,7 +320,19 @@
     return (Array.isArray(files) ? files : []).reduce((sum, file) => sum + effectiveFileQty(file), 0);
   }
 
+  // Text from DXF files (layer, block and file names) and user input must be
+  // escaped before it is interpolated into innerHTML or SVG markup.
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   globalScope.NestHelpers = {
+    escapeHtml,
     uid,
     formatBytes,
     formatWidthMeters,

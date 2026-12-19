@@ -10,6 +10,18 @@ const {
 } = require('../utils/security-scoped-bookmarks');
 const { t } = require('../i18n');
 
+// ponytail: fixed cap, parsing runs synchronously in the main process.
+const MAX_DXF_BYTES = 200 * 1024 * 1024;
+const EXTERNAL_HOSTS = ['kenzap.com', 'github.com', 'reddit.com', 'linkedin.com'];
+function isAllowedExternalUrl(value) {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === 'https:' && EXTERNAL_HOSTS.some(host => hostname === host || hostname.endsWith(`.${host}`));
+  } catch (_) {
+    return false;
+  }
+}
+
 function registerFileIpc({ getMainWindow, logDiagnostic }) {
   const isDev = !app.isPackaged || process.argv.includes('--dev');
 
@@ -72,10 +84,17 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
       if (!filePath) {
         return { success: false, error: 'No DXF path provided' };
       }
+      // The path comes from the renderer: only ever read DXF files from it.
+      if (path.extname(filePath).toLowerCase() !== '.dxf') {
+        return { success: false, error: 'Only .dxf files can be opened' };
+      }
 
       const DxfParser = require('dxf-parser');
       const parser = new DxfParser();
       const { content, dxf } = await withSecurityScopedAccess(bookmark, async () => {
+        const stat = fs.statSync(filePath);
+        if (!stat.isFile()) throw new Error('Not a file');
+        if (stat.size > MAX_DXF_BYTES) throw new Error(`DXF file is larger than ${MAX_DXF_BYTES / 1024 / 1024} MB`);
         const text = fs.readFileSync(filePath, 'utf-8');
         return {
           content: text,
@@ -133,6 +152,9 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     try {
       const url = String(targetUrl || '').trim();
       if (!url) return { success: false, error: 'No URL provided' };
+      // The renderer shows text from untrusted DXF files, so only https links
+      // to the project's own sites may leave the app (no file:, ms-*: etc.).
+      if (!isAllowedExternalUrl(url)) return { success: false, error: 'URL not allowed' };
       await shell.openExternal(url);
       return { success: true };
     } catch (err) {
@@ -253,4 +275,4 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
   });
 }
 
-module.exports = { registerFileIpc };
+module.exports = { registerFileIpc, isAllowedExternalUrl };
