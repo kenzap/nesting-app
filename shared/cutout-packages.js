@@ -38,10 +38,12 @@
     // Missing eligibility metadata is not permission to use a legacy hole.
     const hosts = descriptors.filter(d => exports[d.item.id]?.cutout_holes?.length).slice(0, 32).map(d => d.item);
     for (const host of hosts) {
-      for (const hole of exports[host.id].cutout_holes) {
+      const holes = exports[host.id].cutout_holes;
+      if (!holes.every(usable)) continue;
+      const bounds = new Map(holes.map(ring => [ring, box(ring)]));
+      for (const hole of holes) {
         if (++holesChecked > 64) return jobs;
-        if (!usable(hole)) continue;
-        const hb = box(hole), ha = area(hole);
+        const hb = bounds.get(hole), ha = area(hole);
         const candidates = [];
         for (const d of descriptors) {
           if (d.item.id === host.id || d.area >= ha) continue;
@@ -51,10 +53,13 @@
           if (candidates.length >= 32) break;
         }
         if (!candidates.length) continue;
-        const holeKey = JSON.stringify(hole);
-        // Raw contour faces can include bend frames enclosing a real opening.
-        // Only approved regions are holes for native cutout validation.
-        const otherHoles = exports[host.id].cutout_holes.filter(other => JSON.stringify(other) !== holeKey);
+        // Disjoint boxes prove two openings cannot intersect. Keep every
+        // possible contact for the worker's exact polygon validation.
+        const otherHoles = holes.filter(other => {
+          if (other === hole) return false;
+          const b = bounds.get(other);
+          return !(b[0] > hb[2] || b[2] < hb[0] || b[1] > hb[3] || b[3] < hb[1]);
+        });
         if (otherHoles.reduce((sum, h) => sum + h.length, 0) > 4096) continue;
         const request = { hole, parent: host.shape.data, other_holes: otherHoles, items: candidates.map(item => ({
           id: item.id, demand: Math.min(item.demand, 64), shape: item.shape,

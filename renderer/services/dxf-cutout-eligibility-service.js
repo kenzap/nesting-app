@@ -42,7 +42,7 @@
       const segments = toSegments(entity);
       if (!segments.length || !spend(segments.length)) return null;
       const lines = segments.map(([a, b]) => factory.createLineString([coordinate(a), coordinate(b)]));
-      const value = { linework: factory.createMultiLineString(lines) };
+      const value = { linework: factory.createMultiLineString(lines), segmentCount: segments.length };
       entityCache.set(entity, value);
       return value;
     }
@@ -51,8 +51,10 @@
       const accepted = new Set();
       const holes = shapeRecord.childClosedContours || [];
       const contours = shapeRecord.boundaryContours || [];
+      // Match the preparation limit in dxf-service. A regular array of 54
+      // R100 holes alone needs over 8,500 points at the new chord tolerance.
       if (!holes.length || contours.length > 512
-          || contours.reduce((n, c) => n + (c.polygonPoints || c.points || []).length, 0) > 8192
+          || contours.reduce((n, c) => n + (c.polygonPoints || c.points || []).length, 0) > 20000
           || workRemaining <= 0) return accepted;
       try {
         const outer = polygon(outerPoints);
@@ -126,7 +128,9 @@
             if (!bounds) { ambiguous = true; break; }
             if (!overlaps(bbox, bounds)) continue;
             const value = entityGeometry(entity);
-            if (!value || !spend(points.length * value.linework.getNumPoints())
+            // Count segment pairs, not both endpoints of every segment. A
+            // circular parent and hole can each have 720 segments.
+            if (!value || !spend(points.length * value.segmentCount)
                 || poly.relate(value.linework).matches('T********')) { ambiguous = true; break; }
           }
           if (!ambiguous) accepted.add(hole);

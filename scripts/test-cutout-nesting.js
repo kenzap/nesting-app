@@ -225,6 +225,7 @@ async function testBackground() {
         exportEntities:exportsById[i.id].entities,holes:exportsById[i.id].holes.map(h=>({points:h.map(([x,y])=>({x,y})),
           nestingEligible:true,sourceLayers:['Parent']}))}]})),sheets:[]};
   const win={NestPartMirroring:require('../shared/part-mirroring'),
+    NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
     NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
     NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
@@ -346,6 +347,7 @@ async function testRetriesAndIndicator() {
   const button={title:'Run',classList:{toggle(){}}}, label={textContent:'Idle',dataset:{}}, dot={};
   const win={NestI18n:{t:key=>key},document:{getElementById:()=>button,
     querySelector:selector=>selector.endsWith('.status-dot')?dot:label},
+    NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
     NestPartMirroring:require('../shared/part-mirroring'),
     NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
