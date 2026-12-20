@@ -206,8 +206,8 @@
     ${mirrored ? '</g>' : ''}
     ${adjustedPreviewLabelSvg}
   </g>
-  <text x="${f(displayW / 2)}" y="${f(displayH + 11)}" text-anchor="middle" font-size="8" fill="${dynamicColor}" opacity="0.6" font-family="monospace">${shape.name}</text>
-  <title>${shape.name} · outer: ${(shape.ownerLayers || [shape.layer]).join(', ')} · all: ${(shape.involvedLayers || [shape.layer]).join(', ')} · ${global.NestUnits.formatDimensions(shape.bbox.w, shape.bbox.h, { system: global.getCurrentNestingSettings?.().measurementSystem })}${fitWarning ? ' · does not fit' : ''}</title>
+  <text x="${f(displayW / 2)}" y="${f(displayH + 11)}" text-anchor="middle" font-size="8" fill="${dynamicColor}" opacity="0.6" font-family="monospace">${global.NestHelpers.escapeHtml(shape.name)}</text>
+  <title>${global.NestHelpers.escapeHtml(`${shape.name} · outer: ${(shape.ownerLayers || [shape.layer]).join(', ')} · all: ${(shape.involvedLayers || [shape.layer]).join(', ')}`)} · ${global.NestUnits.formatDimensions(shape.bbox.w, shape.bbox.h, { system: global.getCurrentNestingSettings?.().measurementSystem })}${fitWarning ? ' · does not fit' : ''}</title>
 </g>`;
       }).join('');
 

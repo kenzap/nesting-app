@@ -121,6 +121,8 @@ const circularHole = {type:'CIRCLE',center:{x:0,y:0},radius:147,layer:'CUT'};
 const circular = parseEntities([circularOuter,circularHole])[0];
 assert.equal(circular.holes.length,1);
 assert.equal(circular.holes[0].nestingEligible,true,'large circular parent matches its source boundary');
+assert.equal(parseEntities([{...circularOuter,radius:2500},{...circularHole,radius:2000}])[0]
+  .holes[0].nestingEligible,true,'high-resolution annulus stays within the topology work budget');
 assert.equal(parseEntities([circularOuter,{...circularHole,layer:'ENGRAVE'}])[0]
   .holes[0].nestingEligible,false,'source boundary matching still enforces the cut layer');
 
@@ -141,6 +143,32 @@ const markedPerforated = parseEntities([...perforatedEntities,
 assert.ok(markedPerforated.holes.filter(h=>h.nestingEligible).every(h=>
   Math.abs(sandbox.NestDxfGeometry.polygonSignedArea(h.points)) < 100),
   'prioritizing large holes does not bypass interior-geometry checks');
+
+// Dense circular cuts used to exceed both the classifier's vertex budget
+// and the worker request's budget for unrelated openings.
+const cutouts = require('../shared/cutout-packages');
+for (const [cols, rows, radius] of [[9,6,100], [10,6,75], [12,8,50]]) {
+  const pitch = 2 * radius + 20;
+  const plate = poly(rect(0,0,cols*pitch,rows*pitch));
+  const openings = Array.from({length:cols*rows}, (_,i) => ({
+    type:'CIRCLE', layer:'CUT', radius,
+    center:{x:pitch*(i%cols + .5), y:pitch*(Math.floor(i/cols) + .5)},
+  }));
+  const part = parseEntities([plate,...openings])[0];
+  assert.equal(part.holes.length, openings.length);
+  const contour = sandbox.NestDxfGeometry.createNestingContour(part.exportEntities);
+  const rings = part.holes.filter(h => h.nestingEligible).map(h => contour(h.points,true).map(p => [p.x,p.y]));
+  assert.equal(rings.length, Math.min(64, openings.length), 'keep eligible holes up to the search limit');
+  const items = [plate.vertices,rect(0,0,20,20)].map((points,id) => ({
+    id, demand:1, allowed_orientations:[0], shape:{type:'simple_polygon',data:points.map(p=>[p.x,p.y])},
+  }));
+  const jobs = cutouts.candidateJobs(items,{0:{cutout_holes:rings}},1);
+  assert.equal(jobs.length,32,'disjoint openings still reach the bounded native search');
+  assert.equal(jobs[0].request.other_holes.length,0);
+  const overlap = rings[0].map(([x,y])=>[x+1,y]);
+  const adjacent = cutouts.candidateJobs(items,{0:{cutout_holes:[...rings,overlap]}},1);
+  assert.deepEqual(adjacent[0].request.other_holes,[overlap],'possible overlaps still reach validation');
+}
 
 // An optional local sample is never copied into the repository.
 if (process.argv[2]) {

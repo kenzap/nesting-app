@@ -33,6 +33,11 @@ assert.equal(cutouts.candidateJobs(items, {...exportsById, 0:{...exportsById[0],
 assert.equal(cutouts.candidateJobs(items, {...exportsById, 0:{...exportsById[0],cutout_holes:undefined}},1).length,0,
   'legacy metadata cannot bypass eligibility checks');
 assert.equal(jobs[0].request.other_holes.length,0,'selected hole is excluded from obstacles');
+const crowded=[items[0],{...items[1],demand:40}];
+const crowdedJob=cutouts.preparationJobs(crowded,exportsById,1,new Map()).next().value;
+assert.deepEqual([...cutouts.searchBatches(crowdedJob.request)].map(batch=>batch[0].demand),[40,16],
+  'only a retry reduces a single repeated part to its area bound');
+assert.equal([...cutouts.searchBatches(jobs[0].request)].length,1,'never retry an identical single-item batch');
 const frameRing=rect(5,5,90,90);
 const framedExports={...exportsById,0:{...exportsById[0],holes:[hole,frameRing],material_holes:[hole],
   entities:[...exportsById[0].entities,entity(frameRing,'BEND')]}};
@@ -121,14 +126,31 @@ async function testNative() {
   const framed=await prepare(framedJobs[0].request);
   assert.equal(framed.success,true,framed.error);
   assert.ok(framed.placements.length>0,'native validation accepts a hole surrounded by non-cut frame geometry');
-  const narrowRequest={hole:rect(115,-1917,524,923.5),parent:rect(105,-1927,544,943.5),other_holes:[],
-    spacing:0,budget_ms:500,items:[[3,821,360,2],[9,782,280,2],[7,612,280,2],[4,443.24,170,4],[10,434.95,170,4]]
-      .map(([id,w,h,demand])=>({id,demand,allowed_orientations:orientations,shape:{type:'simple_polygon',data:rect(0,0,w,h)}}))};
-  const narrow=await prepare(narrowRequest);
-  assert.equal(narrow.success,true,narrow.error);
+  // Exercise the same inventory filtering and first batch as the renderer.
+  // Sending a hand-built worker request would bypass both.
+  async function firstSearch(parent, opening, spacing, dimensions) {
+    const parts = [{ ...items[0], demand:1, shape:{type:'simple_polygon',data:parent} },
+      ...dimensions.map(([id,w,h,demand])=>({id,demand,allowed_orientations:orientations,
+        shape:{type:'simple_polygon',data:rect(0,0,w,h)}}))];
+    const metadata = {0:{cutout_holes:[opening]}};
+    const { request } = cutouts.preparationJobs(parts,metadata,spacing,new Map()).next().value;
+    const batch = cutouts.searchBatches(request).next().value;
+    assert.deepEqual(batch.map(item=>[item.id,item.demand]),dimensions.map(([id,,,qty])=>[id,qty]));
+    const result = await prepare({...request,items:batch});
+    assert.equal(result.success,true,result.error);
+    return result;
+  }
+  const narrow=await firstSearch(rect(105,-1927,544,943.5),rect(115,-1917,524,923.5),0,
+    [[3,821,360,2],[9,782,280,2],[7,612,280,2],[4,443.24,170,4],[10,434.95,170,4]]);
   assert.ok(narrow.placements.length>=6,'six narrow parts fit without requiring the larger candidates');
   assert.ok(narrow.placements.filter(p=>p.item_id===4).length<=4);
   assert.ok(narrow.placements.filter(p=>p.item_id===10).length<=4);
+  const triangle=await firstSearch(rect(0,0,120,120),[[10,10],[110,10],[10,110]],1,
+    [[1,69,69,1],[2,20,20,1]]);
+  assert.deepEqual(triangle.placements.map(p=>p.item_id),[2],'the large square cannot fit the triangle');
+  const mixed=await firstSearch(rect(0,0,120,120),rect(10,10,100,100),1,
+    [[1,60,60,3],[2,30,30,6]]);
+  assert.ok(mixed.placements.length>=6,'large copies must leave smaller candidates available');
   console.log(`Native cutout: ${result.placements.length} validated placements with spacing.`);
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'nest-cutout-modes-'));
   try {
@@ -203,6 +225,7 @@ async function testBackground() {
         exportEntities:exportsById[i.id].entities,holes:exportsById[i.id].holes.map(h=>({points:h.map(([x,y])=>({x,y})),
           nestingEligible:true,sourceLayers:['Parent']}))}]})),sheets:[]};
   const win={NestPartMirroring:require('../shared/part-mirroring'),
+    NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
     NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
     NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
@@ -217,7 +240,7 @@ async function testBackground() {
   await Promise.resolve();
   assert.equal(calls,1);
   const early=await service.buildPlacementPayload();
-  assert.equal(early.items.length,2,'Run does not wait for pending preparation');
+  assert.equal(early.items.length,2,'a standalone payload snapshot does not wait for pending preparation');
   pending.shift()({success:true,placements:pattern}); await prepare;
   assert.equal(state.lastPlacementExportItems[0].cutout_children,undefined,'late results cannot mutate a run');
   handlers['nest-cutout-input-changed']();
@@ -310,9 +333,122 @@ async function testBackground() {
   assert.equal(state.lastPlacementExportItems[0].cutout_children.length,4);
 }
 
+// An exhausted search gets at most two retries (larger then smaller candidates);
+// background work stays silent and Run reports only unfinished searches.
+async function testRetriesAndIndicator() {
+  const handlers={}, timers=new Map(), searches=[]; let n=0;
+  const tiny=rect(0,0,10,10);
+  const shapes=[[outer,2,[hole]],[small,9,[]],[tiny,9,[]]];
+  const state={status:'idle',settings:{allowCutoutNesting:true,partSpacing:1,rotationStep:'90',multiSketchDetection:false,sketchContourMethod:'auto',engravingLayer:'off'},
+    files:shapes.map(([ring,qty,holes],i)=>({id:`file${i}`,path:`file${i}.dxf`,name:`file${i}.dxf`,layers:[{name:'0'}],_shapeCacheVersion:1,
+      _multiSketchDetection:false,_sketchContourMethod:'auto',shapes:[{id:`shape${i}`,qty,polygonPoints:ring.map(([x,y])=>({x,y})),
+        exportEntities:[entity(ring,'0'),...holes.map(h=>entity(h,'0'))],holes:holes.map(h=>({points:h.map(([x,y])=>({x,y})),
+          nestingEligible:true,sourceLayers:['0']}))}]})),sheets:[]};
+  const button={title:'Run',classList:{toggle(){}}}, label={textContent:'Idle',dataset:{}}, dot={};
+  const win={NestI18n:{t:key=>key},document:{getElementById:()=>button,
+    querySelector:selector=>selector.endsWith('.status-dot')?dot:label},
+    NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
+    NestPartMirroring:require('../shared/part-mirroring'),
+    NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
+    sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
+    NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
+    electronAPI:{cancelCutoutPreparation(){},async savePlacementJSON(){return {success:true};},async prepareCutout(request){
+      searches.push({ids:request.items.map(item=>item.id),label:label.textContent,title:button.title});
+      return {success:true,placements:[],exhausted:true};
+    }},
+    addEventListener(name,fn){handlers[name]=fn;}};
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../renderer/services/dxf-service.js'),'utf8'),{
+    window:win,console,setTimeout(fn){timers.set(++n,fn);return n;},clearTimeout(id){timers.delete(id);}
+  });
+  const service=win.NestDxfService.createDxfService({state,getCurrentNestingSettings:()=>state.settings});
+
+  handlers['nest-cutout-input-changed']();
+  await [...timers.values()].at(-1)();
+  assert.equal(searches.length,3,'an empty hole is searched at most three times');
+  assert.deepEqual(searches.map(search=>search.ids),[[1,2],[1],[2]],
+    'all candidates, then the larger half, then the smaller half');
+  assert.ok(searches.every(search=>search.label==='Idle' && search.title==='Run'),
+    'background searches leave the chip and Run tooltip alone');
+
+  const progress=[];
+  function run() {
+    state.status='running';
+    handlers['nest-status-changed']();
+    return service.exportPlacementJSON(opening=>progress.push(opening));
+  }
+  await run();
+  assert.equal(searches.length,3,'cached holes are not searched again');
+  assert.deepEqual(progress,[],'cached results start without a preparation message');
+
+  // Run arrives before the debounce timer fires.
+  state.status='idle';
+  state.settings.partSpacing=2;
+  let attempts=0;
+  win.electronAPI.prepareCutout=async()=>{
+    attempts++;
+    return {success:true,placements:[],exhausted:false};
+  };
+  handlers['nest-cutout-input-changed']();
+  await run();
+  assert.equal(timers.size,0,'Run clears the pending timer');
+  assert.equal(attempts,1,'a completed empty search needs no retry');
+  assert.deepEqual(progress,[1,0],'Run searches immediately and clears the chip before export');
+  progress.length=0;
+
+  state.settings.partSpacing=3;
+  win.electronAPI.prepareCutout=async({items})=>{
+    if (items.length>1) return {success:true,placements:[],exhausted:true};
+    const placements=items[0].id===2 ? [{item_id:2,transformation:{rotation:0,translation:[14,14]}}] : [];
+    return {success:true,placements,exhausted:false};
+  };
+  await run();
+  assert.deepEqual(progress,[1,0],'all retries belong to the same opening');
+  assert.equal(state.lastPlacementExportItems[0].cutout_children?.[0].item.id,2,
+    'Run reuses the smaller-half placement under the original full request key');
+
+  // Run takes over an active search, including when a redraw fires a late input event.
+  state.status='idle';
+  state.settings.partSpacing=4;
+  progress.length=0;
+  let finish, calls=0, saves=0;
+  win.electronAPI.prepareCutout=()=>{
+    calls++;
+    return new Promise(resolve=>{finish=resolve;});
+  };
+  win.electronAPI.savePlacementJSON=async()=>{saves++;return {success:true};};
+  handlers['nest-cutout-input-changed']();
+  const background=[...timers.values()].at(-1)();
+  await Promise.resolve();
+  assert.equal(calls,1);
+  const started=run();
+  handlers['nest-cutout-input-changed']();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(progress,[1]);
+  assert.equal(calls,1,'Run shares the in-flight worker');
+  assert.equal(saves,0,'the solver input must wait for preparation');
+  finish({success:true,placements:[{item_id:1,transformation:{rotation:0,translation:[15,15]}}]});
+  await Promise.all([background,started]);
+  assert.deepEqual(progress,[1,0]);
+  assert.equal(calls,1);
+  assert.equal(saves,1);
+  assert.equal(state.lastPlacementExportItems[0].cutout_children?.length,1);
+
+  state.settings.partSpacing=5;
+  progress.length=0;
+  const stopped=run();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(progress,[1]);
+  win.electronAPI.cancelCutoutPreparation=()=>finish({success:false,error:'canceled'});
+  handlers['nest-run-stopping']();
+  await assert.rejects(stopped,/stopped during preparation/);
+  assert.equal(calls,2,'Stop prevents retries');
+  assert.equal(saves,1,'Stop prevents exporting a canceled run');
+}
+
 (async()=>{
+  await testRetriesAndIndicator();
   await testBackground();
-  await testNative();
+  if (process.argv[2] !== '--skip-native') await testNative();
   await testExport();
-  console.log('Cutout nesting: quantities, cache invalidation, nonblocking Run, rotations, preview rings, stats, editing and DXF export passed.');
+  console.log('Cutout nesting: quantities, cache invalidation, background preparation, Run handoff, rotations, preview rings, stats, editing and DXF export passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

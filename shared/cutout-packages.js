@@ -38,10 +38,12 @@
     // Missing eligibility metadata is not permission to use a legacy hole.
     const hosts = descriptors.filter(d => exports[d.item.id]?.cutout_holes?.length).slice(0, 32).map(d => d.item);
     for (const host of hosts) {
-      for (const hole of exports[host.id].cutout_holes) {
+      const holes = exports[host.id].cutout_holes;
+      if (!holes.every(usable)) continue;
+      const bounds = new Map(holes.map(ring => [ring, box(ring)]));
+      for (const hole of holes) {
         if (++holesChecked > 64) return jobs;
-        if (!usable(hole)) continue;
-        const hb = box(hole), ha = area(hole);
+        const hb = bounds.get(hole), ha = area(hole);
         const candidates = [];
         for (const d of descriptors) {
           if (d.item.id === host.id || d.area >= ha) continue;
@@ -51,15 +53,18 @@
           if (candidates.length >= 32) break;
         }
         if (!candidates.length) continue;
-        const holeKey = JSON.stringify(hole);
-        // Raw contour faces can include bend frames enclosing a real opening.
-        // Only approved regions are holes for native cutout validation.
-        const otherHoles = exports[host.id].cutout_holes.filter(other => JSON.stringify(other) !== holeKey);
+        // Disjoint boxes prove two openings cannot intersect. Keep every
+        // possible contact for the worker's exact polygon validation.
+        const otherHoles = holes.filter(other => {
+          if (other === hole) return false;
+          const b = bounds.get(other);
+          return !(b[0] > hb[2] || b[2] < hb[0] || b[1] > hb[3] || b[3] < hb[1]);
+        });
         if (otherHoles.reduce((sum, h) => sum + h.length, 0) > 4096) continue;
         const request = { hole, parent: host.shape.data, other_holes: otherHoles, items: candidates.map(item => ({
           id: item.id, demand: Math.min(item.demand, 64), shape: item.shape,
           allowed_orientations: item.allowed_orientations,
-        })), spacing, budget_ms: 500 };
+        })), spacing, budget_ms: 1500 }; // Tight frame-in-frame fits need ~1 s; the engine caps the budget at 1500 ms.
         // Exact keys intentionally include coordinates, rotations, spacing and demands.
         jobs.push({ hostId: host.id, key: JSON.stringify(request), request });
         if (jobs.length >= 32) return jobs;
@@ -115,6 +120,8 @@
     for (const job of candidateJobs(items, exports, spacing)) {
       const packed = packageItems(items, exports, previous, ready);
       if (!packed.remaining || !(packed.remaining.get(job.hostId) || packed.packagedHosts.get(job.hostId))) continue;
+      // Give the solver all remaining alternatives. A large candidate may
+      // pass the bounding box test but never fit the actual opening.
       const request = { ...job.request, items: job.request.items.map(item => ({
         ...item, demand: Math.min(item.demand, packed.remaining.get(item.id) || 0),
       })).filter(item => item.demand > 0) };
@@ -122,6 +129,26 @@
       const resolved = { ...job, request, key: JSON.stringify(request) };
       previous.push(resolved);
       yield resolved;
+    }
+  }
+
+  // Only shrink a batch after an empty, exhausted search. Give each half
+  // its own area allowance and prioritize the smallest parts on the last try.
+  function* searchBatches({ hole, items }) {
+    yield items;
+    const split = Math.ceil(items.length / 2);
+    for (const subset of [items.slice(0, split), items.slice(split).reverse()]) {
+      let room = area(hole);
+      const batch = [];
+      for (const item of subset) {
+        const itemArea = area(item.shape.data);
+        const demand = Math.min(item.demand, Math.floor(room / itemArea));
+        if (demand <= 0) continue;
+        batch.push({ ...item, demand });
+        room -= demand * itemArea;
+      }
+      if (!batch.length || (items.length === 1 && batch[0].demand === items[0].demand)) continue;
+      yield batch;
     }
   }
 
@@ -176,7 +203,7 @@
         shared_edge_length_mm: null };
     }) };
   }
-  const api = { candidateJobs, preparationJobs, packageItems, compose, transform, components, expandPlacements, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
+  const api = { candidateJobs, preparationJobs, searchBatches, packageItems, compose, transform, components, expandPlacements, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NestCutoutPackages = api;
 })(typeof window !== 'undefined' ? window : globalThis);

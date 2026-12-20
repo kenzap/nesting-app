@@ -28,7 +28,7 @@ function loadIpc(file, electron, expose = '') {
 const collect = loadIpc('sparrow.js', { app: {}, ipcMain: {} },
   '\nmodule.exports = { collectSparrowArtifacts, attachRunSheetMetadata };');
 let exportDxf;
-loadIpc('export-dxf.js', { ipcMain: { handle(_, fn) { exportDxf = fn; } } }).registerExportDxfIpc();
+loadIpc('export-dxf.js', { ipcMain: { handle(name, fn) { if (name === 'export-sheets-dxf') exportDxf = fn; } } }).registerExportDxfIpc();
 
 function rectangle(id, width, height, demand) {
   const points = [[0, 0], [width, 0], [width, height], [0, height]];

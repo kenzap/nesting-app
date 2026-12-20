@@ -22,8 +22,7 @@
     "spacing": "Canceled: keep the required part spacing.",
     "geometry": "Canceled: this geometry couldn’t be verified.",
     "unavailable": "This layout cannot be edited yet.",
-    "confirmReset": "Discard all manual changes and restore the optimized layout on every sheet?",
-    "groupRotation": "Rotation works on one part at a time."
+    "confirmReset": "Discard all manual changes and restore the optimized layout on every sheet?"
   },
   "common": {
     "auto": "Auto",
@@ -42,6 +41,7 @@
     "run": "Run",
     "stop": "Stop",
     "startNesting": "Start nesting",
+    "preparingCutouts": "Preparing holes…",
     "stopNesting": "Stop nesting",
     "status": {
       "idle": "Idle",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "Requires zero part spacing and Auto multi-sheet strategy. Applies to fixed or maximum-length sheets.",
     "allowCutoutNesting": "Nest inside cutouts",
     "cutoutNestingUnavailable": "This build needs an updated nesting engine to nest inside cutouts.",
-    "allowCutoutNestingHelp": "Experimental: prepare one-level placements inside cutouts in the background. Run uses only ready results. Contained parts move, rotate and delete with their parent.",
+    "allowCutoutNestingHelp": "Experimental: prepare one-level placements inside cutouts in the background. If preparation is still in progress when you click Run, nesting starts automatically when it finishes. Contained parts move, rotate and delete with their parent.",
     "favorSharedEdgesHelp": "Try to increase shared straight edges without using more material. Requires zero part spacing. Does not merge DXF cutting paths.",
     "favorSharedEdgesInactive": "Inactive while part spacing is {{value}}. Shared edges need zero spacing.",
     "setSpacingToZero": "Set spacing to 0",
