@@ -88,7 +88,51 @@ assert.ok(snapped, 'nearly parallel neighboring edges snap');
 assert.ok(Math.abs(snapped.edit.rotation) < 1e-9, 'snap corrects the small angular mismatch');
 assert.ok(Math.abs(snapped.edit.translation[0] - 30) < 1e-9, 'zero spacing produces edge contact');
 assert.equal(editor.validateMove([snapped.placement, placed(40,20)], 0, items, frame, 0), null);
-assert.equal(snapFixture({ moving:placed(29.5,20,4) }), null, 'angles beyond three degrees are not snapped');
+{
+  const turned = snapFixture({ moving:placed(29.5,20,4.5) });
+  assert.ok(turned && Math.abs(turned.edit.rotation) < 1e-9, 'edges 4.5° off parallel snap and the part turns to co-edge');
+}
+assert.equal(snapFixture({ moving:placed(29.5,20,6) }), null, 'angles beyond five degrees are not snapped');
+// Long, slightly tilted edges pivot flush: one end touches, the far end is
+// well beyond the snap distance (400 mm × sin 2.5° ≈ 17 mm), yet it co-edges.
+{
+  const bar = { shape: { data: [[0, 0], [20, 0], [20, 400], [0, 400]] } };
+  const barItems = { 1: items[1], 5: bar, 6: { shape: { data: [[0, 0], [20, 0], [20, 450], [0, 450]] } } };
+  const tilt = 2.5, rad = tilt * Math.PI / 180;
+  // Rotated about its origin, the bar's right edge leans left by 400·sin 2.5°; its bottom-right corner sits 0.5 left of x=40.
+  const moving = { ...placed(40 - 0.5 - 20 * Math.cos(rad), 0, tilt), item_id: 5 };
+  const flush = snapFixture({ moving, target: { ...placed(40, 0), item_id: 6 }, fixtureItems: barItems,
+    snapFrame: { width: 200, height: 500, margin: 0 } });
+  assert.ok(flush && Math.abs(flush.edit.rotation) < 1e-9, 'a long edge tilted 2.5° pivots flush with its neighbour');
+  assert.equal(snapFixture({ moving: { ...moving, transformation: { ...moving.transformation, rotation: 6 } },
+    target: { ...placed(40, 0), item_id: 6 }, fixtureItems: barItems, snapFrame: { width: 200, height: 500, margin: 0 } }), null,
+    'a long edge tilted beyond five degrees still does not snap');
+}
+// Solver outlines are rounded slightly off the DXF lines; those edges still count as straight.
+{
+  const rounded = rectangle.map(([x, y]) => [x + (x ? 0.003 : -0.003), y]);
+  const offItems = { 1: { shape: { data: rounded }, shared_edge_segments: rectangle.map((a, i) => [...a, ...rectangle[(i + 1) % 4]]) } };
+  assert.equal(editor.prepareEdgeSnap([placed(0)], 0, offItems).edges.length, 4, 'edges 0.003 mm off their DXF line are straight');
+}
+// A rounded rectangle has curve points at its corners, yet tilted straight
+// sides stay a co-edging pair: aligned within 5°, left alone beyond it. Only
+// a real curve contact (corner arc meeting an edge at 45°) seats.
+{
+  const arc = (cx, cy, from) => Array.from({ length: 31 }, (_, k) => {
+    const a = (from + k * 3) * Math.PI / 180; return [cx + Math.cos(a), cy + Math.sin(a)];
+  });
+  const rounded = { shape: { data: [...arc(9, 1, -90), ...arc(9, 9, 0), ...arc(1, 9, 90), ...arc(1, 1, 180)] },
+    shared_edge_segments: [[1, 0, 9, 0], [10, 1, 10, 9], [9, 10, 1, 10], [0, 9, 0, 1]] };
+  const roundedItems = { 1: items[1], 4: rounded };
+  const at = (x, y, rotation) => ({ ...placed(x, y, rotation), item_id: 4 });
+  const aligned = snapFixture({ moving: at(3, 11, 2), target: placed(0, 0), fixtureItems: roundedItems });
+  assert.ok(aligned && Math.abs(aligned.edit.rotation) < 1e-9, 'a slightly tilted rounded part still co-edges flat');
+  assert.equal(snapFixture({ moving: at(3, 10.6, 7), target: placed(0, 0), fixtureItems: roundedItems }), null,
+    'a rounded part tilted beyond five degrees does not seat its corner arc');
+  const corner = snapFixture({ moving: at(7, 11, 45), target: placed(0, 0), fixtureItems: roundedItems });
+  assert.equal(corner?.edit.rotation, 45, 'a corner arc meeting an edge at 45° seats without turning');
+  assert.ok(Math.abs(Math.min(...editor.transform(editor.outline(rounded), corner.placement).map(p => p[1])) - 10) < 1e-9);
+}
 assert.equal(snapFixture({ distanceLimit:0.05 }), null, 'screen-distance threshold limits magnetic reach');
 const spacedSnap = snapFixture({ moving:placed(27.5,20,1), spacing:2 });
 assert.ok(spacedSnap);
@@ -138,6 +182,18 @@ assert.equal(blockedCorner, null, 'corner snapping cannot overlap another placed
 const boundedCorner = snapFixture({ moving: placed(29.5, 19.5), others: [placed(30, 30)],
   snapFrame: {width: 39.9, height: 60, margin: 0} });
 assert.ok(!boundedCorner?.contacts, 'two-edge snapping cannot bypass sheet bounds');
+// A curve-only contour (a rounded tab, no straight source edges) seats its
+// outline points on a straight neighbour edge, and a straight edge seats on it.
+{
+  const tab = { shape: { data: [[0, 2], [4, 0], [6, 0], [10, 2], [10, 10], [0, 10]] }, shared_edge_segments: [] };
+  const curvedItems = { 1: items[1], 3: tab };
+  const curved = snapFixture({ moving: { ...placed(0, 11.5), item_id: 3 }, target: placed(0, 0), fixtureItems: curvedItems });
+  assert.deepEqual(curved?.edit.translation, [0, 10], 'curved tab tip seats on a straight edge');
+  const reverse = snapFixture({ moving: placed(0, 8.5), target: { ...placed(0, 20), item_id: 3 }, fixtureItems: curvedItems });
+  assert.deepEqual(reverse?.edit.translation, [0, 10], 'a straight edge seats on a curved tab tip');
+  const spaced = snapFixture({ moving: { ...placed(0, 12.5), item_id: 3 }, target: placed(0, 0), fixtureItems: curvedItems, spacing: 1 });
+  assert.deepEqual(spaced?.edit.translation, [0, 11], 'curved seating keeps the part spacing');
+}
 // A block seated in a single neighbour's notch snaps flush to both inner
 // walls at once, at any rotation (both contacts are on the same part).
 {

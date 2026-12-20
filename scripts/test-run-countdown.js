@@ -64,10 +64,19 @@ label.textContent = 'Running…';
 window.fire('nest-status-changed');
 assert.equal(label.textContent, 'Preparing…');
 assert.equal(chip.title, undefined, 'no limit to show before the engine starts');
+window.fire('nest-run-cutouts', { opening: 1 });
+assert.equal(label.textContent, 'Preparing holes… 1');
+window.fire('nest-run-cutouts', { opening: 2 });
+label.textContent = 'Running…';
+window.fire('nest-status-changed');
+assert.equal(label.textContent, 'Preparing holes… 2', 'redrawing the chip preserves the current opening');
+window.fire('nest-run-cutouts', { opening: 0 });
+assert.equal(label.textContent, 'Preparing…', 'the hole message ends before solver setup');
 
 // The engine starts, but sets up before it optimizes: still preparing, and
 // its time limit is already running.
 window.fire('nest-run-started', { seconds: 60, earlyStop: false });
+window.fire('nest-run-cutouts', { opening: 3 });
 assert.equal(label.textContent, 'Preparing…');
 assert.ok(!chip.classList.contains('counting'));
 assert.equal(chip.title, 'Time limit 1:00');
@@ -135,7 +144,9 @@ assert.equal(chip.title, undefined);
 // Stop while the app is still preparing: "Stopping…", no limit.
 state.status = 'running';
 window.fire('nest-status-changed');
+window.fire('nest-run-cutouts', { opening: 1 });
 window.fire('nest-run-stopping');
+window.fire('nest-run-cutouts', { opening: 0 });
 assert.equal(label.textContent, 'Stopping…');
 assert.equal(chip.title, undefined);
 state.status = 'idle';

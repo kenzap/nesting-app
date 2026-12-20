@@ -22,8 +22,7 @@
     "spacing": "İptal edildi: parçalar arası boşluğu koruyun.",
     "geometry": "İptal edildi: geometri doğrulanamadı.",
     "unavailable": "Bu yerleşim henüz düzenlenemez.",
-    "confirmReset": "Tüm manuel değişiklikler silinsin ve tüm levhalarda optimize edilmiş yerleşim geri yüklensin mi?",
-    "groupRotation": "Döndürme aynı anda yalnızca bir parçada çalışır."
+    "confirmReset": "Tüm manuel değişiklikler silinsin ve tüm levhalarda optimize edilmiş yerleşim geri yüklensin mi?"
   },
   "common": {
     "auto": "Otomatik",
@@ -42,6 +41,7 @@
     "run": "Çalıştır",
     "stop": "Durdur",
     "startNesting": "Yerleşimi başlat",
+    "preparingCutouts": "Boşluklar hazırlanıyor…",
     "stopNesting": "Yerleşimi durdur",
     "status": {
       "idle": "Hazır",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "Parça aralığı sıfır, çoklu levha stratejisi Otomatik olmalıdır. Sabit ya da maksimum uzunluklu levhalarda geçerlidir.",
     "allowCutoutNesting": "İç boşluklara yerleştir",
     "cutoutNestingUnavailable": "İç boşluklara yerleştirme için bu sürümdeki yerleştirme motorunun güncellenmesi gerekiyor.",
-    "allowCutoutNestingHelp": "Deneysel: iç boşluklara tek seviyeli yerleşimleri arka planda hazırlar. Başlatırken yalnızca hazır sonuçlar kullanılır. İçteki parçalar dıştaki parçayla birlikte taşınır, döndürülür ve silinir.",
+    "allowCutoutNestingHelp": "Deneysel: iç boşluklara tek seviyeli yerleşimleri arka planda hazırlar. Başlatma sırasında hazırlık sürüyorsa yerleşim, hazırlık tamamlanınca otomatik olarak başlar. İçteki parçalar dıştaki parçayla birlikte taşınır, döndürülür ve silinir.",
     "favorSharedEdgesHelp": "Daha fazla malzeme kullanmadan ortak düz kenarları artırmayı dener. Parçalar arası mesafe sıfır olmalıdır. DXF kesim yollarını birleştirmez.",
     "favorSharedEdgesInactive": "Parça aralığı {{value}} iken etkin değildir. Ortak kenarlar için aralık sıfır olmalıdır.",
     "setSpacingToZero": "Aralığı 0 yap",
@@ -204,7 +204,24 @@
     "automaticCrashReportsHelp": "Etkinleştirildiğinde, yerel olarak kaydedilen çökme raporları bir çökmeden sonra uygulama yeniden başlatıldığında gönderilir. DXF dosyaları ve yerleşim projeleri bilerek dahil edilmez.",
     "resetDefaults": "Varsayılanları sıfırla",
     "apply": "Uygula",
-    "saveFailed": "Ayarlar kaydedilemedi"
+    "saveFailed": "Ayarlar kaydedilemedi",
+    "cutCost": "Kesim süresi ve maliyeti",
+    "cutSpeed": "Kesim hızı",
+    "cutSpeedHelp": "Makinenizin bu malzeme için ortalama kesim hızı. Kesim süresini tahmin etmek için kullanılır; 0 tahmini gizler.",
+    "pierceTime": "Delme başına süre",
+    "machineRate": "Makine saat ücreti",
+    "machineRateHelp": "Bir makine saatinin size maliyeti. 0 maliyet tahminini gizler.",
+    "perHour": "saat başına",
+    "pierceTimeHelp": "Malzeme ön ayarları yaklaşık değerlerdir. Makinenize uygun özel bir süre seçin.",
+    "pierceNone": "Yok (0 sn)",
+    "pierceWood": "Ahşap, karton, kâğıt (0,1 sn)",
+    "pierceAcrylic": "Akrilik, plastik (0,2 sn)",
+    "pierceThinMetal": "İnce metal, {{thin}} {{unit}}’ye kadar (0,5 sn)",
+    "pierceMetal": "Metal {{thin}}–{{thick}} {{unit}} (1 sn)",
+    "pierceThickMetal": "Kalın metal, {{thick}} {{unit}} üzeri (2 sn)",
+    "pierceCustom": "Özel…",
+    "costCurrency": "Para birimi",
+    "noCurrency": "Yok"
   },
   "sheet": {
     "add": "Levha Ekle",
@@ -289,8 +306,6 @@
     "parts": "Parçalar",
     "utilization": "Kullanım",
     "usedLength": "Kullanılan Uzunluk",
-    "cutLength": "Kesim uzunluğu",
-    "pierces": "Delme sayısı",
     "sheetSizeLabel": "Levha Boyutu",
     "exportTo": "Dışa aktarma yeri",
     "openFolder": "Klasörü aç",
@@ -320,7 +335,12 @@
     "filesExported_other": "{{count}} dosya kaydedildi",
     "tooSmallToEngrave_one": "{{count}} parça kazımak için çok küçük",
     "tooSmallToEngrave_other": "{{count}} parça kazımak için çok küçük",
-    "error": "Hata: {{message}}"
+    "error": "Hata: {{message}}",
+    "cutTime": "Kesim süresi",
+    "printSheetReport": "Levha raporu",
+    "printSheetReportHint": "Levha başına ölçüler, parçalar ve kullanım oranı",
+    "printEstimate": "Maliyet tahmini",
+    "printEstimateHint": "Levha başına kesim süresi ve maliyeti, kullanılan ücretlerle"
   },
   "preview": {
     "close": "DXF önizlemesini kapat",
@@ -395,7 +415,19 @@
     "material": "Malzeme",
     "utilization": "Kullanım",
     "noSheets": "Yazdırılabilecek levha yok",
-    "defaultJob": "Yerleşim işi"
+    "defaultJob": "Yerleşim işi",
+    "cutTime": "Tahmini kesim süresi",
+    "cutCost": "Tahmini kesim maliyeti",
+    "estimateTitle": "Kesim Maliyeti Tahmini",
+    "sheetSize": "Levha ölçüsü ({{unit}})",
+    "cutLength": "Kesim uzunluğu",
+    "pierces": "Delme sayısı",
+    "time": "Kesim süresi",
+    "cost": "Maliyet",
+    "total": "Toplam",
+    "basis": "Tahminin dayanağı",
+    "ratePerHour": "Saat başına {{rate}}",
+    "estimateMethod": "Kesim uzunluğu ÷ hız + delme sayısı × delme başına süre. Hazırlık, boş hareket ve kazıma hariçtir."
   },
   "diagnostics": {
     "unexpectedTitle": "Beklenmeyen kapanma",

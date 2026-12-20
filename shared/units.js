@@ -113,11 +113,50 @@
       : `${(numeric / 1000).toFixed(2)} m`;
   }
 
+  function currencyParts(value, currency, language) {
+    // Keep locale-specific spacing and distinguish Singapore dollars from USD.
+    const parts = new Intl.NumberFormat(language, {
+      style: 'currency', currency, currencyDisplay: currency === 'SGD' ? 'narrowSymbol' : 'symbol',
+    }).formatToParts(value);
+    if (currency === 'SGD') parts.find(part => part.type === 'currency').value = 'S$';
+    return parts;
+  }
+
   const unitsApi = {
+    currencySymbol(currency) {
+      return currencyParts(0, currency, 'en').find(part => part.type === 'currency').value;
+    },
     formatCutLength(mm, system) {
       if (!Number.isFinite(mm)) return '—';
       if (mm === 0) return resolveMeasurementSystem(system) === 'imperial' ? '0.00 ft' : '0.00 m';
       return formatLongLength(mm, system);
+    },
+    // Machine time: the cut length at cutSpeed (mm/min) plus pierceTime
+    // seconds per pierce. null without a speed or with an unknown input.
+    cutMinutes(lengthMm, pierces, { cutSpeed, pierceTime = 0 } = {}) {
+      if (!Number.isFinite(cutSpeed) || cutSpeed <= 0 || !Number.isFinite(lengthMm) || !Number.isFinite(pierces)) return null;
+      return lengthMm / cutSpeed + pierces * Math.max(0, Number(pierceTime) || 0) / 60;
+    },
+    formatMinutes(minutes) {
+      if (!Number.isFinite(minutes) || minutes < 0) return '—';
+      const seconds = Math.round(minutes * 60);
+      if (!seconds && minutes > 0) return '<1 s';
+      if (seconds < 60) return `${seconds} s`;
+      if (seconds < 3600) {
+        const rest = seconds % 60;
+        return `${Math.floor(seconds / 60)} min` + (rest ? ` ${rest} s` : '');
+      }
+      const total = Math.round(minutes);
+      return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')} min`;
+    },
+    // Cost of `minutes` at `rate` per hour, or null without a rate.
+    cutCost(minutes, rate) {
+      return Number.isFinite(minutes) && Number.isFinite(rate) && rate > 0 ? (minutes / 60) * rate : null;
+    },
+    formatCutCost(value, currency, language = 'en') {
+      if (!Number.isFinite(value)) return '—';
+      if (!currency) return value.toFixed(2);
+      return currencyParts(value, currency, language).map(part => part.value).join('');
     },
     MM_PER_INCH,
     IMPERIAL_REGIONS,

@@ -22,8 +22,7 @@
     "spacing": "Annullato: rispetta la distanza tra i pezzi.",
     "geometry": "Annullato: impossibile verificare la geometria.",
     "unavailable": "Questa disposizione non può ancora essere modificata.",
-    "confirmReset": "Scartare tutte le modifiche manuali e ripristinare la disposizione ottimizzata su tutte le lamiere?",
-    "groupRotation": "Si può ruotare un solo pezzo alla volta."
+    "confirmReset": "Scartare tutte le modifiche manuali e ripristinare la disposizione ottimizzata su tutte le lamiere?"
   },
   "common": {
     "auto": "Auto",
@@ -42,6 +41,7 @@
     "run": "Avvia",
     "stop": "Interrompi",
     "startNesting": "Avvia nesting",
+    "preparingCutouts": "Preparazione dei fori…",
     "stopNesting": "Interrompi nesting",
     "status": {
       "idle": "Inattivo",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "Richiede distanza tra i pezzi pari a zero e strategia multifoglio Auto. Si applica alle lamiere di lunghezza fissa o massima.",
     "allowCutoutNesting": "Annida nei ritagli interni",
     "cutoutNestingUnavailable": "Questa versione richiede un motore di nesting aggiornato per posizionare pezzi nei ritagli interni.",
-    "allowCutoutNestingHelp": "Sperimentale: prepara in background i posizionamenti nei ritagli, su un solo livello. All'avvio vengono usati solo i risultati pronti. I pezzi interni vengono spostati, ruotati ed eliminati insieme al pezzo esterno.",
+    "allowCutoutNestingHelp": "Sperimentale: prepara in background i posizionamenti nei ritagli, su un solo livello. Se la preparazione è ancora in corso all'avvio, il nesting parte automaticamente al termine della preparazione. I pezzi interni vengono spostati, ruotati ed eliminati insieme al pezzo esterno.",
     "favorSharedEdgesHelp": "Cerca di aumentare i bordi rettilinei condivisi senza usare più materiale. Richiede una distanza tra i pezzi pari a zero. Non unisce i percorsi di taglio DXF.",
     "favorSharedEdgesInactive": "Non attivo finché la spaziatura tra le parti è {{value}}. I bordi condivisi richiedono una spaziatura pari a zero.",
     "setSpacingToZero": "Imposta spaziatura a 0",
@@ -206,7 +206,24 @@
     "automaticCrashReportsHelp": "Se attivata, i rapporti sugli arresti anomali acquisiti localmente vengono inviati al riavvio dell'app dopo un arresto. I file DXF e i progetti di nesting non vengono inclusi intenzionalmente.",
     "resetDefaults": "Ripristina impostazioni predefinite",
     "apply": "Applica",
-    "saveFailed": "Impossibile salvare le impostazioni"
+    "saveFailed": "Impossibile salvare le impostazioni",
+    "cutCost": "Tempo e costo di taglio",
+    "cutSpeed": "Velocità di taglio",
+    "cutSpeedHelp": "Velocità media di taglio della macchina per questo materiale. Serve a stimare il tempo di taglio; 0 nasconde la stima.",
+    "pierceTime": "Tempo per foratura",
+    "machineRate": "Costo orario macchina",
+    "machineRateHelp": "Quanto ti costa un’ora di macchina. 0 nasconde la stima del costo.",
+    "perHour": "all’ora",
+    "pierceTimeHelp": "I valori predefiniti per materiale sono indicativi. Personalizza il tempo per la tua macchina.",
+    "pierceNone": "Nessuno (0 s)",
+    "pierceWood": "Legno, cartone, carta (0,1 s)",
+    "pierceAcrylic": "Acrilico, plastica (0,2 s)",
+    "pierceThinMetal": "Metallo sottile, fino a {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Metallo {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Metallo spesso, oltre {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Personalizzato…",
+    "costCurrency": "Valuta",
+    "noCurrency": "Nessuna"
   },
   "sheet": {
     "add": "Aggiungi foglio",
@@ -296,8 +313,6 @@
     "parts": "Parti",
     "utilization": "Utilizzo",
     "usedLength": "Lunghezza",
-    "cutLength": "Lunghezza di taglio",
-    "pierces": "Sfondamenti",
     "sheetSizeLabel": "Foglio",
     "exportTo": "Esporta in",
     "openFolder": "Apri cartella",
@@ -330,7 +345,12 @@
     "tooSmallToEngrave_one": "{{count}} pezzo troppo piccolo da incidere",
     "tooSmallToEngrave_many": "{{count}} pezzi troppo piccoli da incidere",
     "tooSmallToEngrave_other": "{{count}} pezzi troppo piccoli da incidere",
-    "error": "Errore: {{message}}"
+    "error": "Errore: {{message}}",
+    "cutTime": "Tempo di taglio",
+    "printSheetReport": "Rapporto fogli",
+    "printSheetReportHint": "Misure, parti e utilizzo per foglio",
+    "printEstimate": "Stima dei costi",
+    "printEstimateHint": "Tempo e costo di taglio per foglio, con le tariffe usate"
   },
   "preview": {
     "close": "Chiudi anteprima DXF",
@@ -408,7 +428,19 @@
     "material": "Materiale",
     "utilization": "Utilizzo",
     "noSheets": "Nessun foglio disponibile per la stampa",
-    "defaultJob": "Lavoro di nesting"
+    "defaultJob": "Lavoro di nesting",
+    "cutTime": "Tempo di taglio stimato",
+    "cutCost": "Costo di taglio stimato",
+    "estimateTitle": "Stima del costo di taglio",
+    "sheetSize": "Formato foglio ({{unit}})",
+    "cutLength": "Lunghezza di taglio",
+    "pierces": "Sfondamenti",
+    "time": "Tempo di taglio",
+    "cost": "Costo",
+    "total": "Totale",
+    "basis": "Base della stima",
+    "ratePerHour": "{{rate}} all’ora",
+    "estimateMethod": "Lunghezza di taglio ÷ velocità + perforazioni × tempo per perforazione. Esclude preparazione, spostamenti e incisione."
   },
   "diagnostics": {
     "unexpectedTitle": "Chiusura imprevista",

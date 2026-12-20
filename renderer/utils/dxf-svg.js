@@ -1,7 +1,9 @@
 (function attachNestDxfSvg(global) {
   'use strict';
 
-  const { getLineEndpoints, isPolylineClosed, polylineVerticesToPoints, splineToPoints, circleToPoints, TWO_PI } = global.NestDxfGeometry;
+  const geometry = global.NestDxfGeometry
+    || (typeof require === 'function' ? require('./dxf-geometry') : null);
+  const { getLineEndpoints, isPolylineClosed, polylineVerticesToPoints, splineToPoints, circleToPoints, TWO_PI } = geometry;
 
   // Short coordinate formatters used wherever SVG output is serialised.
   // f rounds to 3 decimal places; f1 to 1 — keeping the output compact
@@ -98,8 +100,9 @@
   // Dispatches to the correct SVG path builder for each DXF entity type and
   // returns a ready-to-embed SVG element string. Used to render decor items
   // (non-outline entities) inside shape preview thumbnails.
-  function entityToSVGStr(ent, ox, originMaxY, color) {
-    const sw = `stroke="${color}" stroke-width="0.8" opacity="0.85" fill="none"`;
+  // style replaces the preview stroke attributes (the SVG file export uses a hairline).
+  function entityToSVGStr(ent, ox, originMaxY, color, style = 'stroke-width="0.8" opacity="0.85"') {
+    const sw = `stroke="${color}" ${style} fill="none"`;
     switch (ent.type) {
       case 'LINE': {
         const endpoints = getLineEndpoints(ent);
@@ -121,12 +124,15 @@
         return d ? `<path d="${d}" ${sw} stroke-linecap="round"/>` : '';
       }
       case 'ELLIPSE': {
+        const { rx, ry, rotation, span, full, start, end } = geometry.ellipseGeometry(ent);
+        if (!full) {
+          const point = p => `${f(p.x - ox)},${f(originMaxY - p.y)}`;
+          const d = `M${point(start)} A${f(rx)},${f(ry)},${f(rotation)},${span > Math.PI ? 1 : 0},0,${point(end)}`;
+          return `<path d="${d}" ${sw}/>`;
+        }
         const cx = f(ent.center.x - ox);
         const cy = f(originMaxY - ent.center.y);
-        const rx = f(Math.sqrt(ent.majorAxisEndPoint.x ** 2 + ent.majorAxisEndPoint.y ** 2));
-        const ry = f(+rx * (ent.axisRatio || 1));
-        const ang = f(-Math.atan2(ent.majorAxisEndPoint.y, ent.majorAxisEndPoint.x) * 180 / Math.PI);
-        return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${ang} ${cx} ${cy})" ${sw}/>`;
+        return `<ellipse cx="${cx}" cy="${cy}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rotation)} ${cx} ${cy})" ${sw}/>`;
       }
       case 'SPLINE': {
         const d = splinePath(ent, ox, originMaxY);
@@ -145,7 +151,7 @@
     }
   }
 
-  global.NestDxfSvg = {
+  const api = {
     f,
     f1,
     mkRng,
@@ -155,4 +161,6 @@
     splinePath,
     entityToSVGStr,
   };
-})(window);
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else global.NestDxfSvg = api;
+})(typeof window !== 'undefined' ? window : globalThis);

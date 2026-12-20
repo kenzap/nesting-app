@@ -22,8 +22,7 @@
     "spacing": "取り消しました：部品間隔を確保してください。",
     "geometry": "取り消しました：形状を確認できませんでした。",
     "unavailable": "この配置はまだ編集できません。",
-    "confirmReset": "手動での変更をすべて破棄し、すべての板材で最適化された配置に戻しますか？",
-    "groupRotation": "回転は一度に1つの部品のみ可能です。"
+    "confirmReset": "手動での変更をすべて破棄し、すべての板材で最適化された配置に戻しますか？"
   },
   "common": {
     "auto": "自動",
@@ -42,6 +41,7 @@
     "run": "実行",
     "stop": "停止",
     "startNesting": "ネスティングを開始",
+    "preparingCutouts": "穴を準備中…",
     "stopNesting": "ネスティングを停止",
     "status": {
       "idle": "待機中",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "部品間隔をゼロ、複数板材の配置方式を自動にする必要があります。固定長または最大長の板材が対象です。",
     "allowCutoutNesting": "切り抜き内に配置",
     "cutoutNestingUnavailable": "このビルドで切り抜き内に配置するには、ネスティングエンジンの更新が必要です。",
-    "allowCutoutNestingHelp": "試験的機能：切り抜き内への1階層の配置をバックグラウンドで準備します。実行時には準備済みの結果のみを使用します。内側のパーツは外側のパーツと一緒に移動、回転、削除されます。",
+    "allowCutoutNestingHelp": "試験的機能：切り抜き内への1階層の配置をバックグラウンドで準備します。実行時にまだ準備中の場合は、準備が完了すると自動的にネスティングが始まります。内側のパーツは外側のパーツと一緒に移動、回転、削除されます。",
     "favorSharedEdgesHelp": "材料使用量を増やさずに共有する直線エッジを増やします。パーツ間隔をゼロにする必要があります。DXF の切断パスは結合しません。",
     "favorSharedEdgesInactive": "パーツ間隔が {{value}} の間は無効です。共通エッジにはパーツ間隔ゼロが必要です。",
     "setSpacingToZero": "間隔を 0 に設定",
@@ -204,7 +204,24 @@
     "automaticCrashReportsHelp": "有効にすると、クラッシュ後にアプリを再起動した際、ローカルに保存されたクラッシュレポートが送信されます。DXF ファイルやネスティングプロジェクトは意図的に含まれません。",
     "resetDefaults": "デフォルトにリセットする",
     "apply": "適用",
-    "saveFailed": "設定の保存に失敗しました"
+    "saveFailed": "設定の保存に失敗しました",
+    "cutCost": "切断時間とコスト",
+    "cutSpeed": "切断速度",
+    "cutSpeedHelp": "この材料でのマシンの平均切断速度。切断時間の見積もりに使います。0 で非表示。",
+    "pierceTime": "ピアス1回の時間",
+    "machineRate": "マシン時間単価",
+    "machineRateHelp": "マシン1時間あたりのコスト。0 でコスト見積もりを非表示。",
+    "perHour": "/時間",
+    "pierceTimeHelp": "材料別の設定値は目安です。機械に合わせてカスタム値を指定してください。",
+    "pierceNone": "なし (0 秒)",
+    "pierceWood": "木材・段ボール・紙 (0.1 秒)",
+    "pierceAcrylic": "アクリル・樹脂 (0.2 秒)",
+    "pierceThinMetal": "薄い金属 {{thin}} {{unit}} まで (0.5 秒)",
+    "pierceMetal": "金属 {{thin}}–{{thick}} {{unit}} (1 秒)",
+    "pierceThickMetal": "厚い金属 {{thick}} {{unit}} 超 (2 秒)",
+    "pierceCustom": "カスタム…",
+    "costCurrency": "通貨",
+    "noCurrency": "なし"
   },
   "sheet": {
     "add": "シートを追加",
@@ -289,8 +306,6 @@
     "parts": "パーツ",
     "utilization": "使用率",
     "usedLength": "使用長さ",
-    "cutLength": "切断長",
-    "pierces": "ピアス数",
     "sheetSizeLabel": "シートサイズ",
     "exportTo": "エクスポート先",
     "openFolder": "フォルダーを開く",
@@ -320,7 +335,12 @@
     "filesExported_other": "{{count}} 個のファイルを保存しました",
     "tooSmallToEngrave_one": "{{count}} 個の部品は小さすぎて刻印できません",
     "tooSmallToEngrave_other": "{{count}} 個の部品は小さすぎて刻印できません",
-    "error": "エラー: {{message}}"
+    "error": "エラー: {{message}}",
+    "cutTime": "切断時間",
+    "printSheetReport": "シートレポート",
+    "printSheetReportHint": "シートごとのサイズ、パーツ、使用率",
+    "printEstimate": "コスト見積",
+    "printEstimateHint": "シートごとの切断時間とコスト（使用した単価付き）"
   },
   "preview": {
     "close": "DXF プレビューを閉じる",
@@ -395,7 +415,19 @@
     "material": "材質",
     "utilization": "使用率",
     "noSheets": "印刷できるシートがありません",
-    "defaultJob": "ネスティングジョブ"
+    "defaultJob": "ネスティングジョブ",
+    "cutTime": "推定切断時間",
+    "cutCost": "推定切断コスト",
+    "estimateTitle": "切断コスト見積",
+    "sheetSize": "シートサイズ（{{unit}}）",
+    "cutLength": "切断長",
+    "pierces": "ピアス数",
+    "time": "切断時間",
+    "cost": "コスト",
+    "total": "合計",
+    "basis": "見積の根拠",
+    "ratePerHour": "{{rate}}/時間",
+    "estimateMethod": "切断長 ÷ 速度 + ピアス回数 × 1 回あたりのピアス時間。段取り、空送り、彫刻の時間は含みません。"
   },
   "diagnostics": {
     "unexpectedTitle": "予期しない終了",

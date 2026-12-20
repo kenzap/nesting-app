@@ -62,10 +62,24 @@ for (let trial; (trial = search.next());) {
 }
 search.consider({ strips: [{ item_count: 10, strip_width: 10 }] }, { inputPath: 'incomplete' });
 assert.equal(search.winner().inputPath, '3');
-assert.deepEqual(counts, [0, 5, 10, 3, 7]);
+assert.deepEqual(counts, [0, 5, 10, 3, 7, 3], 'the best trial is refined with the remaining time');
 assert.equal(seconds, 60);
 assert.equal(item.demand, 10);
 assert.equal(original.entities[2].vertices[0].bulge, -0.5);
+
+function trialTimes(globalTime) {
+  const items = [8, 7, 6].map((demand, id) => ({ ...item, id, demand }));
+  const search = createMirrorSearch({ items }, { globalTime });
+  const times = [];
+  for (let trial; (trial = search.next());) times.push(trial.time);
+  return times;
+}
+
+assert.deepEqual(trialTimes(10), [3, 3, 4]);
+assert.deepEqual(trialTimes(29), [4, 4, 4, 4, 4, 4, 5], 'short runs divide all time among trials');
+assert.deepEqual(trialTimes(30), [2, 2, 2, 2, 2, 2, 3, 15], 'refinement starts at 30 seconds');
+assert.deepEqual(trialTimes(31), [2, 2, 2, 2, 2, 2, 3, 16], 'refinement gets the odd second');
+
 const singles = createMirrorSearch({
   items: [0, 1, 2].map(id => ({ ...item, id, demand: 1 })),
 }, { globalTime: 60 });

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const window = { NestDxfGeometry: {}, addEventListener() {} };
+const window = { NestDxfGeometry: require('../renderer/utils/dxf-geometry'), addEventListener() {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../renderer/services/dxf-export-metadata-service.js'), 'utf8'), { window });
 const { recoverStraightContour, sharedStraightSegments, previewBoundaryLayer } = window.NestDxfExportMetadataService;
 const exact = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 40 }, { x: 0, y: 40 }];

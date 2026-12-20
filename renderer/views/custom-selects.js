@@ -125,13 +125,18 @@
           document.removeEventListener('pointerdown', handleOutsidePointer, true);
           document.removeEventListener('keydown', handleKeydown, true);
           window.removeEventListener('resize', close, true);
-          window.removeEventListener('scroll', close, true);
+          window.removeEventListener('scroll', handleScroll, true);
           if (openController?.close === close) openController = null;
         }
 
         function handleOutsidePointer(event) {
           if (wrapper.contains(event.target) || menu.contains(event.target)) return;
           close();
+        }
+
+        function handleScroll(event) {
+          // Scrolling a long list (e.g. currencies) leaves its trigger in place.
+          if (event.target !== menu) close();
         }
 
         function handleKeydown(event) {
@@ -145,7 +150,7 @@
         document.addEventListener('pointerdown', handleOutsidePointer, true);
         document.addEventListener('keydown', handleKeydown, true);
         window.addEventListener('resize', close, true);
-        window.addEventListener('scroll', close, true);
+        window.addEventListener('scroll', handleScroll, true);
         openController = { close };
       }
 

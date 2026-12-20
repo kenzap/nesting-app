@@ -22,8 +22,7 @@
     "spacing": "已取消：请保持零件间距。",
     "geometry": "已取消：无法校验此几何图形。",
     "unavailable": "暂时无法编辑此排样。",
-    "confirmReset": "放弃所有手动修改并恢复所有板材的优化排样？",
-    "groupRotation": "一次只能旋转一个零件。"
+    "confirmReset": "放弃所有手动修改并恢复所有板材的优化排样？"
   },
   "common": {
     "auto": "自动",
@@ -42,6 +41,7 @@
     "run": "运行",
     "stop": "停止",
     "startNesting": "开始排料",
+    "preparingCutouts": "正在准备孔洞…",
     "stopNesting": "停止排料",
     "status": {
       "idle": "就绪",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "要求零件间距为零，多板材策略设为自动。适用于固定长度或最大长度板材。",
     "allowCutoutNesting": "在内孔中排样",
     "cutoutNestingUnavailable": "此版本需要更新排样引擎才能在内孔中排样。",
-    "allowCutoutNestingHelp": "实验性功能：在后台准备内孔排样，仅支持一层嵌套。开始时只使用已准备好的结果。内部零件与外部零件一起移动、旋转和删除。",
+    "allowCutoutNestingHelp": "实验性功能：在后台准备内孔排样，仅支持一层嵌套。如果点击运行时仍在准备，准备完成后将自动开始排样。内部零件与外部零件一起移动、旋转和删除。",
     "favorSharedEdgesHelp": "尝试增加共用直边的长度，而不增加材料用量。要求零件间距为零。不会合并 DXF 切割路径。",
     "favorSharedEdgesInactive": "零件间距为 {{value}} 时不生效。共边要求零件间距为零。",
     "setSpacingToZero": "将间距设为 0",
@@ -204,7 +204,24 @@
     "automaticCrashReportsHelp": "启用后，应用会在崩溃后重新启动时发送本地保存的崩溃报告。报告不会主动包含 DXF 文件或排料项目。",
     "resetDefaults": "重置默认值",
     "apply": "应用",
-    "saveFailed": "保存设置失败"
+    "saveFailed": "保存设置失败",
+    "cutCost": "切割时间与成本",
+    "cutSpeed": "切割速度",
+    "cutSpeedHelp": "机器切割此材料的平均速度，用于估算切割时间；0 表示不显示。",
+    "pierceTime": "每次穿孔时间",
+    "machineRate": "机器费率",
+    "machineRateHelp": "机器每小时的成本。0 表示不显示成本估算。",
+    "perHour": "每小时",
+    "pierceTimeHelp": "材料预设值仅供参考。请选择“自定义”以匹配您的设备。",
+    "pierceNone": "无 (0 秒)",
+    "pierceWood": "木材、纸板、纸 (0.1 秒)",
+    "pierceAcrylic": "亚克力、塑料 (0.2 秒)",
+    "pierceThinMetal": "薄金属，{{thin}} {{unit}} 以内 (0.5 秒)",
+    "pierceMetal": "金属 {{thin}}–{{thick}} {{unit}} (1 秒)",
+    "pierceThickMetal": "厚金属，超过 {{thick}} {{unit}} (2 秒)",
+    "pierceCustom": "自定义…",
+    "costCurrency": "货币",
+    "noCurrency": "无"
   },
   "sheet": {
     "add": "添加板材",
@@ -289,8 +306,6 @@
     "parts": "零件",
     "utilization": "利用率",
     "usedLength": "使用长度",
-    "cutLength": "切割长度",
-    "pierces": "穿孔数",
     "sheetSizeLabel": "板材尺寸",
     "exportTo": "导出到",
     "openFolder": "打开文件夹",
@@ -320,7 +335,12 @@
     "filesExported_other": "已保存 {{count}} 个文件",
     "tooSmallToEngrave_one": "{{count}} 个零件太小，无法雕刻",
     "tooSmallToEngrave_other": "{{count}} 个零件太小，无法雕刻",
-    "error": "错误：{{message}}"
+    "error": "错误：{{message}}",
+    "cutTime": "切割时间",
+    "printSheetReport": "板材报告",
+    "printSheetReportHint": "每张板材的尺寸、零件和利用率",
+    "printEstimate": "成本估算",
+    "printEstimateHint": "每张板材的切割时间和成本，并列出所用费率"
   },
   "preview": {
     "close": "关闭 DXF 预览",
@@ -395,7 +415,19 @@
     "material": "材料",
     "utilization": "利用率",
     "noSheets": "没有可打印的板材",
-    "defaultJob": "排料任务"
+    "defaultJob": "排料任务",
+    "cutTime": "预计切割时间",
+    "cutCost": "预计切割成本",
+    "estimateTitle": "切割成本估算",
+    "sheetSize": "板材尺寸（{{unit}}）",
+    "cutLength": "切割长度",
+    "pierces": "穿孔数",
+    "time": "切割时间",
+    "cost": "成本",
+    "total": "合计",
+    "basis": "估算依据",
+    "ratePerHour": "每小时 {{rate}}",
+    "estimateMethod": "切割长度 ÷ 速度 + 穿孔次数 × 单次穿孔时间。不含准备、空移和雕刻时间。"
   },
   "diagnostics": {
     "unexpectedTitle": "意外关闭",

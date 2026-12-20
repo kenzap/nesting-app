@@ -22,8 +22,7 @@
     "spacing": "Annulé : respectez l’espacement entre pièces.",
     "geometry": "Annulé : géométrie impossible à vérifier.",
     "unavailable": "Ce placement ne peut pas encore être modifié.",
-    "confirmReset": "Abandonner toutes les modifications manuelles et restaurer le placement optimisé sur toutes les tôles ?",
-    "groupRotation": "La rotation s’applique à une seule pièce à la fois."
+    "confirmReset": "Abandonner toutes les modifications manuelles et restaurer le placement optimisé sur toutes les tôles ?"
   },
   "common": {
     "auto": "Auto",
@@ -42,6 +41,7 @@
     "run": "Lancer",
     "stop": "Arrêter",
     "startNesting": "Lancer l’imbrication",
+    "preparingCutouts": "Préparation des découpes…",
     "stopNesting": "Arrêter l’imbrication",
     "status": {
       "idle": "Prêt",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "Nécessite un espacement nul et la stratégie multi-tôles Auto. S’applique aux tôles de longueur fixe ou maximale.",
     "allowCutoutNesting": "Imbriquer dans les découpes intérieures",
     "cutoutNestingUnavailable": "Cette version nécessite un moteur d’imbrication mis à jour pour placer des pièces dans les découpes intérieures.",
-    "allowCutoutNestingHelp": "Expérimental : prépare en arrière-plan les placements dans les découpes, sur un seul niveau. Seuls les résultats prêts sont utilisés au lancement. Les pièces intérieures sont déplacées, pivotées et supprimées avec la pièce extérieure.",
+    "allowCutoutNestingHelp": "Expérimental : prépare en arrière-plan les placements dans les découpes, sur un seul niveau. Si la préparation est encore en cours au lancement, l’imbrication démarre automatiquement dès qu’elle se termine. Les pièces intérieures sont déplacées, pivotées et supprimées avec la pièce extérieure.",
     "favorSharedEdgesHelp": "Cherche à augmenter les bords droits communs sans utiliser plus de matière. Nécessite un espacement nul entre les pièces. Ne fusionne pas les trajectoires de découpe DXF.",
     "favorSharedEdgesInactive": "Inactif tant que l’espacement entre les pièces est de {{value}}. Les bords communs nécessitent un espacement nul.",
     "setSpacingToZero": "Définir l’espacement à 0",
@@ -206,7 +206,24 @@
     "apply": "Appliquer",
     "saveFailed": "Échec de l'enregistrement des paramètres",
     "lastCharacters_many": "{{count}} derniers caractères",
-    "firstCharacters_many": "{{count}} premiers caractères"
+    "firstCharacters_many": "{{count}} premiers caractères",
+    "cutCost": "Temps et coût de découpe",
+    "cutSpeed": "Vitesse de découpe",
+    "cutSpeedHelp": "Vitesse moyenne de découpe de votre machine pour ce matériau. Sert à estimer le temps de découpe ; 0 masque l’estimation.",
+    "pierceTime": "Temps par perçage",
+    "machineRate": "Taux horaire machine",
+    "machineRateHelp": "Ce que vous coûte une heure de machine. 0 masque l’estimation du coût.",
+    "perHour": "par heure",
+    "pierceTimeHelp": "Les préréglages par matériau sont indicatifs. Personnalisez la durée pour votre machine.",
+    "pierceNone": "Aucun (0 s)",
+    "pierceWood": "Bois, carton, papier (0,1 s)",
+    "pierceAcrylic": "Acrylique, plastiques (0,2 s)",
+    "pierceThinMetal": "Métal fin, jusqu’à {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Métal {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Métal épais, plus de {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Personnalisé…",
+    "costCurrency": "Devise",
+    "noCurrency": "Aucune"
   },
   "sheet": {
     "add": "Ajouter une tôle",
@@ -296,8 +313,6 @@
     "parts": "Pièces",
     "utilization": "Utilisation",
     "usedLength": "Longueur utilisée",
-    "cutLength": "Longueur de coupe",
-    "pierces": "Perçages",
     "sheetSizeLabel": "Taille de la tôle",
     "exportTo": "Exporter vers",
     "openFolder": "Ouvrir le dossier",
@@ -330,7 +345,12 @@
     "filesExported_many": "{{count}} fichiers enregistrés",
     "tooSmallToEngrave_one": "{{count}} pièce trop petite pour la gravure",
     "tooSmallToEngrave_other": "{{count}} pièces trop petites pour la gravure",
-    "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure"
+    "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure",
+    "cutTime": "Temps de découpe",
+    "printSheetReport": "Rapport des tôles",
+    "printSheetReportHint": "Dimensions, pièces et taux d’utilisation par tôle",
+    "printEstimate": "Estimation des coûts",
+    "printEstimateHint": "Temps et coût de découpe par tôle, avec les tarifs utilisés"
   },
   "preview": {
     "close": "Fermer l'aperçu DXF",
@@ -408,7 +428,19 @@
     "material": "Matériau",
     "utilization": "Utilisation",
     "noSheets": "Aucune tôle disponible à imprimer",
-    "defaultJob": "Projet d’imbrication"
+    "defaultJob": "Projet d’imbrication",
+    "cutTime": "Temps de découpe estimé",
+    "cutCost": "Coût de découpe estimé",
+    "estimateTitle": "Estimation du coût de découpe",
+    "sheetSize": "Format de tôle ({{unit}})",
+    "cutLength": "Longueur de coupe",
+    "pierces": "Perçages",
+    "time": "Temps de découpe",
+    "cost": "Coût",
+    "total": "Total",
+    "basis": "Base de l’estimation",
+    "ratePerHour": "{{rate}} par heure",
+    "estimateMethod": "Longueur de coupe ÷ vitesse + perçages × durée par perçage. Hors préparation, déplacements et gravure."
   },
   "diagnostics": {
     "unexpectedTitle": "Fermeture inattendue",
