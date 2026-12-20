@@ -267,6 +267,23 @@
     };
   }
 
+  // Number of chords for an arc of `radius` spanning `span` radians. Besides
+  // each caller's minimum count and maximum angular step, target 0.02 mm
+  // sagitta after unit normalization. The vertex cap takes precedence for
+  // very large radii. Full turns sample all four quadrants evenly.
+  const ARC_CHORD_TOLERANCE = 0.02;
+  const MAX_CHORDS_PER_TURN = 720;
+  function arcSegmentCount(radius, span, minSteps, maxStep) {
+    const sweep = Math.abs(span);
+    let steps = Math.max(minSteps, Math.ceil(sweep / maxStep));
+    if (Number.isFinite(radius) && radius > ARC_CHORD_TOLERANCE) {
+      const chordStep = 2 * Math.acos(1 - ARC_CHORD_TOLERANCE / radius);
+      steps = Math.max(steps, Math.ceil(sweep / chordStep));
+    }
+    if (Math.abs(sweep - TWO_PI) < 1e-10) return Math.min(MAX_CHORDS_PER_TURN, 4 * Math.ceil(steps / 4));
+    return Math.min(steps, Math.max(minSteps, Math.ceil(sweep / TWO_PI * MAX_CHORDS_PER_TURN)));
+  }
+
   // Converts a DXF polyline bulge value into a sequence of arc points so that
   // curved polyline segments are tessellated correctly. Bulge encodes tan(θ/4)
   // of the included arc angle, which this function decodes into centre + radius.
@@ -275,8 +292,7 @@
     const arc = bulgeToArcInfo(start, end, bulge);
     if (!arc) return [];
     const delta = arc.theta;
-    const step = (maxStepDeg * Math.PI) / 180;
-    const steps = Math.max(2, Math.ceil(Math.abs(delta) / step));
+    const steps = arcSegmentCount(arc.radius, delta, 2, (maxStepDeg * Math.PI) / 180);
     const points = [];
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
@@ -290,40 +306,41 @@
     return points;
   }
 
+  // Ellipse parameters are measured on the unrotated unit circle. Use the
+  // major axis and its perpendicular for the two scaled basis vectors.
+  function ellipseGeometry(ent) {
+    const { center, majorAxisEndPoint: major } = ent;
+    const ratio = Math.abs(ent.axisRatio || 1);
+    const rx = Math.hypot(major.x, major.y);
+    const rotation = -Math.atan2(major.y, major.x) * 180 / Math.PI;
+    const a = ent.startParameter ?? ent.startAngle ?? 0;
+    const b = ent.endParameter ?? ent.endAngle ?? TWO_PI;
+    const span = ((b - a) % TWO_PI + TWO_PI) % TWO_PI;
+    const full = span < 1e-10 || TWO_PI - span < 1e-10;
+    const at = t => ({
+      x: center.x + major.x * Math.cos(t) - major.y * ratio * Math.sin(t),
+      y: center.y + major.y * Math.cos(t) + major.x * ratio * Math.sin(t),
+    });
+    const start = at(full ? 0 : a);
+    return { rx, ry: rx * ratio, rotation, span: full ? TWO_PI : span, full, start, end: full ? start : at(b), startParam: a, at };
+  }
+
   // Tessellates a DXF ELLIPSE entity into a flat point array, handling the
   // rotation of the major axis and partial ellipses (start/end parameters).
   // Needed because the nesting solver works with point polygons, not parametric curves.
   function ellipseToPoints(ent, forceClosed = false) {
     if (!ent.center || !ent.majorAxisEndPoint) return [];
-    const rx = Math.hypot(ent.majorAxisEndPoint.x, ent.majorAxisEndPoint.y);
-    const ry = rx * Math.abs(ent.axisRatio || 1);
+    const { rx, ry, full, startParam, span, at } = ellipseGeometry(ent);
     if (rx < EPS || ry < EPS) return [];
-    const baseAngle = Math.atan2(ent.majorAxisEndPoint.y, ent.majorAxisEndPoint.x);
-    const startParam = ent.startParameter ?? ent.startAngle ?? 0;
-    const endParamRaw = ent.endParameter ?? ent.endAngle ?? TWO_PI;
-    const closed = forceClosed || Math.abs((endParamRaw - startParam) % TWO_PI) < 1e-4 ||
-      Math.abs(Math.abs(endParamRaw - startParam) - TWO_PI) < 1e-4;
-    const span = normalizeAngleSpan(startParam, endParamRaw, true);
-    const delta = closed ? TWO_PI : span.end - span.start;
-    const stepCount = Math.max(24, Math.ceil(Math.abs(delta) / (Math.PI / 18)));
+    const closed = forceClosed || full;
+    const delta = closed ? TWO_PI : span;
+    // Flattest point of the ellipse: largest radius of curvature, a²/b.
+    const stepCount = arcSegmentCount(Math.max(rx, ry) ** 2 / Math.min(rx, ry), delta, 24, Math.PI / 18);
     const points = [];
-    for (let i = 0; i <= stepCount; i++) {
-      if (!closed && i === stepCount) {
-        const angle = span.start + delta;
-        points.push({
-          x: ent.center.x + rx * Math.cos(angle) * Math.cos(baseAngle) - ry * Math.sin(angle) * Math.sin(baseAngle),
-          y: ent.center.y + rx * Math.cos(angle) * Math.sin(baseAngle) + ry * Math.sin(angle) * Math.cos(baseAngle),
-        });
-        break;
-      }
-      if (closed && i === stepCount) break;
-      const t = i / stepCount;
-      const angle = span.start + delta * t;
-      points.push({
-        x: ent.center.x + rx * Math.cos(angle) * Math.cos(baseAngle) - ry * Math.sin(angle) * Math.sin(baseAngle),
-        y: ent.center.y + rx * Math.cos(angle) * Math.sin(baseAngle) + ry * Math.sin(angle) * Math.cos(baseAngle),
-      });
+    for (let i = 0; i < stepCount; i++) {
+      points.push(at(startParam + delta * (i / stepCount)));
     }
+    if (!closed) points.push(at(startParam + delta));
     return dedupePoints(points, closed);
   }
 
@@ -435,11 +452,11 @@
     return dedupePoints(fallback.map(point => ({ x: point.x, y: point.y })), !!ent.closed);
   }
 
-  // Tessellates a CIRCLE into 48 evenly-spaced points so it can be treated as
+  // Tessellates a CIRCLE into at least 48 evenly-spaced points so it can be treated as
   // a closed polygon by the nesting solver and geometry helpers.
   function circleToPoints(ent) {
     if (!ent.center || !ent.radius || ent.radius < EPS) return [];
-    const steps = 48;
+    const steps = arcSegmentCount(ent.radius, TWO_PI, 48, TWO_PI / 48);
     const points = [];
     for (let i = 0; i < steps; i++) {
       const angle = (i / steps) * TWO_PI;
@@ -449,6 +466,106 @@
       });
     }
     return points;
+  }
+
+  // Chords cut into convex material. For the solver only, replace those
+  // chords with the intersections of consecutive tangents. Chords on the
+  // concave side already reserve enough space. Reverse the rule for holes.
+  // Work in unit-circle coordinates so the same construction covers ellipses.
+  function createNestingContour(entities, engravingLayer = null) {
+    const curves = [];
+    function add(center, rx, ry, rotation, start, span) {
+      if (!center || !(rx > EPS && ry > EPS) || !Number.isFinite(rx + ry + rotation + start + span)) return;
+      const reach = Math.max(rx, ry);
+      curves.push({ center, rx, ry, cos: Math.cos(rotation), sin: Math.sin(rotation), start, span,
+        minX: center.x - reach, minY: center.y - reach, maxX: center.x + reach, maxY: center.y + reach });
+    }
+    for (const e of entities) {
+      if (engravingLayer != null && e.layer === engravingLayer) continue;
+      if (e.type === 'CIRCLE' || e.type === 'ARC') {
+        const start = e.startAngle || 0;
+        const span = e.type === 'CIRCLE' ? TWO_PI : ((e.endAngle - start) % TWO_PI + TWO_PI) % TWO_PI;
+        add(e.center, e.radius, e.radius, 0, start, span || TWO_PI);
+      } else if (e.type === 'ELLIPSE' && e.center && e.majorAxisEndPoint) {
+        const { rx, ry, rotation, startParam, span } = ellipseGeometry(e);
+        add(e.center, rx, ry, -rotation * Math.PI / 180, startParam, span);
+      } else if (['LWPOLYLINE', 'POLYLINE'].includes(e.type) && e.vertices?.length) {
+        const n = e.vertices.length;
+        for (let i = 0; i < (isPolylineClosed(e) ? n : n - 1); i++) {
+          const a = e.vertices[i];
+          const arc = bulgeToArcInfo(a, e.vertices[(i + 1) % n], a.bulge);
+          if (arc) add(arc.center, arc.radius, arc.radius, 0, Math.min(arc.startAngle, arc.endAngle), Math.abs(arc.theta));
+        }
+      }
+    }
+
+    // On perforated parts, each hole usually has just one nearby source curve.
+    const index = curves.length > 32 && global.RBush ? new global.RBush().load(curves) : null;
+    return function nestingContour(points, hole = false) {
+      if (!curves.length || points.length < 4) return points;
+      const closed = samePoint(points[0], points.at(-1), EPS);
+      const ring = closed ? points.slice(0, -1) : points;
+      const n = ring.length;
+      const winding = Math.sign(polygonSignedArea(ring));
+      if (!winding) return points;
+      const side = hole ? -winding : winding;
+      const tangents = new Array(n);
+      const bounds = bboxFromPoints(ring);
+      // Allow the arrangement detector's snap grid and four-decimal input.
+      const tolerance = Math.min(0.05, 0.0001 + Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * 1e-5);
+      const nearby = index ? index.search({
+        minX: bounds.minX - tolerance, minY: bounds.minY - tolerance,
+        maxX: bounds.maxX + tolerance, maxY: bounds.maxY + tolerance,
+      }) : curves;
+      for (const curve of nearby) {
+        const { center, rx, ry, cos, sin, start, span } = curve;
+        const at = (u, v) => ({
+          x: center.x + cos * rx * u - sin * ry * v,
+          y: center.y + sin * rx * u + cos * ry * v,
+        });
+        const samples = ring.map(p => {
+          const dx = p.x - center.x, dy = p.y - center.y;
+          const u = (dx * cos + dy * sin) / rx, v = (dy * cos - dx * sin) / ry;
+          const length = Math.hypot(u, v);
+          if (!length || Math.abs(length - 1) * Math.max(rx, ry) > tolerance) return null;
+          return { u: u / length, v: v / length };
+        });
+        const matches = samples.map((a, i) => {
+          const b = samples[(i + 1) % n];
+          // A single straight chord between two arc endpoints is not an arc.
+          if (!a || !b || a.u * b.u + a.v * b.v < Math.cos(Math.PI / 12)) return false;
+          const mid = Math.atan2(a.v + b.v, a.u + b.u);
+          if (((mid - start) % TWO_PI + TWO_PI) % TWO_PI > span) return false;
+          return Math.sign(a.u * b.v - a.v * b.u);
+        });
+        if (span === TWO_PI && rx === ry && matches.every(direction => direction === winding)) {
+          // Rebuild a complete circle from its exact center and radius. A
+          // half-step phase puts the four axial tangencies on polygon edges.
+          const count = arcSegmentCount(rx, TWO_PI, 48, TWO_PI / 48);
+          const r = hole ? rx : rx / Math.cos(Math.PI / count);
+          const result = Array.from({ length: count }, (_, i) => {
+            const angle = winding * (i + (hole ? 0 : 0.5)) * TWO_PI / count;
+            return { x: center.x + r * Math.cos(angle), y: center.y + r * Math.sin(angle) };
+          });
+          return closed ? [...result, result[0]] : result;
+        }
+        for (let i = 0; i < n; i++) {
+          const a = samples[i], b = samples[(i + 1) % n];
+          if (matches[i] !== side || (matches[(i + n - 1) % n] !== side && matches[(i + 1) % n] !== side)) continue;
+          const divisor = 1 + a.u * b.u + a.v * b.v;
+          tangents[i] = { curve, point: at((a.u + b.u) / divisor, (a.v + b.v) / divisor) };
+        }
+      }
+      if (!tangents.some(Boolean)) return points;
+      const result = [];
+      for (let i = 0; i < n; i++) {
+        const tangent = tangents[i];
+        // Preserve the joins to straight edges and to different arcs.
+        if (!tangent || tangent.curve !== tangents[(i + n - 1) % n]?.curve) result.push(ring[i]);
+        if (tangent) result.push(tangent.point);
+      }
+      return closed ? [...result, result[0]] : result;
+    };
   }
 
   // Returns any one representative point from an entity without full tessellation.
@@ -635,11 +752,14 @@
     unionBBox,
     normalizeAngleSpan,
     bulgeToArcInfo,
+    arcSegmentCount,
     bulgeToPoints,
+    ellipseGeometry,
     ellipseToPoints,
     polylineVerticesToPoints,
     splineToPoints,
     circleToPoints,
+    createNestingContour,
     samplePoint,
     safeSamplePoint,
     vectorBetween,
