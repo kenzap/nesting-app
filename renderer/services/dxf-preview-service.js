@@ -975,7 +975,7 @@
               };
               data = applyPartLabelsToPreviewData(clonePreviewData(enriched), filename);
               file.shapes = clonePreviewData(data).shapes;
-              file.layers = clonePreviewData(data).layers;
+              file.layers = (parsed.layers || []).map(layer => ({ ...layer }));
               file._multiSketchDetection = !!settings.multiSketchDetection;
               file._sketchContourMethod = sketchContourMethod;
               file._shapeCacheVersion = DXF_SHAPE_CACHE_VERSION;
@@ -1001,7 +1001,8 @@
       if (!file) return;
       file.shapes = shapes.map(shape => ({ ...shape }));
       global.NestStore?.linkGeometry(shapes, file.shapes);
-      file.layers = layers.map(layer => ({ ...layer }));
+      // Preview-only engraving fallbacks must not become source layers on Apply.
+      if (!file.layers?.length) file.layers = layers.map(layer => ({ ...layer }));
       if (typeof global.getCurrentNestingSettings === 'function') {
         const settings = global.getCurrentNestingSettings();
         file._multiSketchDetection = !!settings.multiSketchDetection;
