@@ -114,35 +114,35 @@
     window.addEventListener('nest-status-changed', scheduleCutouts);
     window.addEventListener('nest-run-stopping', cancelCutouts);
 
-    function engravingLayerIndex(settings = getCurrentNestingSettings()) {
-      const raw = settings?.engravingLayer;
-      if (raw === 'off' || raw === false || raw == null || raw === '') return null;
-      const parsed = Number.parseInt(String(raw), 10);
-      return Number.isFinite(parsed) && parsed >= 1 ? parsed : 2;
+    function engravingLayerIndex(settings = getCurrentNestingSettings(), layers = []) {
+      return globalScope.NestSettings.engravingLayerPosition(settings?.engravingLayer, layers);
     }
 
-    function batchLayerTemplateAtIndex(targetIndex, excludeFileId = null) {
-      if (!Number.isFinite(targetIndex) || targetIndex < 1) return null;
+    // The engraving layer as another loaded file has it, so every file
+    // labels on the same layer name and colour.
+    function batchLayerTemplate(settings, excludeFileId = null) {
       for (const file of state.files || []) {
         if (excludeFileId && file?.id === excludeFileId) continue;
-        const layer = Array.isArray(file?.layers) ? file.layers[targetIndex - 1] : null;
+        const layers = Array.isArray(file?.layers) ? file.layers : [];
+        const index = engravingLayerIndex(settings, layers);
+        const layer = index === null ? null : layers[index - 1];
         if (layer?.name || layer?.color) return { ...layer };
       }
       return null;
     }
 
     function synthesizeEngravingLayer(layers, settings = getCurrentNestingSettings(), excludeFileId = null) {
-      const targetIndex = engravingLayerIndex(settings);
       const sourceLayers = Array.isArray(layers) ? layers.map(layer => ({ ...layer })) : [];
+      const targetIndex = engravingLayerIndex(settings, sourceLayers);
       if (targetIndex === null) return sourceLayers;
       if (sourceLayers[targetIndex - 1]?.name) return sourceLayers;
 
-      const batchTemplate = batchLayerTemplateAtIndex(targetIndex, excludeFileId);
+      const batchTemplate = batchLayerTemplate(settings, excludeFileId);
       const fallbackColor = FALLBACK_PALETTE.length
         ? FALLBACK_PALETTE[(targetIndex - 1) % FALLBACK_PALETTE.length]
         : '#4488FF';
       sourceLayers[targetIndex - 1] = {
-        name: batchTemplate?.name || `Layer ${targetIndex}`,
+        name: batchTemplate?.name || globalScope.NestSettings.engravingLayerName(settings?.engravingLayer) || `Layer ${targetIndex}`,
         color: batchTemplate?.color || sourceLayers[targetIndex - 1]?.color || fallbackColor,
         sourceColor: batchTemplate?.sourceColor ?? sourceLayers[targetIndex - 1]?.sourceColor,
       };
@@ -251,7 +251,7 @@
         const shapes = (prepareOnly ? file.shapes : await ensureFileShapes(file)).filter(shape => shape.visible !== false);
         // Resolve missing engraving layers in file order after the batch is ready.
         const layers = synthesizeEngravingLayer(file.layers || [], settings, file.id);
-        const engravingIndex = engravingLayerIndex(settings);
+        const engravingIndex = engravingLayerIndex(settings, layers);
         const engravingLayer = engravingIndex === null ? null : layers[engravingIndex - 1]?.name;
         shapes.forEach(shape => {
           const extractedPoints = sanitizePolygonPoints(shape.polygonPoints);
@@ -303,6 +303,8 @@
             holes: holeRings(shape.holes || [], settings.allowCutoutNesting ? 3 : 4),
             cutout_holes: holeRings(eligibleHoles),
             material_holes: holeRings(materialHoles),
+            // Left out of hole preparation, whose cache key is this payload.
+            ...(file.engraveImage && !prepareOnly ? { engrave_image: { ...file.engraveImage } } : {}),
           };
           if (settings.mirrorMode === 'mirrored') {
             items[itemId] = globalScope.NestPartMirroring.mirrorItem(items[itemId]);

@@ -294,17 +294,16 @@ function currentNestingSettings() {
 
 // Returns which layer index (1-based) is designated for part labels / engraving
 // marks, or null when engraving is turned off entirely.
-function engravingLayerIndex(settings = currentNestingSettings()) {
-  const raw = settings?.engravingLayer;
-  if (raw === 'off' || raw === false || raw == null || raw === '') return null;
-  const parsed = Number.parseInt(String(raw), 10);
-  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 2;
+function engravingLayerIndex(settings = currentNestingSettings(), layers = []) {
+  return window.NestSettings.engravingLayerPosition(settings?.engravingLayer, layers);
 }
 
-function batchLayerAtIndex(index) {
-  if (!Number.isFinite(index) || index < 1) return null;
+// The engraving layer as found in the first loaded file that has it.
+function batchEngravingLayer() {
   for (const file of state.files || []) {
-    const layer = Array.isArray(file?.layers) ? file.layers[index - 1] : null;
+    const layers = Array.isArray(file?.layers) ? file.layers : [];
+    const index = engravingLayerIndex(currentNestingSettings(), layers);
+    const layer = index === null ? null : layers[index - 1];
     if (layer?.name || layer?.color) return layer;
   }
   return null;
@@ -314,9 +313,9 @@ function batchLayerAtIndex(index) {
 // layer colour when present, then falls back through layers 2 → 1 → a constant
 // default so the label is always visible regardless of DXF layer setup.
 function resolveEngravingColor(layers = []) {
-  const idx = engravingLayerIndex();
+  const idx = engravingLayerIndex(currentNestingSettings(), layers);
   if (idx !== null && layers[idx - 1]?.color) return layers[idx - 1].color;
-  if (idx !== null && batchLayerAtIndex(idx)?.color) return batchLayerAtIndex(idx).color;
+  if (idx !== null && batchEngravingLayer()?.color) return batchEngravingLayer().color;
   if (idx !== null && FALLBACK_PALETTE.length) return FALLBACK_PALETTE[(idx - 1) % FALLBACK_PALETTE.length];
   if (layers[0]?.color) return layers[0].color;
   return DEFAULT_ENGRAVING_COLOR;
@@ -329,7 +328,7 @@ function engravingStyle(settings = currentNestingSettings()) {
   const raw = settings?.engravingStyle;
   if (raw === 'simple' || raw === 'stroked'
       || raw === 'last-char' || raw === 'last-two-chars' || raw === 'last-three-chars'
-      || raw === 'first-char' || raw === 'first-two-chars' || raw === 'first-three-chars') return raw;
+      || raw === 'first-char' || raw === 'first-two-chars' || raw === 'first-three-chars' || raw === 'none') return raw;
   return 'stroked';
 }
 
@@ -394,6 +393,15 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
   dom,
   schedulePersistJobState,
   hydrateFileShapesForList: dxfServiceApi.hydrateFileShapesForList,
+  showMessage(tone, text) {
+    setNestStatsTone(tone);
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
+  // A part's picture changed: redraw the sheet with it, keeping the view.
+  onEngraveImagesChanged() {
+    if (state.nestResult && state.sheets.length) canvasViewApi.showNestResult(state.activeStripIndex || 0, { preserveView: true });
+  },
 });
 
 // Out-of-date notice over the canvas once the parts list no longer matches
@@ -475,7 +483,7 @@ window.schedulePersistJobState = schedulePersistJobState;
 window.getCurrentNestingSettings = currentNestingSettings;
 window.getPartLabelText = partLabelFromName;
 window.getPartLabelConfig = (layers = []) => ({
-  enabled: engravingLayerIndex() !== null,
+  enabled: engravingLayerIndex() !== null && engravingStyle() !== 'none',
   color: resolveEngravingColor(layers),
   style: engravingStyle(),
 });

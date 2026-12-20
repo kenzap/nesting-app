@@ -64,6 +64,7 @@ const state = { files: [{ id: 'file', name: 'part.dxf', path: '/part.dxf',
   _shapeCacheVersion: 1, _multiSketchDetection: true, _sketchContourMethod: 'auto',
   shapes: [{ id: 'part', qty: 2, polygonPoints: approximate, exportEntities: entities, holes: [] }],
 }], sheets: [{ width: 3000, height: 1250 }] };
+window.NestSettings = require('../shared/settings');
 window.NestHelpers = {
   buildAllowedOrientations: () => [0, 90], sanitizePolygonPoints: p => p,
   clonePlain: clean, effectiveFileQty: () => 2,

@@ -13,8 +13,10 @@
     'partSpacing', 'sheetMargin', 'rotationStep', 'mirrorMode', 'mirrorParts', 'preferredAlignment',
     'favorSharedEdges', 'exactFitAssist', 'allowCutoutNesting', 'timeLimit', 'rngSeed', 'multiSheetStrategy',
     'sketchContourMethod', 'multiSketchDetection', 'cutSpeed', 'pierceTime', 'machineRate', 'costCurrency',
-    'exportFormat', 'joinConnectedLinework', 'removeSharedEdges',
+    'exportFormat', 'svgStyle', 'svgStartCorner', 'joinConnectedLinework', 'removeSharedEdges',
     'includeSheetOutline', 'engravingLayer', 'engravingStyle',
+    'kerfWidth', 'tabCount', 'tabWidth', 'cutPower', 'engraveSpeed', 'engravePower', 'laserPasses', 'laserMaxPower', 'laserMode',
+    'imageSpeed', 'imagePower', 'imageLinesPerMm', 'imageAngle', 'imageMode', 'imagePasses',
   ];
   const WIDTH_MODES = ['fixed', 'max', 'unlimited'];
 
@@ -46,6 +48,21 @@
   // Throws on anything that isn't a job file; returns { files, sheets, settings }.
   // ponytail: shapes are checked to be arrays of objects, not field by field;
   // the renderer already treats part names and DXF text as untrusted.
+  // A part's engraving picture: where it is and a small PNG preview.
+  function engraveImageOf(image) {
+    if (!image || typeof image !== 'object') return null;
+    const file = text(image.path, 4096);
+    const preview = text(image.preview, 2 * 1024 * 1024);
+    const width = Math.trunc(Number(image.width));
+    const height = Math.trunc(Number(image.height));
+    if (!file || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(preview)
+        || !(width > 0 && width <= 100000 && height > 0 && height <= 100000)) return null;
+    const engraveImage = globalScope.NestEngraveImage
+      || (typeof require === 'function' ? require('./engrave-image') : null);
+    const placement = engraveImage?.validPlacement(image.placement) || null;
+    return { path: file, name: text(image.name, 255) || 'image.png', width, height, preview, ...(placement ? { placement } : {}) };
+  }
+
   function readJobDocument(doc) {
     if (!doc || doc.app !== FORMAT.app || doc.type !== FORMAT.type) throw new Error('Not a nesting job file');
     if (doc.version !== FORMAT.version) throw new Error('Unsupported job file version');
@@ -67,6 +84,7 @@
         _sketchContourMethod: text(file._sketchContourMethod, 64) || null,
         _shapeCacheVersion: Number.isFinite(file._shapeCacheVersion) ? file._shapeCacheVersion : null,
         dxfUnits: file.dxfUnits && typeof file.dxfUnits === 'object' ? { ...file.dxfUnits } : null,
+        engraveImage: engraveImageOf(file.engraveImage),
       })),
       sheets: sheets.filter(sheet => sheet && typeof sheet === 'object').map(sheet => ({
         id: text(sheet.id, 128) || null,

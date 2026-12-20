@@ -10,6 +10,7 @@ const {
   withSecurityScopedAccess,
 } = require('../utils/security-scoped-bookmarks');
 const { t } = require('../i18n');
+const { readLaserGrblPresets } = require('../utils/laser-material-db');
 
 const MAX_DXF_BYTES = 200 * 1024 * 1024;
 const EXTERNAL_HOSTS = ['kenzap.com', 'github.com', 'reddit.com', 'linkedin.com'];
@@ -177,6 +178,9 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     hadPriorInstall();
     return sessionRequest('save', payload);
   });
+
+  // Machine and material presets from the user's LaserGRBL install, if any.
+  ipcMain.handle('laser-presets', () => readLaserGrblPresets(app.getPath('appData')));
 
   ipcMain.handle('write-debug-svg', async (event, payload) => {
     try {

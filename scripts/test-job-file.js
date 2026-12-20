@@ -63,6 +63,17 @@ const { validate } = require('../main/utils/cutout-validate');
 assert.doesNotThrow(() => validate(request, fit));
 assert.throws(() => validate(request, overlap), /collide/);
 
+// A part picture survives the round trip; a broken one is dropped.
+const picture = { path: 'C:/img/logo.png', name: 'logo.png', width: 400, height: 200, preview: 'data:image/png;base64,iVBORw0KGgo=', placement: { dx: -3, dy: 4.5, w: 40, h: 12, rotation: 30, dims: [{ ring: 0, seg: 3 }, { ring: 1, seg: 0 }] } };
+const pictured = readJobDocument(JSON.parse(JSON.stringify(createJobDocument({ files: [{ id: 'p', name: 'p.dxf', engraveImage: picture }], sheets: [] }, settings))));
+assert.deepEqual(pictured.files[0].engraveImage, picture);
+for (const broken of [{ ...picture, preview: 'javascript:alert(1)' }, { ...picture, width: 0 }, { ...picture, path: '' }, 'logo.png']) {
+  const doc2 = JSON.parse(JSON.stringify(createJobDocument({ files: [{ id: 'p', name: 'p.dxf', engraveImage: broken }], sheets: [] }, settings)));
+  assert.equal(readJobDocument(doc2).files[0].engraveImage, null);
+}
+// A bad placement is dropped (the picture fits the part again).
+const unplaced = readJobDocument(JSON.parse(JSON.stringify(createJobDocument({ files: [{ id: 'p', name: 'p.dxf', engraveImage: { ...picture, placement: { dx: 'x', dy: 0, w: -1 } } }], sheets: [] }, settings))));
+assert.equal(unplaced.files[0].engraveImage.placement, undefined);
 assert.throws(() => readJobDocument({ app: 'other' }), /Not a nesting job/);
 assert.throws(() => readJobDocument({ ...doc, version: 2 }), /Unsupported/);
 assert.throws(() => readJobDocument(null), /Not a nesting job/);

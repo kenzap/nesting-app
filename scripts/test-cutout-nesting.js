@@ -224,7 +224,7 @@ async function testBackground() {
       _multiSketchDetection:false,_sketchContourMethod:'auto',shapes:[{id:`shape${i.id}`,qty:i.demand,polygonPoints:i.shape.data.map(([x,y])=>({x,y})),
         exportEntities:exportsById[i.id].entities,holes:exportsById[i.id].holes.map(h=>({points:h.map(([x,y])=>({x,y})),
           nestingEligible:true,sourceLayers:['Parent']}))}]})),sheets:[]};
-  const win={NestPartMirroring:require('../shared/part-mirroring'),
+  const win={NestPartMirroring:require('../shared/part-mirroring'),NestSettings:require('../shared/settings'),
     NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
     NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
@@ -308,6 +308,13 @@ async function testBackground() {
     assert.equal(marked.exportItems[0].cutout_holes.length,0,'rendering must not authorize nesting');
     assert.equal(marked.exportItems[0].material_holes[0][0][0],hole[0][0]);
   }
+  // The same layer picked by name (any case) instead of by position.
+  state.files[0].layers=[{name:'MARK'},{name:'Parent'}];
+  state.settings.engravingLayer='name:mark';
+  const named=await service.buildPlacementPayload({prepareOnly:true});
+  assert.equal(named.exportItems[0].material_holes.length,1,'a layer picked by name works like its position');
+  assert.equal(named.exportItems[0].material_holes[0][0][0],hole[0][0],'the named layer, not the 2nd one, is engraved');
+  state.files[0].layers=[{name:'Parent'},{name:'MARK'}];
   state.settings.engravingLayer='1';
   hostShape.holes.pop();
   assert.equal((await service.buildPlacementPayload({prepareOnly:true})).exportItems[0].material_holes.length,0,
@@ -348,7 +355,7 @@ async function testRetriesAndIndicator() {
   const win={NestI18n:{t:key=>key},document:{getElementById:()=>button,
     querySelector:selector=>selector.endsWith('.status-dot')?dot:label},
     NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
-    NestPartMirroring:require('../shared/part-mirroring'),
+    NestPartMirroring:require('../shared/part-mirroring'),NestSettings:require('../shared/settings'),
     NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
     NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},

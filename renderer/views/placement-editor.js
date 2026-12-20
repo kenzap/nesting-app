@@ -286,7 +286,8 @@
         const details = root.NestCutoutPackages.detailRings(item);
         const detailPath = details.length
           ? `<path d="${details.map(path).join(' ')}" fill="none" data-part-details="true" vector-effect="non-scaling-stroke"/>` : '';
-        definitions.set(p.item_id, `<g id="item_${Number(p.item_id)}"><path d="${d}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/>${detailPath}</g>`);
+        const picture = root.NestEngraveImage?.svgImages(item.export, p.item_id, d) || '';
+        definitions.set(p.item_id, `<g id="item_${Number(p.item_id)}"><path d="${d}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/>${picture}${detailPath}</g>`);
         const [x, y] = p.transformation.translation;
         return `<g data-placement-source-index="${id}" class="manual-placement${active && selection.has(id) ? ' selected' : ''}"><use href="#item_${Number(p.item_id)}" transform="translate(${x + margin} ${y + margin}) rotate(${p.transformation.rotation})" fill="${color?.fill || colors.partFill}" stroke="${color?.stroke || colors.partStroke}" color="${color?.stroke || colors.partStroke}" stroke-width="1"/></g>`;
       }).join('');

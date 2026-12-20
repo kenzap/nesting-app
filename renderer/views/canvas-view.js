@@ -89,6 +89,27 @@
       });
     }
 
+    // Each part's engraving picture (shared/engrave-image.js), drawn in its
+    // definition so every placed copy shows it turned with the part.
+    function addPartImages(svg) {
+      const items = state.lastPlacementExportItems;
+      if (!items || typeof items !== 'object') return svg;
+      const bounds = values => {
+        const xs = [], ys = [];
+        for (let i = 0; i + 1 < values.length; i += 2) { xs.push(values[i]); ys.push(values[i + 1]); }
+        return xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : null;
+      };
+      return svg.replace(/(<g id="item_(\d+)">\s*<path[^>]*?\bd="([^"]*)"[^>]*\/>)/g, (match, head, id, d) => {
+        const item = items[id];
+        if (!(item?.engrave_image || item?.cutout_children?.some(child => child?.export?.engrave_image)) || !Array.isArray(item.polygon)) return match;
+        // Same guard as the holes: only on a path drawn where the outline is.
+        const pathBox = bounds((d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number));
+        const outlineBox = bounds(item.polygon.flat().map(Number));
+        if (!pathBox || !outlineBox || pathBox.some((value, i) => !(Math.abs(value - outlineBox[i]) < 1e-3))) return match;
+        return head + globalScope.NestEngraveImage.svgImages(item, id, d);
+      });
+    }
+
     function previewThemeColors() {
       if (isLightTheme()) {
         // Light-theme palette follows the "paper on desk" convention used by
@@ -568,6 +589,7 @@
         );
       }
       styled = addPartHoles(styled);
+      styled = addPartImages(styled);
       // Apply the vertical flip last so it is guaranteed to survive every
       // preceding regex pass and cannot be defeated by any DOM round-trip.
       styled = flipSolverSvgVertically(styled);

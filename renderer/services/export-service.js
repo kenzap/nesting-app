@@ -49,6 +49,9 @@
     function exportErrorMessage(error) {
       if (['EBUSY', 'EPERM', 'EACCES', 'EROFS'].includes(error.code)) return t('export.writeBlocked');
       if (['ENOSPC', 'EDQUOT'].includes(error.code)) return t('export.diskFull');
+      if (error.code === 'NO_CUT_SPEED') return t('export.noCutSpeed');
+      if (error.code === 'IMAGE_MISSING') return t('export.imageMissing', { name: error.message });
+      if (error.code === 'IMAGE_TOO_LARGE') return t('export.imageTooLarge');
       return error.message || t('export.exportFailed');
     }
 
@@ -281,7 +284,19 @@
         includeSheetOutline: !!settings.includeSheetOutline,
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
-        exportFormat: settings.exportFormat === 'svg' ? 'svg' : 'dxf',
+        exportFormat: ['svg', 'gcode'].includes(settings.exportFormat) ? settings.exportFormat : 'dxf',
+        laser: {
+          kerfWidth: settings.kerfWidth, tabCount: settings.tabCount, tabWidth: settings.tabWidth,
+          cutSpeed: settings.cutSpeed, cutPower: settings.cutPower, engraveSpeed: settings.engraveSpeed,
+          engravePower: settings.engravePower, passes: settings.laserPasses, maxPower: settings.laserMaxPower,
+          mode: settings.laserMode,
+          image: {
+            speed: settings.imageSpeed, power: settings.imagePower, linesPerMm: settings.imageLinesPerMm,
+            angles: String(settings.imageAngle).split(',').map(Number), mode: settings.imageMode, passes: settings.imagePasses,
+          },
+        },
+        svgStyle: settings.svgStyle,
+        svgStartCorner: settings.svgStartCorner,
       };
     }
 

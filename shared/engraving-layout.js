@@ -504,6 +504,8 @@
    *   the full text so the engraving is never blank.
    */
   function engravingLabelText(text, style) {
+    // 'none': the engraving layer keeps only what is drawn on it.
+    if (style === 'none') return '';
     const str = String(text || '');
     const sliceStyle = CONTENT_SLICE_STYLES[style];
     if (!sliceStyle) return str;

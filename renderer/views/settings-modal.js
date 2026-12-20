@@ -11,7 +11,7 @@
     } = globalScope.NestUnits;
     const settingsFields = dom.settingsFields;
     // cutSpeed is mm/min, so it converts like a length (in/min in imperial).
-    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin', 'cutSpeed']);
+    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin', 'cutSpeed', 'kerfWidth', 'tabWidth', 'engraveSpeed', 'imageSpeed']);
     const measurementSystemField = settingsFields.find(field => field.dataset.settingKey === 'measurementSystem');
     let displayedSpeed = null;
     const currencyField = settingsFields.find(field => field.dataset.settingKey === 'costCurrency');
@@ -37,6 +37,9 @@
     const sharedEdgesField = settingsFields.find(field => field.dataset.settingKey === 'favorSharedEdges');
     const exactFitField = settingsFields.find(field => field.dataset.settingKey === 'exactFitAssist');
     const strategyField = settingsFields.find(field => field.dataset.settingKey === 'multiSheetStrategy');
+    const exportFormatField = settingsFields.find(field => field.dataset.settingKey === 'exportFormat');
+    const svgStyleField = settingsFields.find(field => field.dataset.settingKey === 'svgStyle');
+    const joinLineworkField = settingsFields.find(field => field.dataset.settingKey === 'joinConnectedLinework');
     const cutoutField = settingsFields.find(field => field.dataset.settingKey === 'allowCutoutNesting');
     const partSpacingField = settingsFields.find(field => field.dataset.settingKey === 'partSpacing');
     const t = globalScope.NestI18n.t;
@@ -137,15 +140,72 @@
           field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '1' : '100';
           return;
         }
-        if (!lengthSettingKeys.has(field.dataset.settingKey)) return;
+        // Only the spacing fields share this step; the others keep their own.
+        if (!['partSpacing', 'sheetMargin'].includes(field.dataset.settingKey)) return;
         field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.5';
         // Inches are typed to 0.001 but stepped by 0.01 with − / +.
         field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '0.01' : '';
       });
     }
 
+    // The layer names found in the loaded DXFs, offered after the layer
+    // positions; a saved name stays listed even when no file has it.
+    function fillEngravingLayerNames(current) {
+      const field = settingsFields.find(entry => entry.dataset.settingKey === 'engravingLayer');
+      if (!field) return;
+      field.querySelector('optgroup[data-layer-names]')?.remove();
+      const byName = new Map();
+      for (const file of state.files || []) {
+        for (const layer of file.layers || []) {
+          const name = String(layer?.name || '').trim();
+          // "Layer 2" and the like are made up for labels, not in the file.
+          if (!name || /^Layer \d+$/.test(name)) continue;
+          if (!byName.has(name.toLowerCase())) byName.set(name.toLowerCase(), name);
+        }
+      }
+      const currentName = globalScope.NestSettings.engravingLayerName(current);
+      if (currentName) byName.set(currentName.toLowerCase(), currentName);
+      if (!byName.size) return;
+      const group = document.createElement('optgroup');
+      group.dataset.layerNames = '';
+      group.label = t('settings.layerByName');
+      group.append(...[...byName.values()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .map(name => new Option(name, `name:${name}`)));
+      field.append(group);
+    }
+
+    // One sweep direction per image pass: as many selects as passes, kept in
+    // the hidden imageAngle field as e.g. '0,90'. A new pass repeats the last
+    // direction.
+    const imageAngleField = settingsFields.find(field => field.dataset.settingKey === 'imageAngle');
+    const imagePassesField = settingsFields.find(field => field.dataset.settingKey === 'imagePasses');
+    const imagePassDirections = document.getElementById('imagePassDirections');
+    const IMAGE_DIRECTIONS = [
+      ['0', 'settings.imageAngleHorizontal'], ['90', 'settings.imageAngleVertical'],
+      ['45', 'settings.imageAngleDiagonalUp'], ['135', 'settings.imageAngleDiagonalDown'],
+    ];
+    function renderImageDirections() {
+      if (!imageAngleField || !imagePassDirections) return;
+      const passes = Math.min(10, Math.max(1, Math.trunc(Number(imagePassesField?.value)) || 1));
+      const angles = imageAngleField.value.split(',').filter(angle => IMAGE_DIRECTIONS.some(([value]) => value === angle));
+      imagePassDirections.replaceChildren(...Array.from({ length: passes }, (_, pass) => {
+        const select = document.createElement('select');
+        select.append(...IMAGE_DIRECTIONS.map(([value, key]) => new Option(passes > 1 ? `${pass + 1}. ${t(key)}` : t(key), value)));
+        select.value = angles[pass] || angles[angles.length - 1] || '0';
+        select.setAttribute('aria-label', t('settings.imagePassDirection', { pass: pass + 1 }));
+        select.disabled = imageAngleField.disabled;
+        select.addEventListener('change', writeImageDirections);
+        return select;
+      }));
+      writeImageDirections();
+    }
+    function writeImageDirections() {
+      imageAngleField.value = [...imagePassDirections.querySelectorAll('select')].map(select => select.value).join(',');
+    }
+
     // Populate the form on open and reset.
     function applySettingsToDialog(settings) {
+      fillEngravingLayerNames(settings?.engravingLayer);
       const preference = settings.measurementSystem || SETTINGS_DEFAULTS.measurementSystem;
       if (measurementSystemField) applySettingFieldValue(measurementSystemField, preference);
       dialogUnitSystem = resolveMeasurementSystem(preference);
@@ -157,6 +217,8 @@
       });
       updateSharedEdgesAvailability();
       updateExactFitAvailability();
+      updateSvgRows();
+      renderImageDirections();
       showPierceTimePreset();
       if (cutoutField) cutoutField.disabled = state.supportsCutoutNesting === false;
       const cutoutHint = document.getElementById('cutoutUnavailableHint');
@@ -182,6 +244,29 @@
           value: `${partSpacingField.value} ${unitLabel(dialogUnitSystem)}`,
         });
       }
+    }
+
+    // SVG-only options stay out of the way while exporting DXF. Laser SVGs
+    // always join paths (export-dxf.js), so that switch is shown as inert
+    // without changing its saved value, which still applies to DXF.
+    function updateSvgRows() {
+      const svg = exportFormatField?.value === 'svg';
+      const gcode = exportFormatField?.value === 'gcode';
+      const show = (selector, visible) => document.querySelectorAll(selector).forEach(row => { row.style.display = visible ? '' : 'none'; });
+      show('[data-svg-only]', svg);
+      // G-code options stay in view, greyed out until G-code is the export format.
+      document.querySelectorAll('[data-gcode-only]').forEach(row => {
+        row.classList.toggle('is-disabled', !gcode);
+        row.querySelectorAll('input, select, button').forEach(control => { control.disabled = !gcode; });
+        row.querySelectorAll('input').forEach(input => input.nestStepper?.refresh());
+      });
+      const gcodeHint = document.getElementById('gcodeOnlyHint');
+      if (gcodeHint) gcodeHint.hidden = gcode;
+      show('[data-laser-order]', svg || gcode);
+      const laser = (svg && svgStyleField?.value === 'laser') || gcode;
+      if (joinLineworkField) joinLineworkField.disabled = laser;
+      const hint = document.getElementById('joinLineworkLaserHint');
+      if (hint) hint.hidden = !laser;
     }
 
     function setSpacingToZeroForSharedEdges() {
@@ -404,16 +489,43 @@
 
     // Wires open, close, apply, and reset buttons for the settings modal.
     // Apply persists the form values and fires onSettingsApplied so previews refresh immediately.
+    // Fills dialog fields from a laser preset (laser-presets.js); saved on Apply.
+    function applyPresetValues(values) {
+      for (const [key, value] of Object.entries(values)) {
+        const field = settingsFields.find(entry => entry.dataset.settingKey === key);
+        if (!field) continue;
+        applySettingFieldValue(field, value, dialogUnitSystem);
+        field.nestStepper?.refresh();
+        // Flash the row so a change on this or another page is noticed.
+        const row = field.closest('.setting-row');
+        row?.classList.remove('preset-flash');
+        void row?.offsetWidth;
+        row?.classList.add('preset-flash');
+        // Dropped once played, or it would replay each time the page is shown.
+        row?.addEventListener('animationend', () => row.classList.remove('preset-flash'), { once: true });
+      }
+    }
+
     function bind() {
+      globalScope.NestLaserPresets?.createLaserPresets({
+        apply: applyPresetValues,
+        read: key => {
+          const field = settingsFields.find(entry => entry.dataset.settingKey === key);
+          return field ? settingFieldValue(field) : undefined;
+        },
+      }).bind();
       // Number fields get the same − | + stepper as part quantities.
       settingsFields
         .filter(field => field.type === 'number' && field.parentElement?.classList.contains('input-with-unit'))
         .forEach(field => globalScope.NestQtyStepper?.enhanceNumberField(field));
+      imagePassesField?.addEventListener('input', renderImageDirections);
       partSpacingField?.addEventListener('input', () => {
         updateSharedEdgesAvailability();
         updateExactFitAvailability();
       });
       strategyField?.addEventListener('change', updateExactFitAvailability);
+      exportFormatField?.addEventListener('change', updateSvgRows);
+      svgStyleField?.addEventListener('change', updateSvgRows);
       pierceTimePreset?.addEventListener('change', () => {
         const custom = pierceTimePreset.value === 'custom';
         document.getElementById('pierceTimeCustom').hidden = !custom;

@@ -81,6 +81,7 @@
           _sketchContourMethod: file._sketchContourMethod || null,
           _shapeCacheVersion: Number.isFinite(file._shapeCacheVersion) ? file._shapeCacheVersion : null,
           dxfUnits: file.dxfUnits ? { ...file.dxfUnits } : null,
+          engraveImage: file.engraveImage ? { ...file.engraveImage } : null,
         }));
     }
 

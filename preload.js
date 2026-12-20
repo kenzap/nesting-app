@@ -92,6 +92,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveJobFile: (payload) => ipcRenderer.invoke('save-job-file', payload),
   openJobFile: (options) => ipcRenderer.invoke('open-job-file', options),
   pickRecentJob: (position) => ipcRenderer.invoke('pick-recent-job', position),
+  laserPresets: () => ipcRenderer.invoke('laser-presets'),
+  chooseEngraveImage: (options) => ipcRenderer.invoke('choose-engrave-image', options),
   writeDebugSVG: (payload) => ipcRenderer.invoke('write-debug-svg', payload),
   writeDebugJSON: (payload) => ipcRenderer.invoke('write-debug-json', payload),
   getNativeEngineInfo: () => ipcRenderer.invoke('get-native-engine-info'),
