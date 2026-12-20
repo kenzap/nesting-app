@@ -418,7 +418,10 @@
   "dialog": {
     "selectDxf": "DXF Dosyalarını Seç",
     "dxfFiles": "DXF Dosyaları",
-    "chooseExportFolder": "Dışa Aktarma Klasörünü Seç"
+    "chooseExportFolder": "Dışa Aktarma Klasörünü Seç",
+    "jobFiles": "Yerleştirme işleri",
+    "saveJob": "İşi kaydet",
+    "openJob": "İşi aç"
   },
   "report": {
     "estimatedCutLength": "Tahmini kesim uzunluğu",
@@ -567,5 +570,16 @@
     "optInUpdatesTitle": "Önemli güncellemeleri e-postayla bildirin",
     "optInUpdatesHint": "Önemli özellikler ve iyileştirmeler hakkında haberler.",
     "privacyNote": "Onay verirseniz e-postanız, kurulum tercihleriniz, uygulama sürümü ve işletim sisteminiz Kenzap'a gönderilir. DXF dosyalarınız gönderilmez."
+  },
+  "jobs": {
+    "open": "İşi aç (Ctrl+O)",
+    "save": "İşi kaydet (Ctrl+S)",
+    "saved": "İş kaydedildi: {{name}}",
+    "opened": "İş açıldı: {{name}}. Yerleştirmek için çalıştırın.",
+    "saveFailed": "İş kaydedilemedi. {{error}}",
+    "openFailed": "İş açılamadı. {{error}}",
+    "nothingToSave": "İşi kaydetmeden önce parça ekleyin.",
+    "busy": "İş açmadan önce çalışmayı durdurun.",
+    "browse": "Aç…"
   }
 }

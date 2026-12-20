@@ -418,7 +418,10 @@
   "dialog": {
     "selectDxf": "Pilih file DXF",
     "dxfFiles": "File DXF",
-    "chooseExportFolder": "Pilih folder ekspor"
+    "chooseExportFolder": "Pilih folder ekspor",
+    "jobFiles": "Pekerjaan nesting",
+    "saveJob": "Simpan pekerjaan",
+    "openJob": "Buka pekerjaan"
   },
   "report": {
     "estimatedCutLength": "Perkiraan panjang potong",
@@ -567,5 +570,16 @@
     "optInUpdatesTitle": "Kirim kabar pembaruan utama lewat email",
     "optInUpdatesHint": "Kabar tentang fitur dan peningkatan penting.",
     "privacyNote": "Jika Anda setuju, email, pilihan pengaturan, versi aplikasi, dan sistem operasi Anda akan dikirim ke Kenzap. File DXF Anda tidak dikirim."
+  },
+  "jobs": {
+    "open": "Buka pekerjaan (Ctrl+O)",
+    "save": "Simpan pekerjaan (Ctrl+S)",
+    "saved": "Pekerjaan disimpan: {{name}}",
+    "opened": "Pekerjaan dibuka: {{name}}. Jalankan untuk nesting.",
+    "saveFailed": "Tidak dapat menyimpan pekerjaan. {{error}}",
+    "openFailed": "Tidak dapat membuka pekerjaan. {{error}}",
+    "nothingToSave": "Tambahkan part sebelum menyimpan pekerjaan.",
+    "busy": "Hentikan proses sebelum membuka pekerjaan.",
+    "browse": "Buka…"
   }
 }

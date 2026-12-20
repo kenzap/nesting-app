@@ -390,6 +390,12 @@
       hydrateFileShapesForList,
       buildPlacementPayload,
       exportPlacementJSON,
+      // Prepared hole fills, saved in job files so reopening skips the preparation.
+      getPreparedCutouts: () => [...preparedCutouts],
+      setPreparedCutouts(entries = []) {
+        preparedCutouts.clear();
+        for (const [key, result] of entries) preparedCutouts.set(key, result);
+      },
     };
   }
 

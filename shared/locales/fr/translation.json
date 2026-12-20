@@ -431,7 +431,10 @@
   "dialog": {
     "selectDxf": "Sélectionner des fichiers DXF",
     "dxfFiles": "Fichiers DXF",
-    "chooseExportFolder": "Choisir le dossier d’exportation"
+    "chooseExportFolder": "Choisir le dossier d’exportation",
+    "jobFiles": "Travaux d’imbrication",
+    "saveJob": "Enregistrer le travail",
+    "openJob": "Ouvrir un travail"
   },
   "report": {
     "estimatedCutLength": "Longueur de coupe estimée",
@@ -580,5 +583,16 @@
     "optInUpdatesTitle": "Recevoir les mises à jour majeures par e-mail",
     "optInUpdatesHint": "Des nouvelles sur les fonctionnalités et améliorations importantes.",
     "privacyNote": "Si vous acceptez, votre e-mail, vos choix de configuration, la version de l’application et votre système d’exploitation seront envoyés à Kenzap. Vos fichiers DXF ne seront pas envoyés."
+  },
+  "jobs": {
+    "open": "Ouvrir un travail (Ctrl+O)",
+    "save": "Enregistrer le travail (Ctrl+S)",
+    "saved": "Travail enregistré : {{name}}",
+    "opened": "Travail ouvert : {{name}}. Lancez l’imbrication.",
+    "saveFailed": "Impossible d’enregistrer le travail. {{error}}",
+    "openFailed": "Impossible d’ouvrir le travail. {{error}}",
+    "nothingToSave": "Ajoutez des pièces avant d’enregistrer un travail.",
+    "busy": "Arrêtez l’imbrication avant d’ouvrir un travail.",
+    "browse": "Ouvrir…"
   }
 }

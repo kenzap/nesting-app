@@ -418,7 +418,10 @@
   "dialog": {
     "selectDxf": "选择 DXF 文件",
     "dxfFiles": "DXF 文件",
-    "chooseExportFolder": "选择导出文件夹"
+    "chooseExportFolder": "选择导出文件夹",
+    "jobFiles": "排样任务",
+    "saveJob": "保存任务",
+    "openJob": "打开任务"
   },
   "report": {
     "estimatedCutLength": "预计切割长度",
@@ -567,5 +570,16 @@
     "optInUpdatesTitle": "通过邮件接收重要更新",
     "optInUpdatesHint": "有关重要功能和改进的消息。",
     "privacyNote": "如果您同意，您的邮箱、设置选项、应用版本和操作系统将发送给 Kenzap。您的 DXF 文件不会发送。"
+  },
+  "jobs": {
+    "open": "打开任务 (Ctrl+O)",
+    "save": "保存任务 (Ctrl+S)",
+    "saved": "任务已保存：{{name}}",
+    "opened": "任务已打开：{{name}}。运行以排样。",
+    "saveFailed": "无法保存任务。{{error}}",
+    "openFailed": "无法打开任务。{{error}}",
+    "nothingToSave": "保存任务前请先添加零件。",
+    "busy": "打开任务前请先停止运行。",
+    "browse": "打开…"
   }
 }

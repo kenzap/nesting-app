@@ -13,6 +13,7 @@
     "test:cut-cost": "node scripts/test-cut-cost.js",
     "test": "node scripts/run-tests.js",
     "test:ui": "electron scripts/test-placement-editor-ui.js",
+    "test:job-file": "node scripts/test-job-file.js",
     "test:dxf-grouping": "node scripts/test-dxf-grouping.js",
     "test:dxf-units": "node scripts/test-dxf-units.js",
     "test:arc-tessellation": "node scripts/test-arc-tessellation.js",
