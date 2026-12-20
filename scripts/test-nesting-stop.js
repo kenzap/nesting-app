@@ -22,7 +22,8 @@ function setup(overrides = {}) {
   const window = {
     NestI18n: { t: key => key },
     setInterval: fn => { calls.intervals.add(fn); return fn; },
-    setTimeout: fn => setTimeout(fn, 0),
+    // Live polling chains 500ms timeouts; the tests step those by hand.
+    setTimeout: (fn, ms) => (ms === 500 ? (calls.intervals.add(fn), fn) : setTimeout(fn, 0)),
     dispatchEvent: event => calls.events.push(event.type),
     electronAPI: {
       async runSparrow() { calls.run++; return { success: true, runId: `run-${calls.run}` }; },

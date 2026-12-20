@@ -116,6 +116,35 @@ sandbox.getCurrentNestingSettings = ()=>settings;
 vm.runInContext(fs.readFileSync(path.join(root,'renderer/services/dxf-service.js'),'utf8'),sandbox);
 const service = sandbox.NestDxfService.createDxfService({state,getCurrentNestingSettings:()=>settings});
 
+async function checkBatchLayers() {
+  const etch = raw.replace('CIRCLE\n8\nCUT', 'CIRCLE\n8\nETCH');
+  const batchSettings = { ...settings, engravingLayer: 2 };
+  for (const order of [['A', 'B'], ['B', 'A']]) {
+    const files = ['A', 'B'].map(id => ({ id, name: id + '.dxf', path: id + '.dxf' }));
+    const batch = { files, sheets: [] };
+    const api = sandbox.NestDxfService.createDxfService({
+      state: batch, getCurrentNestingSettings: () => batchSettings,
+    });
+    const waiting = new Map();
+    let requests = 0;
+    sandbox.electronAPI.parseDXF = filePath => new Promise(resolve => {
+      requests++;
+      waiting.set(filePath, resolve);
+    });
+    const background = api.hydrateFileShapesForList(files[1]);
+    const placement = api.buildPlacementPayload();
+    assert.equal(requests, 2, 'Run shares the background parse');
+    for (const id of order) {
+      const text = id === 'A' ? etch : raw;
+      waiting.get(id + '.dxf')({ success: true, data: new DxfParser().parseSync(text), raw: text });
+      await api.ensureFileShapes(files.find(file => file.id === id));
+    }
+    await Promise.all([background, placement]);
+    assert.equal(batch.lastPlacementExportItems[1].layers[1].name, 'ETCH', 'inherit the batch engraving layer');
+    assert.equal(files[1].layers.length, 1, 'keep inferred layers out of the source cache');
+  }
+}
+
 (async()=>{
   let payload = await service.buildPlacementPayload();
   assert.equal(reads,1,'old geometry cache reparses once');
@@ -215,5 +244,6 @@ const service = sandbox.NestDxfService.createDxfService({state,getCurrentNesting
       assert.match(svg,/<circle cx="44.450" cy="107.950" r="6.350" stroke="#00abcd"/i);
     }
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+  await checkBatchLayers();
   console.log('DXF units: declared-unit priority, metric/imperial/auto fallback, stable imported size, curves, precision, cache refresh and millimeter export round trip passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

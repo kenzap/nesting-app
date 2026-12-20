@@ -7,7 +7,13 @@ const {
   formatLength,
   formatLongLength,
   formatCutLength,
+  cutMinutes,
+  cutCost,
+  formatMinutes,
+  formatCutCost,
+  formatInputLength,
 } = require('../../shared/units');
+const { COST_CURRENCIES } = require('../../shared/settings');
 const { t, getLocalizationState } = require('../i18n');
 
 function escapeHtml(value) {
@@ -56,11 +62,16 @@ function utilizationCell(density) {
   return `<span class="util"><span class="util-bar"><span style="inline-size:${(share * 100).toFixed(1)}%"></span></span>${text}</span>`;
 }
 
+function stat(value, label) {
+  return `
+    <div class="stat">
+      <span class="stat-label">${escapeHtml(label)}</span>
+      <strong class="stat-value">${escapeHtml(value)}</strong>
+    </div>`;
+}
+
 function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
   const lengthUnit = unitLabel(measurementSystem);
-  const pageSize = measurementSystem === 'imperial' ? 'Letter portrait' : 'A4 portrait';
-  const pageMargin = measurementSystem === 'imperial' ? '0.5in' : '12mm';
-  const { language } = getLocalizationState();
   const rows = strips.map((strip, index) => `
     <tr>
       <td class="sheet-no">${strip.sheetNumber ?? index + 1}</td>
@@ -72,18 +83,169 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
       <td class="num">${escapeHtml(formatCutLength(strip.estimatedCutLengthMm, measurementSystem))}</td>
     </tr>
   `).join('');
-  const stat = (value, label) => `
-    <div class="stat">
-      <span class="stat-label">${escapeHtml(label)}</span>
-      <strong class="stat-value">${escapeHtml(value)}</strong>
-    </div>`;
 
+  return reportPage({
+    title: t('report.title'),
+    jobName,
+    measurementSystem,
+    body: `
+          <section class="stats">
+            ${stat(String(summary.sheetCount), t('report.sheets'))}
+            ${stat(String(summary.totalParts), t('report.parts'))}
+            ${stat(formatUtilization(summary.avgUtilization), t('report.averageUtilization'))}
+            ${stat(formatLongLength(summary.totalLengthMm, measurementSystem), t('report.totalLength'))}
+            ${stat(formatCutLength(summary.estimatedCutLengthMm, measurementSystem), t('report.estimatedCutLength'))}
+            ${summary.cutMinutes == null ? '' : `<div class="estimates">
+              ${stat(formatMinutes(summary.cutMinutes), t('report.cutTime'))}
+            </div>`}
+          </section>
+          <table>
+            <thead>
+              <tr>
+                <th class="sheet-no">${escapeHtml(t('report.sheet'))}</th>
+                <th class="num">${escapeHtml(t('report.sheetWidth', { unit: lengthUnit }))}</th>
+                <th class="num">${escapeHtml(t('report.sheetLength', { unit: lengthUnit }))}</th>
+                <th class="num">${escapeHtml(t('report.parts'))}</th>
+                <th>${escapeHtml(t('report.material'))}</th>
+                <th class="num">${escapeHtml(t('report.utilization'))}</th>
+                <th class="num">${escapeHtml(t('report.estimatedCutLength'))}</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>`,
+  });
+}
+
+// The cost estimate: totals first, then each sheet's cut time and cost,
+// then the rates and method behind the numbers so the quote can be checked.
+function buildEstimateHtml({ jobName, strips, summary, rates, measurementSystem }) {
+  const { language } = getLocalizationState();
+  const lengthUnit = unitLabel(measurementSystem);
+  const money = value => formatCutCost(value, rates.costCurrency, language);
+  const count = value => (Number.isFinite(value) ? String(value) : '—');
+  const number = value => {
+    try {
+      return new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(value);
+    } catch {
+      return String(value);
+    }
+  };
+  const rows = strips.map((strip, index) => `
+    <tr>
+      <td class="sheet-no">${strip.sheetNumber ?? index + 1}</td>
+      <td class="num">${formatReportDimension(strip.sheetWidth, measurementSystem)} × ${formatReportDimension(strip.sheetLength, measurementSystem)}</td>
+      <td>${escapeHtml(strip.material)}</td>
+      <td class="num">${strip.parts}</td>
+      <td class="num">${escapeHtml(formatCutLength(strip.estimatedCutLengthMm, measurementSystem))}</td>
+      <td class="num">${count(strip.estimatedPierces)}</td>
+      <td class="num">${escapeHtml(formatMinutes(strip.cutMinutes))}</td>
+      <td class="num">${escapeHtml(money(strip.cutCost))}</td>
+    </tr>
+  `).join('');
+
+  return reportPage({
+    title: t('report.estimateTitle'),
+    jobName,
+    measurementSystem,
+    css: `
+          .totals {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr));
+            margin-block-end: 14px;
+            border-block: 1px solid var(--rule);
+          }
+          .totals .stat-value { font-size: 13.5px; }
+          .totals .total .stat-value { font-size: 22px; line-height: 1.15; }
+          .totals .stat-label, .totals .stat-value { white-space: normal; overflow-wrap: anywhere; }
+          tfoot td {
+            font-weight: 700;
+            border-block-start: 1px solid var(--rule);
+            border-block-end: 0;
+          }
+          .basis {
+            margin-block-start: 16px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            break-inside: avoid;
+          }
+          .basis h2 {
+            margin: 0 0 6px;
+            font-size: 11px;
+            font-weight: 700;
+          }
+          .basis dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 2px 12px;
+            margin: 0 0 6px;
+          }
+          .basis dt { color: var(--muted); }
+          .basis dd { margin: 0; font-variant-numeric: tabular-nums; }
+          .basis p { margin: 0; color: var(--muted); }
+    `,
+    body: `
+          <section class="totals">
+            <div class="stat total">
+              <span class="stat-label">${escapeHtml(t('report.cutCost'))}</span>
+              <strong class="stat-value">${escapeHtml(money(summary.cutCost))}</strong>
+            </div>
+            ${stat(formatMinutes(summary.cutMinutes), t('report.cutTime'))}
+            ${stat(formatCutLength(summary.estimatedCutLengthMm, measurementSystem), t('report.estimatedCutLength'))}
+            ${stat(count(summary.pierces), t('report.pierces'))}
+            ${stat(`${summary.sheetCount} · ${summary.totalParts}`, `${t('report.sheets')} · ${t('report.parts')}`)}
+          </section>
+          <table>
+            <thead>
+              <tr>
+                <th class="sheet-no">${escapeHtml(t('report.sheet'))}</th>
+                <th class="num">${escapeHtml(t('report.sheetSize', { unit: lengthUnit }))}</th>
+                <th>${escapeHtml(t('report.material'))}</th>
+                <th class="num">${escapeHtml(t('report.parts'))}</th>
+                <th class="num">${escapeHtml(t('report.cutLength'))}</th>
+                <th class="num">${escapeHtml(t('report.pierces'))}</th>
+                <th class="num">${escapeHtml(t('report.time'))}</th>
+                <th class="num">${escapeHtml(t('report.cost'))}</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">${escapeHtml(t('report.total'))}</td>
+                <td class="num">${summary.totalParts}</td>
+                <td class="num">${escapeHtml(formatCutLength(summary.estimatedCutLengthMm, measurementSystem))}</td>
+                <td class="num">${count(summary.pierces)}</td>
+                <td class="num">${escapeHtml(formatMinutes(summary.cutMinutes))}</td>
+                <td class="num">${escapeHtml(money(summary.cutCost))}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <section class="basis">
+            <h2>${escapeHtml(t('report.basis'))}</h2>
+            <dl>
+              <dt>${escapeHtml(t('settings.cutSpeed'))}</dt>
+              <dd>${escapeHtml(`${formatInputLength(rates.cutSpeed, measurementSystem)} ${lengthUnit}/min`)}</dd>
+              <dt>${escapeHtml(t('settings.pierceTime'))}</dt>
+              <dd>${escapeHtml(`${number(rates.pierceTime)} s`)}</dd>
+              <dt>${escapeHtml(t('settings.machineRate'))}</dt>
+              <dd>${escapeHtml(t('report.ratePerHour', { rate: money(rates.machineRate) }))}</dd>
+            </dl>
+            <p>${escapeHtml(t('report.estimateMethod'))}</p>
+          </section>`,
+  });
+}
+
+// The printed page shared by both reports: header, black-ink styles, and
+// the paper size that goes with the measurement system.
+function reportPage({ title, jobName, measurementSystem, body, css = '' }) {
+  const pageSize = measurementSystem === 'imperial' ? 'Letter portrait' : 'A4 portrait';
+  const pageMargin = measurementSystem === 'imperial' ? '0.5in' : '12mm';
+  const { language } = getLocalizationState();
   return `
     <!doctype html>
     <html lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}">
       <head>
         <meta charset="utf-8">
-        <title>${escapeHtml(t('report.title'))}</title>
+        <title>${escapeHtml(title)}</title>
         <style>
           /* Black ink only: no colour, no tinted fills, and greys dark
              enough to survive a mono laser printer or a photocopy. */
@@ -185,6 +347,14 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
             border-inline-start: 1px solid var(--border);
           }
 
+          .estimates {
+            grid-column: 1 / -1;
+            display: flex;
+            border-block-start: 1px solid var(--border);
+          }
+          .estimates .stat { flex: 1; }
+          .estimates .stat-label, .estimates .stat-value { white-space: normal; overflow-wrap: anywhere; }
+
           .stat:first-child {
             padding-inline-start: 4px;
           }
@@ -282,6 +452,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
+          ${css}
         </style>
       </head>
       <body>
@@ -289,34 +460,14 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
           <header class="header">
             <div>
               <span class="brand">Kenzap Nesting</span>
-              <h1>${escapeHtml(t('report.title'))}</h1>
+              <h1>${escapeHtml(title)}</h1>
             </div>
             <dl class="meta">
               <dt>${escapeHtml(t('report.job'))}</dt><dd>${escapeHtml(jobName || '—')}</dd>
               <dt>${escapeHtml(t('report.generated'))}</dt><dd>${escapeHtml(formatDateTime())}</dd>
             </dl>
           </header>
-          <section class="stats">
-            ${stat(String(summary.sheetCount), t('report.sheets'))}
-            ${stat(String(summary.totalParts), t('report.parts'))}
-            ${stat(formatUtilization(summary.avgUtilization), t('report.averageUtilization'))}
-            ${stat(formatLongLength(summary.totalLengthMm, measurementSystem), t('report.totalLength'))}
-            ${stat(formatCutLength(summary.estimatedCutLengthMm, measurementSystem), t('report.estimatedCutLength'))}
-          </section>
-          <table>
-            <thead>
-              <tr>
-                <th class="sheet-no">${escapeHtml(t('report.sheet'))}</th>
-                <th class="num">${escapeHtml(t('report.sheetWidth', { unit: lengthUnit }))}</th>
-                <th class="num">${escapeHtml(t('report.sheetLength', { unit: lengthUnit }))}</th>
-                <th class="num">${escapeHtml(t('report.parts'))}</th>
-                <th>${escapeHtml(t('report.material'))}</th>
-                <th class="num">${escapeHtml(t('report.utilization'))}</th>
-                <th class="num">${escapeHtml(t('report.estimatedCutLength'))}</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
+          ${body}
         </main>
       </body>
     </html>
@@ -373,9 +524,11 @@ async function printReportHtml(html) {
 
 function registerExportReportIpc() {
   ipcMain.handle('print-sheets-report', async (event, {
+    report,
     jobName,
     sheetMaterial,
     measurementSystem: measurementPreference,
+    cutCost: costSettings = {},
     strips = [],
   }) => {
     try {
@@ -389,6 +542,7 @@ function registerExportReportIpc() {
         material: String(strip.material || sheetMaterial || '').trim() || '—',
         density: Number(strip.density),
         estimatedCutLengthMm: strip.estimatedCutLengthMm,
+        estimatedPierces: strip.estimatedPierces,
       }));
 
       if (!normalizedStrips.length) {
@@ -409,13 +563,36 @@ function registerExportReportIpc() {
         estimatedCutLengthMm: normalizedStrips.every(strip => Number.isFinite(strip.estimatedCutLengthMm))
           ? normalizedStrips.reduce((sum, strip) => sum + strip.estimatedCutLengthMm, 0) : null,
       };
+      summary.pierces = normalizedStrips.every(strip => Number.isFinite(strip.estimatedPierces))
+        ? normalizedStrips.reduce((sum, strip) => sum + strip.estimatedPierces, 0) : null;
+      const rates = {
+        cutSpeed: Number(costSettings.cutSpeed),
+        pierceTime: Math.max(0, Number(costSettings.pierceTime) || 0),
+        machineRate: Number(costSettings.machineRate),
+        costCurrency: COST_CURRENCIES.includes(costSettings.costCurrency) ? costSettings.costCurrency : '',
+      };
+      summary.cutMinutes = cutMinutes(summary.estimatedCutLengthMm, summary.pierces, rates);
+      const reportJobName = String(jobName || '').trim() || t('report.defaultJob');
 
-      const html = buildReportHtml({
-        jobName: String(jobName || '').trim() || t('report.defaultJob'),
-        strips: normalizedStrips,
-        summary,
-        measurementSystem,
-      });
+      // Prices go only into the estimate the user picked, and only when it
+      // carries the explicit consent flag and a usable rate.
+      const estimate = report === 'estimate' && costSettings.includeCost === true &&
+        rates.cutSpeed > 0 && rates.machineRate > 0;
+      let html;
+      if (estimate) {
+        for (const strip of normalizedStrips) {
+          strip.cutMinutes = cutMinutes(strip.estimatedCutLengthMm, strip.estimatedPierces, rates);
+          strip.cutCost = cutCost(strip.cutMinutes, rates.machineRate);
+        }
+        summary.cutCost = cutCost(summary.cutMinutes, rates.machineRate);
+        html = buildEstimateHtml({
+          jobName: reportJobName, strips: normalizedStrips, summary, rates, measurementSystem,
+        });
+      } else {
+        html = buildReportHtml({
+          jobName: reportJobName, strips: normalizedStrips, summary, measurementSystem,
+        });
+      }
 
       return await printReportHtml(html);
     } catch (error) {
