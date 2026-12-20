@@ -221,7 +221,7 @@
     "pierceThickMetal": "Thick metal, over {{thick}} {{unit}} (2 s)",
     "pierceCustom": "Custom…",
     "costCurrency": "Currency",
-    "noCurrency": "No currency symbol"
+    "noCurrency": "None"
   },
   "sheet": {
     "add": "Add Sheet",
@@ -306,8 +306,6 @@
     "parts": "Parts",
     "utilization": "Utilization",
     "usedLength": "Used Length",
-    "cutLength": "Cut length",
-    "pierces": "Pierces",
     "sheetSizeLabel": "Sheet size",
     "exportTo": "Export to",
     "openFolder": "Open folder",
@@ -338,12 +336,11 @@
     "tooSmallToEngrave_one": "{{count}} part too small to engrave",
     "tooSmallToEngrave_other": "{{count}} parts too small to engrave",
     "error": "Error: {{message}}",
-    "cutTime": "Estimated cut time",
-    "cutCost": "Estimated cut cost",
-    "printCost": "Include cost in printed report",
-    "estimateDetails": "How estimates are calculated",
-    "estimateMethod": "Cut length ÷ speed + pierces × time per pierce. Excludes setup, travel and engraving.",
-    "estimateRate": "Cost uses unrounded time at {{rate}} per hour."
+    "cutTime": "Cut time",
+    "printSheetReport": "Sheet report",
+    "printSheetReportHint": "Sizes, parts and utilization per sheet",
+    "printEstimate": "Cost estimate",
+    "printEstimateHint": "Cut time and cost per sheet, with the rates used"
   },
   "preview": {
     "close": "Close DXF preview",
@@ -420,7 +417,17 @@
     "noSheets": "No sheets available to print",
     "defaultJob": "Nesting job",
     "cutTime": "Estimated cut time",
-    "cutCost": "Estimated cut cost"
+    "cutCost": "Estimated cut cost",
+    "estimateTitle": "Cut Cost Estimate",
+    "sheetSize": "Sheet size ({{unit}})",
+    "cutLength": "Cut length",
+    "pierces": "Pierces",
+    "time": "Cut time",
+    "cost": "Cost",
+    "total": "Total",
+    "basis": "Basis of estimate",
+    "ratePerHour": "{{rate}} per hour",
+    "estimateMethod": "Cut length ÷ speed + pierces × time per pierce. Excludes setup, travel and engraving."
   },
   "diagnostics": {
     "unexpectedTitle": "Unexpected closure",

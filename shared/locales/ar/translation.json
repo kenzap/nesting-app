@@ -229,7 +229,7 @@
     "pierceThickMetal": "معدن سميك أكثر من {{thick}} {{unit}} (2 ث)",
     "pierceCustom": "مخصص…",
     "costCurrency": "العملة",
-    "noCurrency": "بدون رمز العملة"
+    "noCurrency": "بدون"
   },
   "sheet": {
     "add": "إضافة صفيحة",
@@ -334,8 +334,6 @@
     "parts": "القطع",
     "utilization": "نسبة الاستغلال",
     "usedLength": "الطول المستخدم",
-    "cutLength": "طول القطع",
-    "pierces": "الثقوب",
     "sheetSizeLabel": "حجم الصفيحة",
     "exportTo": "تصدير إلى",
     "openFolder": "فتح المجلد",
@@ -378,12 +376,11 @@
     "tooSmallToEngrave_many": "{{count}} قطعة صغيرة جدًا للنقش",
     "tooSmallToEngrave_other": "{{count}} قطعة صغيرة جدًا للنقش",
     "error": "خطأ: {{message}}",
-    "cutTime": "زمن القص التقديري",
-    "cutCost": "تكلفة القص التقديرية",
-    "printCost": "تضمين التكلفة في التقرير المطبوع",
-    "estimateDetails": "طريقة حساب التقديرات",
-    "estimateMethod": "طول القص ÷ السرعة + عدد الثقوب × زمن الثقب الواحد. لا يشمل الإعداد أو التنقل أو النقش.",
-    "estimateRate": "تُحسب التكلفة على أساس الزمن قبل التقريب بمعدل {{rate}} في الساعة."
+    "cutTime": "زمن القص",
+    "printSheetReport": "تقرير الصفائح",
+    "printSheetReportHint": "المقاسات والقطع ونسبة الاستغلال لكل صفيحة",
+    "printEstimate": "تقدير التكلفة",
+    "printEstimateHint": "زمن القص وتكلفته لكل صفيحة، مع الأسعار المستخدمة"
   },
   "preview": {
     "close": "إغلاق معاينة DXF",
@@ -472,7 +469,17 @@
     "noSheets": "لا توجد صفائح متاحة للطباعة",
     "defaultJob": "مهمة التعشيق",
     "cutTime": "زمن القص التقديري",
-    "cutCost": "تكلفة القص التقديرية"
+    "cutCost": "تكلفة القص التقديرية",
+    "estimateTitle": "تقدير تكلفة القص",
+    "sheetSize": "مقاس الصفيحة ({{unit}})",
+    "cutLength": "طول القص",
+    "pierces": "الثقوب",
+    "time": "زمن القص",
+    "cost": "التكلفة",
+    "total": "الإجمالي",
+    "basis": "أساس التقدير",
+    "ratePerHour": "{{rate}} في الساعة",
+    "estimateMethod": "طول القص ÷ السرعة + عدد الثقوب × زمن الثقب الواحد. لا يشمل الإعداد أو التنقل أو النقش."
   },
   "diagnostics": {
     "unexpectedTitle": "إغلاق غير متوقع",

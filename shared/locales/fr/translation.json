@@ -223,7 +223,7 @@
     "pierceThickMetal": "Métal épais, plus de {{thick}} {{unit}} (2 s)",
     "pierceCustom": "Personnalisé…",
     "costCurrency": "Devise",
-    "noCurrency": "Sans symbole monétaire"
+    "noCurrency": "Aucune"
   },
   "sheet": {
     "add": "Ajouter une tôle",
@@ -313,8 +313,6 @@
     "parts": "Pièces",
     "utilization": "Utilisation",
     "usedLength": "Longueur utilisée",
-    "cutLength": "Longueur de coupe",
-    "pierces": "Perçages",
     "sheetSizeLabel": "Taille de la tôle",
     "exportTo": "Exporter vers",
     "openFolder": "Ouvrir le dossier",
@@ -348,12 +346,11 @@
     "tooSmallToEngrave_one": "{{count}} pièce trop petite pour la gravure",
     "tooSmallToEngrave_other": "{{count}} pièces trop petites pour la gravure",
     "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure",
-    "cutTime": "Temps de découpe estimé",
-    "cutCost": "Coût de découpe estimé",
-    "printCost": "Inclure le coût dans le rapport imprimé",
-    "estimateDetails": "Calcul des estimations",
-    "estimateMethod": "Longueur de coupe ÷ vitesse + perçages × durée par perçage. Hors préparation, déplacements et gravure.",
-    "estimateRate": "Le coût est calculé sur la durée non arrondie au tarif de {{rate}} par heure."
+    "cutTime": "Temps de découpe",
+    "printSheetReport": "Rapport des tôles",
+    "printSheetReportHint": "Dimensions, pièces et taux d’utilisation par tôle",
+    "printEstimate": "Estimation des coûts",
+    "printEstimateHint": "Temps et coût de découpe par tôle, avec les tarifs utilisés"
   },
   "preview": {
     "close": "Fermer l'aperçu DXF",
@@ -433,7 +430,17 @@
     "noSheets": "Aucune tôle disponible à imprimer",
     "defaultJob": "Projet d’imbrication",
     "cutTime": "Temps de découpe estimé",
-    "cutCost": "Coût de découpe estimé"
+    "cutCost": "Coût de découpe estimé",
+    "estimateTitle": "Estimation du coût de découpe",
+    "sheetSize": "Format de tôle ({{unit}})",
+    "cutLength": "Longueur de coupe",
+    "pierces": "Perçages",
+    "time": "Temps de découpe",
+    "cost": "Coût",
+    "total": "Total",
+    "basis": "Base de l’estimation",
+    "ratePerHour": "{{rate}} par heure",
+    "estimateMethod": "Longueur de coupe ÷ vitesse + perçages × durée par perçage. Hors préparation, déplacements et gravure."
   },
   "diagnostics": {
     "unexpectedTitle": "Fermeture inattendue",

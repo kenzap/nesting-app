@@ -225,7 +225,7 @@
     "pierceThickMetal": "Gruby metal, ponad {{thick}} {{unit}} (2 s)",
     "pierceCustom": "Własny…",
     "costCurrency": "Waluta",
-    "noCurrency": "Bez symbolu waluty"
+    "noCurrency": "Brak"
   },
   "sheet": {
     "add": "Dodaj arkusz",
@@ -320,8 +320,6 @@
     "parts": "Części",
     "utilization": "Wykorzystanie",
     "usedLength": "Długość",
-    "cutLength": "Długość cięcia",
-    "pierces": "Przebicia",
     "sheetSizeLabel": "Arkusz",
     "exportTo": "Eksportuj do",
     "openFolder": "Otwórz folder",
@@ -358,12 +356,11 @@
     "tooSmallToEngrave_many": "{{count}} części za małych do grawerowania",
     "tooSmallToEngrave_other": "{{count}} części za małe do grawerowania",
     "error": "Błąd: {{message}}",
-    "cutTime": "Szacowany czas cięcia",
-    "cutCost": "Szacowany koszt cięcia",
-    "printCost": "Uwzględnij koszt w wydruku raportu",
-    "estimateDetails": "Jak obliczamy szacunki",
-    "estimateMethod": "Długość cięcia ÷ prędkość + liczba przebić × czas przebicia. Bez przygotowania, przejazdów i grawerowania.",
-    "estimateRate": "Koszt obliczamy na podstawie niezaokrąglonego czasu i stawki {{rate}} za godzinę."
+    "cutTime": "Czas cięcia",
+    "printSheetReport": "Raport arkuszy",
+    "printSheetReportHint": "Wymiary, części i wykorzystanie każdego arkusza",
+    "printEstimate": "Kosztorys",
+    "printEstimateHint": "Czas i koszt cięcia każdego arkusza wraz z użytymi stawkami"
   },
   "preview": {
     "close": "Zamknij podgląd DXF",
@@ -446,7 +443,17 @@
     "noSheets": "Brak arkuszy do wydrukowania",
     "defaultJob": "Zadanie rozkładu",
     "cutTime": "Szacowany czas cięcia",
-    "cutCost": "Szacowany koszt cięcia"
+    "cutCost": "Szacowany koszt cięcia",
+    "estimateTitle": "Kosztorys cięcia",
+    "sheetSize": "Wymiar arkusza ({{unit}})",
+    "cutLength": "Długość cięcia",
+    "pierces": "Przebicia",
+    "time": "Czas cięcia",
+    "cost": "Koszt",
+    "total": "Razem",
+    "basis": "Podstawa wyceny",
+    "ratePerHour": "{{rate}} na godzinę",
+    "estimateMethod": "Długość cięcia ÷ prędkość + liczba przebić × czas przebicia. Bez przygotowania, przejazdów i grawerowania."
   },
   "diagnostics": {
     "unexpectedTitle": "Nieoczekiwane zamknięcie",

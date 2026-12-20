@@ -223,7 +223,7 @@
     "pierceThickMetal": "Metallo spesso, oltre {{thick}} {{unit}} (2 s)",
     "pierceCustom": "Personalizzato…",
     "costCurrency": "Valuta",
-    "noCurrency": "Senza simbolo di valuta"
+    "noCurrency": "Nessuna"
   },
   "sheet": {
     "add": "Aggiungi foglio",
@@ -313,8 +313,6 @@
     "parts": "Parti",
     "utilization": "Utilizzo",
     "usedLength": "Lunghezza",
-    "cutLength": "Lunghezza di taglio",
-    "pierces": "Sfondamenti",
     "sheetSizeLabel": "Foglio",
     "exportTo": "Esporta in",
     "openFolder": "Apri cartella",
@@ -348,12 +346,11 @@
     "tooSmallToEngrave_many": "{{count}} pezzi troppo piccoli da incidere",
     "tooSmallToEngrave_other": "{{count}} pezzi troppo piccoli da incidere",
     "error": "Errore: {{message}}",
-    "cutTime": "Tempo di taglio stimato",
-    "cutCost": "Costo di taglio stimato",
-    "printCost": "Includi il costo nel rapporto stampato",
-    "estimateDetails": "Come vengono calcolate le stime",
-    "estimateMethod": "Lunghezza di taglio ÷ velocità + perforazioni × tempo per perforazione. Esclude preparazione, spostamenti e incisione.",
-    "estimateRate": "Il costo usa il tempo non arrotondato alla tariffa di {{rate}} all’ora."
+    "cutTime": "Tempo di taglio",
+    "printSheetReport": "Rapporto fogli",
+    "printSheetReportHint": "Misure, parti e utilizzo per foglio",
+    "printEstimate": "Stima dei costi",
+    "printEstimateHint": "Tempo e costo di taglio per foglio, con le tariffe usate"
   },
   "preview": {
     "close": "Chiudi anteprima DXF",
@@ -433,7 +430,17 @@
     "noSheets": "Nessun foglio disponibile per la stampa",
     "defaultJob": "Lavoro di nesting",
     "cutTime": "Tempo di taglio stimato",
-    "cutCost": "Costo di taglio stimato"
+    "cutCost": "Costo di taglio stimato",
+    "estimateTitle": "Stima del costo di taglio",
+    "sheetSize": "Formato foglio ({{unit}})",
+    "cutLength": "Lunghezza di taglio",
+    "pierces": "Sfondamenti",
+    "time": "Tempo di taglio",
+    "cost": "Costo",
+    "total": "Totale",
+    "basis": "Base della stima",
+    "ratePerHour": "{{rate}} all’ora",
+    "estimateMethod": "Lunghezza di taglio ÷ velocità + perforazioni × tempo per perforazione. Esclude preparazione, spostamenti e incisione."
   },
   "diagnostics": {
     "unexpectedTitle": "Chiusura imprevista",

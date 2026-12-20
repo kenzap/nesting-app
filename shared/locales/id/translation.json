@@ -221,7 +221,7 @@
     "pierceThickMetal": "Logam tebal, di atas {{thick}} {{unit}} (2 dtk)",
     "pierceCustom": "Kustom…",
     "costCurrency": "Mata uang",
-    "noCurrency": "Tanpa simbol mata uang"
+    "noCurrency": "Tidak ada"
   },
   "sheet": {
     "add": "Tambah lembar",
@@ -306,8 +306,6 @@
     "parts": "Komponen",
     "utilization": "Pemanfaatan",
     "usedLength": "Panjang",
-    "cutLength": "Panjang potong",
-    "pierces": "Tusukan",
     "sheetSizeLabel": "Lembar",
     "exportTo": "Ekspor ke",
     "openFolder": "Buka folder",
@@ -338,12 +336,11 @@
     "tooSmallToEngrave_one": "{{count}} komponen terlalu kecil untuk diukir",
     "tooSmallToEngrave_other": "{{count}} komponen terlalu kecil untuk diukir",
     "error": "Kesalahan: {{message}}",
-    "cutTime": "Perkiraan waktu potong",
-    "cutCost": "Perkiraan biaya potong",
-    "printCost": "Sertakan biaya dalam laporan cetak",
-    "estimateDetails": "Cara menghitung perkiraan",
-    "estimateMethod": "Panjang potong ÷ kecepatan + jumlah penusukan × waktu per penusukan. Tidak termasuk persiapan, perpindahan, dan pengukiran.",
-    "estimateRate": "Biaya dihitung dari waktu sebelum pembulatan dengan tarif {{rate}} per jam."
+    "cutTime": "Waktu potong",
+    "printSheetReport": "Laporan lembar",
+    "printSheetReportHint": "Ukuran, komponen, dan utilisasi per lembar",
+    "printEstimate": "Perkiraan biaya",
+    "printEstimateHint": "Waktu dan biaya potong per lembar, beserta tarif yang dipakai"
   },
   "preview": {
     "close": "Tutup pratinjau DXF",
@@ -420,7 +417,17 @@
     "noSheets": "Tidak ada lembar yang tersedia untuk dicetak",
     "defaultJob": "Pekerjaan nesting",
     "cutTime": "Perkiraan waktu potong",
-    "cutCost": "Perkiraan biaya potong"
+    "cutCost": "Perkiraan biaya potong",
+    "estimateTitle": "Perkiraan Biaya Potong",
+    "sheetSize": "Ukuran lembar ({{unit}})",
+    "cutLength": "Panjang potong",
+    "pierces": "Tusukan",
+    "time": "Waktu potong",
+    "cost": "Biaya",
+    "total": "Total",
+    "basis": "Dasar perkiraan",
+    "ratePerHour": "{{rate}} per jam",
+    "estimateMethod": "Panjang potong ÷ kecepatan + jumlah penusukan × waktu per penusukan. Tidak termasuk persiapan, perpindahan, dan pengukiran."
   },
   "diagnostics": {
     "unexpectedTitle": "Aplikasi ditutup secara tidak terduga",

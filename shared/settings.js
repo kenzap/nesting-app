@@ -2,7 +2,7 @@
 
 (function defineNestSettings(globalScope) {
   const COST_CURRENCIES = [
-    'EUR', 'USD', 'GBP', 'CAD', 'AUD', 'NZD', 'CHF', 'CNY', 'JPY', 'INR',
+    'EUR', 'USD', 'GBP', 'CAD', 'AUD', 'NZD', 'SGD', 'CHF', 'CNY', 'JPY', 'INR',
     'BRL', 'MXN', 'PLN', 'TRY', 'IDR', 'RUB', 'UAH', 'SEK', 'NOK', 'DKK', 'ZAR', 'AED', 'SAR',
   ];
   const SKETCH_CONTOUR_METHODS = [

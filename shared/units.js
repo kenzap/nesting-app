@@ -113,7 +113,19 @@
       : `${(numeric / 1000).toFixed(2)} m`;
   }
 
+  function currencyParts(value, currency, language) {
+    // Keep locale-specific spacing and distinguish Singapore dollars from USD.
+    const parts = new Intl.NumberFormat(language, {
+      style: 'currency', currency, currencyDisplay: currency === 'SGD' ? 'narrowSymbol' : 'symbol',
+    }).formatToParts(value);
+    if (currency === 'SGD') parts.find(part => part.type === 'currency').value = 'S$';
+    return parts;
+  }
+
   const unitsApi = {
+    currencySymbol(currency) {
+      return currencyParts(0, currency, 'en').find(part => part.type === 'currency').value;
+    },
     formatCutLength(mm, system) {
       if (!Number.isFinite(mm)) return '—';
       if (mm === 0) return resolveMeasurementSystem(system) === 'imperial' ? '0.00 ft' : '0.00 m';
@@ -144,7 +156,7 @@
     formatCutCost(value, currency, language = 'en') {
       if (!Number.isFinite(value)) return '—';
       if (!currency) return value.toFixed(2);
-      return new Intl.NumberFormat(language, { style: 'currency', currency }).format(value);
+      return currencyParts(value, currency, language).map(part => part.value).join('');
     },
     MM_PER_INCH,
     IMPERIAL_REGIONS,

@@ -27,6 +27,9 @@ assert.equal(formatCutCost(null, 'USD'), '—');
 assert.equal(formatCutCost(10, ''), '10.00');
 assert.equal(formatCutCost(10, 'EUR', 'en'), '€10.00');
 assert.equal(formatCutCost(10, 'USD', 'en'), '$10.00');
+assert.equal(formatCutCost(10, 'SGD', 'en'), 'S$10.00');
+assert.equal(formatCutCost(10, 'SGD', 'en-SG'), 'S$10.00');
+assert.match(formatCutCost(10.5, 'SGD', 'de'), /10,50\s*S\$/);
 assert.equal(formatCutCost(10, 'JPY', 'en'), '¥10');
 assert.match(formatCutCost(10.5, 'EUR', 'de'), /10,50\s*€/);
 for (const costCurrency of COST_CURRENCIES) {

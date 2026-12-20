@@ -17,8 +17,7 @@
     const currencyField = settingsFields.find(field => field.dataset.settingKey === 'costCurrency');
     if (currencyField) {
       for (const code of globalScope.NestSettings.COST_CURRENCIES) {
-        const symbol = new Intl.NumberFormat('en', { style: 'currency', currency: code })
-          .formatToParts(0).find(part => part.type === 'currency').value;
+        const symbol = globalScope.NestUnits.currencySymbol(code);
         currencyField.add(new Option(symbol === code ? code : `${code} (${symbol})`, code));
       }
     }

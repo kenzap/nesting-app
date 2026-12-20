@@ -13,7 +13,9 @@ function element() {
   return {
     dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
     addEventListener(name, fn) { this[name] = fn; },
-    querySelectorAll: () => [], appendChild() {},
+    querySelectorAll: () => [], querySelector: () => null, appendChild() {},
+    setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; },
+    focus() {}, contains: () => false,
   };
 }
 
@@ -54,6 +56,7 @@ async function testSettings() {
   modal.bind();
   modal.open();
   assert.ok(currency.options.some(option => option.value === 'EUR' && option.text.includes('€')));
+  assert.ok(currency.options.some(option => option.value === 'SGD' && option.text === 'SGD (S$)'));
   preset.value = '2';
   preset.change();
   preset._syncCustomSelect();
@@ -130,43 +133,61 @@ async function testPrinting() {
   const service = window.NestExportService.createExportService({ state, dom, getCurrentNestingSettings: () => state.settings });
   service.bind();
   const open = async () => { dom.openExportBtn.click(); await new Promise(setImmediate); };
+  const choose = async report => {
+    dom.printReportBtn.click();
+    assert.equal(dom.printMenu.hidden, false, 'with pricing, Print opens the report menu');
+    await dom.printMenu.click({ target: { closest: () => ({ dataset: { report } }) } });
+    assert.equal(dom.printMenu.hidden, true);
+    await new Promise(setImmediate);
+  };
   await open();
+  assert.equal(dom.exportSummaryTimeItem.hidden, false);
   assert.equal(dom.exportSummaryTime.textContent, '3 min 2 s');
-  assert.equal(dom.exportSummaryCost.textContent, '€3.03');
-  assert.match(dom.estimateInputs.textContent, /10 in\/min/);
-  assert.match(dom.estimateInputs.textContent, /30 in/);
-  assert.match(dom.estimateRate.textContent, /€60\.00/);
-  assert.equal(dom.printIncludeCost.checked, false);
   dom.exportTableBody.change({ target: { closest: () => ({ dataset: { sheet: '0' } }), matches: () => true, checked: false } });
   assert.equal(dom.exportSummaryTime.textContent, '2 min 1 s');
-  assert.equal(dom.exportSummaryCost.textContent, '€2.02');
+  assert.match(dom.printReportBtn.innerHTML, /export-print-caret/);
+
   const print = createPrinter();
-  dom.printIncludeCost.checked = true;
-  await dom.printReportBtn.click();
-  const report = await print(payload);
+  await choose('estimate');
+  assert.equal(payload.report, 'estimate');
   assert.equal(payload.strips.length, 1);
   assert.equal(payload.strips[0].sheet_number, 2);
-  assert.match(report, /Estimated cut time/);
-  assert.match(report, /Estimated cut cost/);
-  assert.ok(report.includes(dom.exportSummaryTime.textContent));
-  assert.ok(report.includes(dom.exportSummaryCost.textContent));
+  const estimate = await print(payload);
+  assert.match(estimate, /Cut Cost Estimate/);
+  assert.match(estimate, /2 min 1 s/);
+  assert.match(estimate, /€2\.02/);
+  assert.match(estimate, /€60\.00 per hour/);
+  assert.match(estimate, /10 in\/min/);
+  assert.match(estimate, /Basis of estimate/);
 
-  assert.equal(dom.printIncludeCost.checked, false);
-  await dom.printReportBtn.click();
+  await choose('sheets');
+  assert.equal(payload.report, 'sheets');
   assert.equal(payload.cutCost.machineRate, undefined);
   assert.equal(payload.cutCost.costCurrency, undefined);
-  // A stale caller supplying a rate without explicit consent must also omit the price.
-  payload.cutCost.machineRate = 60;
-  const privateReport = await print(payload);
-  assert.match(privateReport, /2 min 1 s/);
-  assert.doesNotMatch(privateReport, /Estimated cut cost|2\.02/);
+  const sheetReport = await print(payload);
+  assert.match(sheetReport, /2 min 1 s/);
+  assert.doesNotMatch(sheetReport, /Estimated cut cost|2\.02/);
+  // A stale caller asking for the estimate without explicit consent gets no prices.
+  const privateReport = await print({ ...payload, report: 'estimate', cutCost: { ...payload.cutCost, machineRate: 60 } });
+  assert.doesNotMatch(privateReport, /Cut Cost Estimate|2\.02/);
+
+  state.settings.costCurrency = 'SGD';
+  await open();
+  await choose('estimate');
+  assert.ok((await print(payload)).includes('S$2.02'));
+
+  // Without a rate, Print prints the sheet report straight away.
   state.settings.machineRate = 0;
   await open();
-  assert.equal(dom.printCostOption.hidden, true);
-  assert.equal(dom.exportSummaryCostItem.hidden, true);
+  assert.doesNotMatch(dom.printReportBtn.innerHTML, /export-print-caret/);
+  dom.printReportBtn.click();
+  await new Promise(setImmediate);
+  assert.notEqual(dom.printMenu.hidden, false);
+  assert.equal(payload.report, 'sheets');
+  assert.equal(dom.exportSummaryTimeItem.hidden, false);
   state.settings.cutSpeed = 0;
   await open();
-  assert.equal(dom.exportEstimate.hidden, true);
+  assert.equal(dom.exportSummaryTimeItem.hidden, true);
 }
 
 testSettings().then(testPrinting).then(() => console.log('cut estimate settings and print flow passed'));

@@ -3430,39 +3430,6 @@ body.platform-linux .linux-menubar {
 .export-summary-value.util-warn { color: var(--warning); }
 .export-summary-value.util-low  { color: var(--danger); }
 
-/* Pricing is optional. Give translated estimates room without squeezing the sheet stats. */
-.export-estimate {
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.estimate-values {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 24px;
-}
-.estimate-values strong {
-  display: block;
-  margin-block-start: 4px;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.estimate-values label:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-  color: var(--text);
-}
-.export-estimate details { margin-block-start: 8px; line-height: 1.5; }
-.export-estimate summary { cursor: pointer; color: var(--accent); width: fit-content; }
-.export-estimate summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#estimateInputs { margin-block-start: 6px; color: var(--text); }
-
 /* Single sheet: preview plus identity; the metrics are in the summary. */
 .export-single {
   display: flex;
@@ -3659,6 +3626,41 @@ body.platform-linux .linux-menubar {
 
 .export-footer { justify-content: space-between; align-items: center; gap: 12px; }
 .export-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+/* Print opens a menu of reports when a machine rate is set; it opens
+   upward because Print sits at the bottom of the modal. */
+.export-print { position: relative; display: flex; }
+.export-print-caret { margin-inline-start: -2px; opacity: .7; }
+.export-print-menu {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 10;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45);
+}
+.export-print-menu[hidden] { display: none; }
+.export-print-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: background .12s;
+}
+.export-print-option:hover,
+.export-print-option:focus-visible { background: rgba(79,142,247,.12); outline: none; }
+.export-print-option-title { font-size: 13px; font-weight: 500; }
+.export-print-option-hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
 .export-folder-row {
   display: flex;
   align-items: center;

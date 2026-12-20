@@ -221,7 +221,7 @@
     "pierceThickMetal": "Dickes Metall, über {{thick}} {{unit}} (2 s)",
     "pierceCustom": "Benutzerdefiniert…",
     "costCurrency": "Währung",
-    "noCurrency": "Ohne Währungssymbol"
+    "noCurrency": "Keine"
   },
   "sheet": {
     "add": "Tafel hinzufügen",
@@ -306,8 +306,6 @@
     "parts": "Teile",
     "utilization": "Auslastung",
     "usedLength": "Genutzte Länge",
-    "cutLength": "Schnittlänge",
-    "pierces": "Einstiche",
     "sheetSizeLabel": "Tafelgröße",
     "exportTo": "Exportieren nach",
     "openFolder": "Ordner öffnen",
@@ -338,12 +336,11 @@
     "tooSmallToEngrave_one": "{{count}} Teil zu klein zum Gravieren",
     "tooSmallToEngrave_other": "{{count}} Teile zu klein zum Gravieren",
     "error": "Fehler: {{message}}",
-    "cutTime": "Geschätzte Schneidzeit",
-    "cutCost": "Geschätzte Schneidkosten",
-    "printCost": "Kosten im Druckbericht anzeigen",
-    "estimateDetails": "Berechnung der Schätzwerte",
-    "estimateMethod": "Schnittlänge ÷ Geschwindigkeit + Einstiche × Zeit pro Einstich. Rüstzeit, Leerfahrten und Gravur sind ausgenommen.",
-    "estimateRate": "Die Kosten basieren auf der ungerundeten Zeit bei {{rate}} pro Stunde."
+    "cutTime": "Schneidzeit",
+    "printSheetReport": "Tafelbericht",
+    "printSheetReportHint": "Maße, Teile und Auslastung je Tafel",
+    "printEstimate": "Kostenschätzung",
+    "printEstimateHint": "Schneidzeit und Kosten je Tafel, mit den verwendeten Sätzen"
   },
   "preview": {
     "close": "DXF-Vorschau schließen",
@@ -420,7 +417,17 @@
     "noSheets": "Es sind keine Tafeln zum Drucken verfügbar",
     "defaultJob": "Verschachtelungsauftrag",
     "cutTime": "Geschätzte Schneidzeit",
-    "cutCost": "Geschätzte Schneidkosten"
+    "cutCost": "Geschätzte Schneidkosten",
+    "estimateTitle": "Schneidkostenschätzung",
+    "sheetSize": "Tafelgröße ({{unit}})",
+    "cutLength": "Schnittlänge",
+    "pierces": "Einstiche",
+    "time": "Schneidzeit",
+    "cost": "Kosten",
+    "total": "Summe",
+    "basis": "Grundlage der Schätzung",
+    "ratePerHour": "{{rate}} pro Stunde",
+    "estimateMethod": "Schnittlänge ÷ Geschwindigkeit + Einstiche × Zeit pro Einstich. Rüstzeit, Leerfahrten und Gravur sind ausgenommen."
   },
   "diagnostics": {
     "unexpectedTitle": "Unerwartetes Beenden",

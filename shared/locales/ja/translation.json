@@ -221,7 +221,7 @@
     "pierceThickMetal": "厚い金属 {{thick}} {{unit}} 超 (2 秒)",
     "pierceCustom": "カスタム…",
     "costCurrency": "通貨",
-    "noCurrency": "通貨記号なし"
+    "noCurrency": "なし"
   },
   "sheet": {
     "add": "シートを追加",
@@ -306,8 +306,6 @@
     "parts": "パーツ",
     "utilization": "使用率",
     "usedLength": "使用長さ",
-    "cutLength": "切断長",
-    "pierces": "ピアス数",
     "sheetSizeLabel": "シートサイズ",
     "exportTo": "エクスポート先",
     "openFolder": "フォルダーを開く",
@@ -338,12 +336,11 @@
     "tooSmallToEngrave_one": "{{count}} 個の部品は小さすぎて刻印できません",
     "tooSmallToEngrave_other": "{{count}} 個の部品は小さすぎて刻印できません",
     "error": "エラー: {{message}}",
-    "cutTime": "推定切断時間",
-    "cutCost": "推定切断コスト",
-    "printCost": "印刷用レポートにコストを含める",
-    "estimateDetails": "見積もりの計算方法",
-    "estimateMethod": "切断長 ÷ 速度 + ピアス回数 × 1 回あたりのピアス時間。段取り、空送り、彫刻の時間は含みません。",
-    "estimateRate": "コストは丸める前の時間と毎時 {{rate}} の単価で計算します。"
+    "cutTime": "切断時間",
+    "printSheetReport": "シートレポート",
+    "printSheetReportHint": "シートごとのサイズ、パーツ、使用率",
+    "printEstimate": "コスト見積",
+    "printEstimateHint": "シートごとの切断時間とコスト（使用した単価付き）"
   },
   "preview": {
     "close": "DXF プレビューを閉じる",
@@ -420,7 +417,17 @@
     "noSheets": "印刷できるシートがありません",
     "defaultJob": "ネスティングジョブ",
     "cutTime": "推定切断時間",
-    "cutCost": "推定切断コスト"
+    "cutCost": "推定切断コスト",
+    "estimateTitle": "切断コスト見積",
+    "sheetSize": "シートサイズ（{{unit}}）",
+    "cutLength": "切断長",
+    "pierces": "ピアス数",
+    "time": "切断時間",
+    "cost": "コスト",
+    "total": "合計",
+    "basis": "見積の根拠",
+    "ratePerHour": "{{rate}}/時間",
+    "estimateMethod": "切断長 ÷ 速度 + ピアス回数 × 1 回あたりのピアス時間。段取り、空送り、彫刻の時間は含みません。"
   },
   "diagnostics": {
     "unexpectedTitle": "予期しない終了",

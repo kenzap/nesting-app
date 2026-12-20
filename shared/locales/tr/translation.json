@@ -221,7 +221,7 @@
     "pierceThickMetal": "Kalın metal, {{thick}} {{unit}} üzeri (2 sn)",
     "pierceCustom": "Özel…",
     "costCurrency": "Para birimi",
-    "noCurrency": "Para birimi simgesi yok"
+    "noCurrency": "Yok"
   },
   "sheet": {
     "add": "Levha Ekle",
@@ -306,8 +306,6 @@
     "parts": "Parçalar",
     "utilization": "Kullanım",
     "usedLength": "Kullanılan Uzunluk",
-    "cutLength": "Kesim uzunluğu",
-    "pierces": "Delme sayısı",
     "sheetSizeLabel": "Levha Boyutu",
     "exportTo": "Dışa aktarma yeri",
     "openFolder": "Klasörü aç",
@@ -338,12 +336,11 @@
     "tooSmallToEngrave_one": "{{count}} parça kazımak için çok küçük",
     "tooSmallToEngrave_other": "{{count}} parça kazımak için çok küçük",
     "error": "Hata: {{message}}",
-    "cutTime": "Tahmini kesim süresi",
-    "cutCost": "Tahmini kesim maliyeti",
-    "printCost": "Yazdırılan rapora maliyeti ekle",
-    "estimateDetails": "Tahminler nasıl hesaplanır?",
-    "estimateMethod": "Kesim uzunluğu ÷ hız + delme sayısı × delme başına süre. Hazırlık, boş hareket ve kazıma hariçtir.",
-    "estimateRate": "Maliyet, yuvarlanmamış süre ve saatlik {{rate}} ücret üzerinden hesaplanır."
+    "cutTime": "Kesim süresi",
+    "printSheetReport": "Levha raporu",
+    "printSheetReportHint": "Levha başına ölçüler, parçalar ve kullanım oranı",
+    "printEstimate": "Maliyet tahmini",
+    "printEstimateHint": "Levha başına kesim süresi ve maliyeti, kullanılan ücretlerle"
   },
   "preview": {
     "close": "DXF önizlemesini kapat",
@@ -420,7 +417,17 @@
     "noSheets": "Yazdırılabilecek levha yok",
     "defaultJob": "Yerleşim işi",
     "cutTime": "Tahmini kesim süresi",
-    "cutCost": "Tahmini kesim maliyeti"
+    "cutCost": "Tahmini kesim maliyeti",
+    "estimateTitle": "Kesim Maliyeti Tahmini",
+    "sheetSize": "Levha ölçüsü ({{unit}})",
+    "cutLength": "Kesim uzunluğu",
+    "pierces": "Delme sayısı",
+    "time": "Kesim süresi",
+    "cost": "Maliyet",
+    "total": "Toplam",
+    "basis": "Tahminin dayanağı",
+    "ratePerHour": "Saat başına {{rate}}",
+    "estimateMethod": "Kesim uzunluğu ÷ hız + delme sayısı × delme başına süre. Hazırlık, boş hareket ve kazıma hariçtir."
   },
   "diagnostics": {
     "unexpectedTitle": "Beklenmeyen kapanma",

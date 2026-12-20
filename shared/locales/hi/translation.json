@@ -221,7 +221,7 @@
     "pierceThickMetal": "मोटी धातु, {{thick}} {{unit}} से अधिक (2 s)",
     "pierceCustom": "कस्टम…",
     "costCurrency": "मुद्रा",
-    "noCurrency": "मुद्रा चिह्न के बिना"
+    "noCurrency": "कोई नहीं"
   },
   "sheet": {
     "add": "शीट जोड़ें",
@@ -306,8 +306,6 @@
     "parts": "पार्ट्स",
     "utilization": "उपयोग दर",
     "usedLength": "प्रयुक्त लंबाई",
-    "cutLength": "कटाई लंबाई",
-    "pierces": "पियर्स",
     "sheetSizeLabel": "शीट का आकार",
     "exportTo": "निर्यात स्थान",
     "openFolder": "फ़ोल्डर खोलें",
@@ -338,12 +336,11 @@
     "tooSmallToEngrave_one": "{{count}} पार्ट उकेरने के लिए बहुत छोटा है",
     "tooSmallToEngrave_other": "{{count}} पार्ट उकेरने के लिए बहुत छोटे हैं",
     "error": "त्रुटि: {{message}}",
-    "cutTime": "अनुमानित कटिंग समय",
-    "cutCost": "अनुमानित कटिंग लागत",
-    "printCost": "प्रिंट रिपोर्ट में लागत शामिल करें",
-    "estimateDetails": "अनुमान की गणना कैसे होती है",
-    "estimateMethod": "कटिंग लंबाई ÷ गति + छेदों की संख्या × प्रति छेद समय। सेटअप, बिना काटे चलने और उत्कीर्णन का समय शामिल नहीं है।",
-    "estimateRate": "लागत की गणना {{rate}} प्रति घंटे की दर से समय को राउंड किए बिना होती है।"
+    "cutTime": "कटिंग समय",
+    "printSheetReport": "शीट रिपोर्ट",
+    "printSheetReportHint": "हर शीट का आकार, पार्ट्स और उपयोग",
+    "printEstimate": "लागत अनुमान",
+    "printEstimateHint": "हर शीट का कटिंग समय और लागत, प्रयुक्त दरों के साथ"
   },
   "preview": {
     "close": "DXF पूर्वावलोकन बंद करें",
@@ -420,7 +417,17 @@
     "noSheets": "मुद्रित करने के लिए कोई शीट उपलब्ध नहीं है",
     "defaultJob": "नेस्टिंग जॉब",
     "cutTime": "अनुमानित कटिंग समय",
-    "cutCost": "अनुमानित कटिंग लागत"
+    "cutCost": "अनुमानित कटिंग लागत",
+    "estimateTitle": "कटिंग लागत अनुमान",
+    "sheetSize": "शीट आकार ({{unit}})",
+    "cutLength": "कटिंग लंबाई",
+    "pierces": "पियर्स",
+    "time": "कटिंग समय",
+    "cost": "लागत",
+    "total": "कुल",
+    "basis": "अनुमान का आधार",
+    "ratePerHour": "{{rate}} प्रति घंटा",
+    "estimateMethod": "कटिंग लंबाई ÷ गति + छेदों की संख्या × प्रति छेद समय। सेटअप, बिना काटे चलने और उत्कीर्णन का समय शामिल नहीं है।"
   },
   "diagnostics": {
     "unexpectedTitle": "अप्रत्याशित समापन",

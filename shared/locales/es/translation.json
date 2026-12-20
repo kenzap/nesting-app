@@ -223,7 +223,7 @@
     "pierceThickMetal": "Metal grueso, más de {{thick}} {{unit}} (2 s)",
     "pierceCustom": "Personalizado…",
     "costCurrency": "Moneda",
-    "noCurrency": "Sin símbolo de moneda"
+    "noCurrency": "Ninguna"
   },
   "sheet": {
     "add": "Añadir hoja",
@@ -313,8 +313,6 @@
     "parts": "Piezas",
     "utilization": "Aprovechamiento",
     "usedLength": "Longitud",
-    "cutLength": "Longitud de corte",
-    "pierces": "Perforaciones",
     "sheetSizeLabel": "Hoja",
     "exportTo": "Exportar a",
     "openFolder": "Abrir carpeta",
@@ -348,12 +346,11 @@
     "tooSmallToEngrave_one": "{{count}} pieza demasiado pequeña para grabar",
     "tooSmallToEngrave_other": "{{count}} piezas demasiado pequeñas para grabar",
     "tooSmallToEngrave_many": "{{count}} piezas demasiado pequeñas para grabar",
-    "cutTime": "Tiempo de corte estimado",
-    "cutCost": "Coste de corte estimado",
-    "printCost": "Incluir el coste en el informe impreso",
-    "estimateDetails": "Cómo se calculan las estimaciones",
-    "estimateMethod": "Longitud de corte ÷ velocidad + perforaciones × tiempo por perforación. No incluye preparación, desplazamientos ni grabado.",
-    "estimateRate": "El coste se calcula con el tiempo sin redondear a {{rate}} por hora."
+    "cutTime": "Tiempo de corte",
+    "printSheetReport": "Informe de hojas",
+    "printSheetReportHint": "Medidas, piezas y aprovechamiento por hoja",
+    "printEstimate": "Estimación de costes",
+    "printEstimateHint": "Tiempo y coste de corte por hoja, con las tarifas usadas"
   },
   "preview": {
     "close": "Cerrar vista previa DXF",
@@ -433,7 +430,17 @@
     "noSheets": "No hay hojas disponibles para imprimir",
     "defaultJob": "Trabajo de anidado",
     "cutTime": "Tiempo de corte estimado",
-    "cutCost": "Coste de corte estimado"
+    "cutCost": "Coste de corte estimado",
+    "estimateTitle": "Estimación del coste de corte",
+    "sheetSize": "Tamaño de hoja ({{unit}})",
+    "cutLength": "Longitud de corte",
+    "pierces": "Perforaciones",
+    "time": "Tiempo de corte",
+    "cost": "Coste",
+    "total": "Total",
+    "basis": "Base de la estimación",
+    "ratePerHour": "{{rate}} por hora",
+    "estimateMethod": "Longitud de corte ÷ velocidad + perforaciones × tiempo por perforación. No incluye preparación, desplazamientos ni grabado."
   },
   "diagnostics": {
     "unexpectedTitle": "Cierre inesperado",
