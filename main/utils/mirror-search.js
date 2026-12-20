@@ -65,10 +65,10 @@ function createMirrorSearch(payload, options) {
     addPlan((n, i) => Math.floor(i / size) % 2 ? n : 0);
     addPlan((n, i) => Math.floor(i / size) % 2 ? 0 : n);
   }
-  // Short trials rank the sides; the best one then gets the rest of the time
-  // instead of every trial getting an equal, short slice.
+  // Keep the full budget for short runs to avoid one-second ranking trials.
+  // From 30 seconds onward, reserve half the time to rerun the best plan.
   const queue = [...plans.values()];
-  const exploreSeconds = Math.max(plans.size, Math.floor(seconds / 2));
+  const exploreSeconds = seconds < 30 ? seconds : Math.floor(seconds / 2);
   let refineSeconds = seconds - exploreSeconds;
   let best = null;
   let current = null;
