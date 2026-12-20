@@ -1782,32 +1782,229 @@ body.platform-linux .linux-menubar {
   padding: 8px 0;
 }
 
-.settings-section {
-  padding: 12px 20px;
+/* ── Settings: a sidebar of pages, each a stack of grouped cards ──────────
+   Every control in a card has the same width, so the right edge lines up. */
+.modal.settings-modal {
+  --settings-control-w: 228px;
+  width: min(800px, 100%);
+  height: min(640px, 100%);
 }
-.settings-section + .settings-section {
+.settings-layout {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
+.settings-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.settings-brand svg { flex: 0 0 auto; }
+.settings-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.modal-close.settings-close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+}
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px;
   border-top: 1px solid var(--border);
 }
-.settings-section-title {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: .01em;
-  color: var(--text-muted);
-  margin-bottom: 12px;
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 10px;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface2);
 }
+.settings-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-muted);
+  transition: border-color .12s, box-shadow .12s;
+}
+.settings-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+.settings-search svg { flex: 0 0 auto; }
+.modal-body .settings-search input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: none;
+}
+.settings-search input::-webkit-search-cancel-button { cursor: pointer; }
+.settings-nav-list { display: flex; flex-direction: column; gap: 2px; }
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.settings-nav-item svg { flex: 0 0 auto; opacity: .85; }
+.settings-nav-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-nav-item:hover { background: var(--surface3); color: var(--text); }
+.settings-nav-item[aria-selected="true"] { background: var(--accent-glow); color: var(--accent); font-weight: 500; }
+.settings-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.settings-nav-sep { height: 1px; margin: 6px 8px; background: var(--border); }
+/* While searching, no single page is current. */
+.settings-layout.is-searching .settings-nav-item[aria-selected="true"] { background: transparent; color: var(--text-dim); font-weight: 400; }
+
+.settings-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px 20px;
+}
+/* The title leaves room for the close button floating at the corner. */
+.settings-page-header { margin-bottom: 24px; padding-inline-end: 36px; }
+.settings-page-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--text); }
+.settings-page-desc { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
+.settings-group + .settings-group { margin-top: 22px; }
+.settings-group-title {
+  margin: 0 0 7px;
+  padding-inline-start: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.settings-card {
+  --settings-divider: color-mix(in oklab, var(--border) 70%, transparent);
+  border: 1px solid var(--settings-divider);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+/* A group whose rows are all hidden (developer-only rows) disappears. */
+.settings-group:not(:has(.setting-row:not([hidden]):not([style*="display: none"]))) { display: none; }
 
 .setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  gap: 12px;
+  gap: 16px;
+  min-height: 46px;
+  padding: 8px 14px;
 }
-.setting-row:last-child { margin-bottom: 0; }
-.setting-row label:first-child {
-  font-size: 13px;
-  color: var(--text-dim);
+/* Rows are divided by a line along their top that starts at the label,
+   not the card edge. Pulling each row up 1px tucks the first visible
+   row's line under the card edge, so no divider shows above it however
+   many rows before it are hidden. */
+.settings-card > .setting-row {
+  position: relative;
+  margin-top: -1px;
+}
+.settings-card > .setting-row::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 14px 0;
+  height: 1px;
+  background: var(--settings-divider);
+}
+.setting-row > label:first-child,
+.setting-row > .setting-label {
   flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+/* Dropdowns share one width so the right edge lines up; number fields
+   fit their value ("− + 0 mm") and sit at that same right edge. */
+.settings-card select,
+.settings-card .pierce-time-control,
+.platform-linux .settings-card .custom-select {
+  flex: 0 0 auto;
+  width: var(--settings-control-w);
+  min-width: 0;
+  max-width: none;
+}
+.settings-card .input-with-unit { flex: 0 0 auto; }
+.settings-card .pierce-time-control > select,
+.platform-linux .settings-card .pierce-time-control > .custom-select { width: 100%; }
+/* Controls sit a step above the card so they read as fields. */
+.modal-body .settings-card select,
+.modal-body .settings-card .input-with-unit { background-color: var(--surface); }
+.platform-linux .settings-card .custom-select-trigger:not(:hover) { background: var(--surface); }
+.modal-body .settings-card select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4' stroke='%238a93b0' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  text-overflow: ellipsis;
+}
+[dir="rtl"] .modal-body .settings-card select { background-position: left 10px center; padding-right: 10px; padding-left: 28px; }
+
+.settings-page-footer { margin-top: 18px; padding-inline-start: 2px; }
+.settings-page-reset {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.settings-page-reset:hover { color: var(--accent); text-decoration: underline; }
+.settings-page-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.settings-no-results { margin: 40px 0; font-size: 13px; color: var(--text-muted); text-align: center; }
+.settings-no-results[hidden] { display: none; }
+/* Search shows the matching rows of every page, under their page titles. */
+.settings-layout.is-searching .settings-page[hidden] { display: block; }
+.settings-layout.is-searching .settings-page { margin-bottom: 26px; }
+.settings-layout.is-searching .settings-page-desc,
+.settings-layout.is-searching .settings-page-footer,
+.settings-layout.is-searching .setting-hint { display: none; }
+.settings-layout .is-search-miss { display: none !important; }
+
+/* Narrow windows: the sidebar keeps only its icons. */
+@media (max-width: 680px) {
+  .settings-layout { grid-template-columns: 56px minmax(0, 1fr); }
+  .settings-nav { padding: 12px 8px; }
+  .settings-search, .settings-brand-title { display: none; }
+  .settings-brand { justify-content: center; padding: 2px 0 4px; }
+  /* Labels stay in the accessibility tree as the tabs' names. */
+  .settings-nav-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .settings-nav-item { justify-content: center; padding: 8px; }
+  .modal.settings-modal { --settings-control-w: 160px; }
 }
 
 /* Inline explanation under a setting that is currently inactive, with an
@@ -1818,6 +2015,7 @@ body.platform-linux .linux-menubar {
   line-height: 1.45;
   color: var(--text-muted);
 }
+.settings-card > .setting-hint { margin: -6px 0 0; padding: 0 14px 10px; }
 .setting-hint[hidden] { display: none; }
 .setting-hint-action {
   display: inline;
@@ -2022,7 +2220,7 @@ body.platform-win select optgroup {
 .modal-body input[type="text"] { flex: 1; }
 
 /* Toggle */
-.toggle { position: relative; display: inline-block; width: 36px; height: 20px; cursor: pointer; }
+.toggle { position: relative; display: inline-block; flex: 0 0 auto; width: 40px; height: 22px; cursor: pointer; }
 .toggle input { opacity: 0; width: 0; height: 0; }
 .toggle-track {
   position: absolute;
@@ -2035,20 +2233,24 @@ body.platform-win select optgroup {
 .toggle-track::after {
   content: '';
   position: absolute;
-  width: 14px; height: 14px;
+  width: 16px; height: 16px;
   border-radius: 50%;
-  background: var(--text-muted);
-  top: 2px; left: 2px;
+  background: var(--text-dim);
+  top: 2px; inset-inline-start: 2px;
   transition: transform .2s, background .2s;
 }
+[data-theme="light"] .toggle-track { background: var(--border); }
+[data-theme="light"] .toggle-track::after { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
 .toggle input:checked + .toggle-track {
-  background: rgba(79,142,247,.25);
-  border-color: rgba(79,142,247,.5);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .toggle input:checked + .toggle-track::after {
-  transform: translateX(16px);
-  background: var(--accent);
+  transform: translateX(18px);
+  background: #fff;
 }
+[dir="rtl"] .toggle input:checked + .toggle-track::after { transform: translateX(-18px); }
+.toggle input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* A disabled toggle must look inactive (it keeps its saved on/off position). */
 .toggle input:disabled + .toggle-track { opacity: .45; }
 .toggle:has(input:disabled) { cursor: not-allowed; }

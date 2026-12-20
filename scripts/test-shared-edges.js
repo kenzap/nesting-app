@@ -63,7 +63,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../renderer/views/setti
 const noopTarget = { addEventListener() {} };
 const modal = window.NestSettingsModal.createSettingsModal({ state: {}, dom: {
   settingsFields: fields, openSettings: noopTarget, closeSettings: noopTarget,
-  applySettings: noopTarget, resetSettings: noopTarget,
+  applySettings: noopTarget, cancelSettings: noopTarget,
 } });
 modal.bind();
 

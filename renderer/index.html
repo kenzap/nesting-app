@@ -189,325 +189,456 @@
      SETTINGS DIALOG
 ═══════════════════════════════════════════════════════ -->
 <div class="modal-overlay" id="settingsModal">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title">
-        <div class="app-logo">
+  <div class="modal settings-modal" role="dialog" aria-labelledby="settingsTitle">
+    <div class="modal-body settings-layout">
+      <nav class="settings-nav">
+        <div class="settings-brand">
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
             <rect x="1" y="1" width="9" height="6" rx="1.5" fill="#4f8ef7"/>
             <rect x="12" y="1" width="9" height="9" rx="1.5" fill="#4f8ef7" opacity="0.7"/>
             <rect x="1" y="9" width="5" height="12" rx="1.5" fill="#4f8ef7" opacity="0.5"/>
             <rect x="8" y="12" width="13" height="9" rx="1.5" fill="#4f8ef7" opacity="0.85"/>
           </svg>
-          <span class="app-name" data-i18n="settings.title">Settings</span>
+          <span class="settings-brand-title" id="settingsTitle" data-i18n="settings.title">Settings</span>
         </div>
-      </span>
-      <button class="modal-close" id="closeSettings" type="button" aria-label="Close settings" data-i18n-aria-label="settings.close">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.appearance">Appearance</div>
-        <div class="setting-row">
-          <label data-i18n="settings.theme">Theme</label>
-          <select data-setting-key="theme">
-            <option value="system" selected data-i18n="common.auto">Auto</option>
-            <option value="dark" data-i18n="settings.dark">Dark</option>
-            <option value="light" data-i18n="settings.light">Light</option>
-          </select>
+        <div class="settings-search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <input type="search" id="settingsSearch" placeholder="Search settings" aria-label="Search settings" data-i18n-placeholder="settings.search" data-i18n-aria-label="settings.search" autocomplete="off" spellcheck="false" />
         </div>
-        <div class="setting-row">
-          <label data-i18n="language.label">Language</label>
-          <select data-setting-key="language">
-            <option value="auto" selected data-i18n="language.auto">Auto</option>
-            <option value="en" data-i18n="language.english">English</option>
-            <option value="es" data-i18n="language.spanish">Español</option>
-            <option value="zh" data-i18n="language.chineseSimplified">简体中文</option>
-            <option value="hi" data-i18n="language.hindi">हिन्दी</option>
-            <option value="ar" data-i18n="language.arabic">العربية</option>
-            <option value="pt" data-i18n="language.portuguese">Português</option>
-            <option value="ru" data-i18n="language.russian">Русский</option>
-            <option value="ja" data-i18n="language.japanese">日本語</option>
-            <option value="de" data-i18n="language.german">Deutsch</option>
-            <option value="fr" data-i18n="language.french">Français</option>
-            <option value="id" data-i18n="language.indonesian">Bahasa Indonesia</option>
-            <option value="pl" data-i18n="language.polish">Polski</option>
-            <option value="tr" data-i18n="language.turkish">Türkçe</option>
-            <option value="it" data-i18n="language.italian">Italiano</option>
-          </select>
+        <div class="settings-nav-list" role="tablist" aria-orientation="vertical" aria-label="Settings sections" data-i18n-aria-label="settings.title">
+          <button type="button" class="settings-nav-item" id="settingsNav-general" role="tab" data-settings-target="general" aria-controls="settingsPage-general" aria-selected="true" tabindex="0">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h6M12 4.5h1M3 11.5h1M7 11.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10.5" cy="4.5" r="1.5" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="11.5" r="1.5" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span data-i18n="settings.pageGeneral">General</span>
+          </button>
+          <button type="button" class="settings-nav-item" id="settingsNav-nesting" role="tab" data-settings-target="nesting" aria-controls="settingsPage-nesting" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="5" height="4" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="9.5" y="2.5" width="4" height="6" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="8.5" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="9.5" y="10.5" width="4" height="3" rx="1" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span data-i18n="settings.pageNesting">Nesting</span>
+          </button>
+          <button type="button" class="settings-nav-item" id="settingsNav-machine" role="tab" data-settings-target="machine" aria-controls="settingsPage-machine" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3l2 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="settings.pageMachine">Machine</span>
+          </button>
+          <button type="button" class="settings-nav-item" id="settingsNav-export" role="tab" data-settings-target="export" aria-controls="settingsPage-export" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h5l3 3v7a1 1 0 01-1 1H4a1 1 0 01-1-1v-9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 2.5v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span data-i18n="settings.output">Export</span>
+          </button>
+          <div class="settings-nav-sep" role="presentation"></div>
+          <button type="button" class="settings-nav-item" id="settingsNav-privacy" role="tab" data-settings-target="privacy" aria-controls="settingsPage-privacy" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2l4.5 1.75v3.5c0 3-1.9 5.2-4.5 6.25C5.4 12.45 3.5 10.25 3.5 7.25v-3.5L8 2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span data-i18n="settings.privacy">Privacy</span>
+          </button>
+          <button type="button" class="settings-nav-item" id="settingsNav-advanced" role="tab" data-settings-target="advanced" aria-controls="settingsPage-advanced" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.5 2.5h3M7 2.5v4L3.6 12.2A1 1 0 004.5 13.5h7a1 1 0 00.9-1.3L9 6.5v-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="settings.pageAdvanced">Advanced</span>
+          </button>
         </div>
-        <div class="setting-row">
-          <label title="Auto follows the measurement system associated with your operating-system region." data-i18n="settings.measurementUnits" data-i18n-title="settings.measurementUnitsHelp">Measurement units</label>
-          <select data-setting-key="measurementSystem">
-            <option value="auto" selected data-i18n="common.auto">Auto</option>
-            <option value="metric" data-i18n="settings.metric">Metric</option>
-            <option value="imperial" data-i18n="settings.imperial">Imperial</option>
-          </select>
+      </nav>
+      <div class="settings-main">
+        <button class="modal-close settings-close" id="closeSettings" type="button" aria-label="Close settings" data-i18n-aria-label="settings.close">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="settings-content" id="settingsContent">
+          <section class="settings-page" id="settingsPage-general" data-settings-page="general" role="tabpanel" aria-labelledby="settingsNav-general">
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.pageGeneral">General</h2>
+              <p class="settings-page-desc" data-i18n="settings.descGeneral">How the app looks and which units it uses.</p>
+            </header>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.appearance">Appearance</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.theme">Theme</label>
+                  <select data-setting-key="theme">
+                    <option value="system" selected data-i18n="common.auto">Auto</option>
+                    <option value="dark" data-i18n="settings.dark">Dark</option>
+                    <option value="light" data-i18n="settings.light">Light</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label data-i18n="language.label">Language</label>
+                  <select data-setting-key="language">
+                    <option value="auto" selected data-i18n="language.auto">Auto</option>
+                    <option value="en" data-i18n="language.english">English</option>
+                    <option value="es" data-i18n="language.spanish">Español</option>
+                    <option value="zh" data-i18n="language.chineseSimplified">简体中文</option>
+                    <option value="hi" data-i18n="language.hindi">हिन्दी</option>
+                    <option value="ar" data-i18n="language.arabic">العربية</option>
+                    <option value="pt" data-i18n="language.portuguese">Português</option>
+                    <option value="ru" data-i18n="language.russian">Русский</option>
+                    <option value="ja" data-i18n="language.japanese">日本語</option>
+                    <option value="de" data-i18n="language.german">Deutsch</option>
+                    <option value="fr" data-i18n="language.french">Français</option>
+                    <option value="id" data-i18n="language.indonesian">Bahasa Indonesia</option>
+                    <option value="pl" data-i18n="language.polish">Polski</option>
+                    <option value="tr" data-i18n="language.turkish">Türkçe</option>
+                    <option value="it" data-i18n="language.italian">Italiano</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label title="Auto follows the measurement system associated with your operating-system region." data-i18n="settings.measurementUnits" data-i18n-title="settings.measurementUnitsHelp">Measurement units</label>
+                  <select data-setting-key="measurementSystem">
+                    <option value="auto" selected data-i18n="common.auto">Auto</option>
+                    <option value="metric" data-i18n="settings.metric">Metric</option>
+                    <option value="imperial" data-i18n="settings.imperial">Imperial</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label data-i18n="settings.colorParts">Color parts by source</label>
+                  <label class="toggle">
+                    <input type="checkbox" checked data-setting-key="colorPartsBySource" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupSetup">Setup</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="onboarding.setupAssistant" data-i18n-title="onboarding.setupAssistantHelp" title="Run workspace setup again to choose a material and review its recommended settings.">Setup assistant</label>
+                  <button class="btn-secondary btn-sm" id="reopenOnboarding" data-i18n="onboarding.rerun" type="button">Run again</button>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <section class="settings-page" id="settingsPage-nesting" data-settings-page="nesting" role="tabpanel" aria-labelledby="settingsNav-nesting" hidden>
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.pageNesting">Nesting</h2>
+              <p class="settings-page-desc" data-i18n="settings.descNesting">Defaults for how parts are placed. Changes apply to the next run.</p>
+            </header>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.spacing">Spacing</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.partSpacing">Part spacing</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="0" min="0" step="0.5" data-setting-key="partSpacing" />
+                    <span class="unit" data-length-unit>mm</span>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <label data-i18n="settings.sheetMargin">Sheet margin</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="0" min="0" step="0.5" data-setting-key="sheetMargin" />
+                    <span class="unit" data-length-unit>mm</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupPlacement">Placement</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.rotationStep">Rotation step</label>
+                  <select data-setting-key="rotationStep">
+                    <option value="none" data-i18n="settings.noRotation">No rotation</option>
+                    <option value="180">180°</option>
+                    <option value="90" selected>90°</option>
+                    <option value="45">45°</option>
+                    <option value="15">15°</option>
+                    <option value="10">10°</option>
+                    <option value="5">5°</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label for="mirrorMode" data-i18n="settings.mirroring">Mirroring</label>
+                  <select id="mirrorMode" data-setting-key="mirrorMode">
+                    <option value="original" data-i18n="settings.originalOnly" selected>Original only</option>
+                    <option value="mirrored" data-i18n="settings.mirroredOnly">Mirrored only</option>
+                    <option value="both" data-i18n="settings.allowBoth">Allow both</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label for="allowCutoutNesting" data-i18n="settings.allowCutoutNesting" data-i18n-title="settings.allowCutoutNestingHelp">Nest inside cutouts</label>
+                  <label class="toggle">
+                    <input id="allowCutoutNesting" type="checkbox" data-setting-key="allowCutoutNesting" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                <div class="setting-hint" id="cutoutUnavailableHint" data-i18n="settings.cutoutNestingUnavailable" hidden>This build needs an updated nesting engine to nest inside cutouts.</div>
+                <div class="setting-row">
+                  <label for="favorSharedEdges" data-i18n="settings.favorSharedEdges" data-i18n-title="settings.favorSharedEdgesHelp" title="Try to increase shared straight edges without using more material. Requires zero part spacing. Does not merge DXF cutting paths.">Favor shared edges</label>
+                  <label class="toggle">
+                    <input id="favorSharedEdges" type="checkbox" data-setting-key="favorSharedEdges" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                <div class="setting-hint" id="sharedEdgesHint" hidden>
+                  <span id="sharedEdgesHintText"></span>
+                  <button type="button" class="setting-hint-action" id="sharedEdgesHintAction" data-i18n="settings.setSpacingToZero">Set spacing to 0</button>
+                </div>
+                <div class="setting-row">
+                  <label for="exactFitAssist" data-i18n="settings.exactFitAssist" data-i18n-title="settings.exactFitAssistHelp" title="Try to fit parts edge-to-edge without changing their size or exceeding the usable sheet area. Requires zero part spacing, fixed or maximum-length sheets, and Auto multi-sheet strategy.">Allow exact fits</label>
+                  <label class="toggle">
+                    <input id="exactFitAssist" type="checkbox" data-setting-key="exactFitAssist" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                <div class="setting-hint" id="exactFitAssistHint" data-i18n="settings.exactFitAssistInactive" hidden>Requires zero part spacing and Auto multi-sheet strategy. Applies to fixed or maximum-length sheets.</div>
+                <div class="setting-hint" id="exactFitAssistUnavailableHint" data-i18n="settings.exactFitAssistUnavailable" hidden>Requires an updated nesting engine. Normal nesting remains available.</div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupOptimization">Optimization</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.timeLimit">Time limit</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="60" min="10" step="10" data-setting-key="timeLimit" />
+                    <span class="unit" data-i18n="settings.seconds">seconds</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <section class="settings-page" id="settingsPage-machine" data-settings-page="machine" role="tabpanel" aria-labelledby="settingsNav-machine" hidden>
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.pageMachine">Machine</h2>
+              <p class="settings-page-desc" data-i18n="settings.descMachine">Used to estimate cut time and cost. Leave the cutting speed at 0 to hide estimates.</p>
+            </header>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupCutTime">Cut time</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label for="cutSpeed" title="Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate." data-i18n="settings.cutSpeed" data-i18n-title="settings.cutSpeedHelp">Cutting speed</label>
+                  <div class="input-with-unit">
+                    <input id="cutSpeed" type="number" value="0" min="0" step="any" data-stepper-step="100" data-setting-key="cutSpeed" />
+                    <span class="unit"><span data-length-unit>mm</span>/min</span>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <label id="pierceTimeLabel" title="Material presets are approximate. Choose Custom to match your machine." data-i18n="settings.pierceTime" data-i18n-title="settings.pierceTimeHelp">Time per pierce</label>
+                  <div class="pierce-time-control">
+                  <select id="pierceTimePreset" aria-labelledby="pierceTimeLabel">
+                    <option value="0" data-i18n="settings.pierceNone">None (0 s)</option>
+                    <option value="0.1" data-i18n="settings.pierceWood">Wood, cardboard, paper (0.1 s)</option>
+                    <option value="0.2" data-i18n="settings.pierceAcrylic">Acrylic, plastics (0.2 s)</option>
+                    <option value="0.5" data-preset-label="settings.pierceThinMetal">Thin metal, up to 3 mm (0.5 s)</option>
+                    <option value="1" data-preset-label="settings.pierceMetal">Metal 3–6 mm (1 s)</option>
+                    <option value="2" data-preset-label="settings.pierceThickMetal">Thick metal, over 6 mm (2 s)</option>
+                    <option value="custom" data-i18n="settings.pierceCustom">Custom…</option>
+                  </select>
+                  <div class="input-with-unit" id="pierceTimeCustom" hidden>
+                    <input type="number" value="0.5" min="0" step="0.1" data-setting-key="pierceTime" aria-labelledby="pierceTimeLabel" />
+                    <span class="unit" data-i18n="settings.seconds">seconds</span>
+                  </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupPricing">Pricing</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label for="machineRate" title="What an hour of machine time costs you. 0 hides the cost estimate." data-i18n="settings.machineRate" data-i18n-title="settings.machineRateHelp">Machine rate</label>
+                  <div class="input-with-unit">
+                    <input id="machineRate" type="number" value="0" min="0" step="0.01" data-stepper-step="1" data-setting-key="machineRate" />
+                    <span class="unit" data-i18n="settings.perHour">per hour</span>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <label for="costCurrency" data-i18n="settings.costCurrency">Currency</label>
+                  <select id="costCurrency" data-setting-key="costCurrency">
+                    <option value="" data-i18n="settings.noCurrency">None</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <section class="settings-page" id="settingsPage-export" data-settings-page="export" role="tabpanel" aria-labelledby="settingsNav-export" hidden>
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.output">Export</h2>
+              <p class="settings-page-desc" data-i18n="settings.descExport">How sheets are written to DXF and SVG files.</p>
+            </header>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupFile">File</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.exportFormat">File format</label>
+                  <select data-setting-key="exportFormat">
+                    <option value="dxf">DXF</option>
+                    <option value="svg">SVG</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label title="Adds the physical sheet boundary as a closed polyline on the SHEET_BOUNDARY layer. Leave disabled unless your CAD or CAM workflow requires a stock outline." data-i18n="settings.sheetOutline" data-i18n-title="settings.sheetOutlineHelp">Include sheet outline</label>
+                  <label class="toggle">
+                    <input type="checkbox" data-setting-key="includeSheetOutline" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupPaths">Cutting paths</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label title="Joins connected lines and arcs within each part, using a 0.001 mm endpoint tolerance. Removes exact duplicate lines. Does not merge neighboring parts." data-i18n="settings.joinLinework" data-i18n-title="settings.joinLineworkHelp">Join connected paths</label>
+                  <label class="toggle">
+                    <input type="checkbox" data-setting-key="joinConnectedLinework" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <label title="Exports overlapping straight outer edges once, including partial overlaps, using a 0.001 mm tolerance. Curved polylines are unchanged. May produce open contours; enable only if your CAM supports this workflow." data-i18n="settings.removeSharedEdges" data-i18n-title="settings.removeSharedEdgesHelp">Deduplicate shared edges</label>
+                  <label class="toggle">
+                    <input type="checkbox" data-setting-key="removeSharedEdges" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupEngraving">Engraving</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.engravingLayer">Engraving layer</label>
+                  <select data-setting-key="engravingLayer">
+                    <option value="off" data-i18n="common.disabled">Disabled</option>
+                    <option value="1" data-i18n="settings.firstLayer">1st layer</option>
+                    <option value="2" selected data-i18n="settings.secondLayer">2nd layer</option>
+                    <option value="3" data-i18n="settings.thirdLayer">3rd layer</option>
+                    <option value="4" data-i18n="settings.fourthLayer">4th layer</option>
+                    <option value="5" data-i18n="settings.fifthLayer">5th layer</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label data-i18n="settings.engravingStyle">Label format</label>
+                  <select data-setting-key="engravingStyle">
+                    <option value="simple" selected data-i18n="settings.fullLabelSingle">Full label (single line)</option>
+                    <option value="stroked" data-i18n="settings.fullLabelOutlined">Full label (outlined)</option>
+                    <option value="last-char" data-i18n="settings.last1Character">Last 1 character</option>
+                    <option value="last-two-chars" data-i18n="settings.last2Characters">Last 2 characters</option>
+                    <option value="last-three-chars" data-i18n="settings.last3Characters">Last 3 characters</option>
+                    <option value="first-char" data-i18n="settings.first1Character">First 1 character</option>
+                    <option value="first-two-chars" data-i18n="settings.first2Characters">First 2 characters</option>
+                    <option value="first-three-chars" data-i18n="settings.first3Characters">First 3 characters</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <section class="settings-page" id="settingsPage-privacy" data-settings-page="privacy" role="tabpanel" aria-labelledby="settingsNav-privacy" hidden>
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.privacy">Privacy</h2>
+              <p class="settings-page-desc" data-i18n="settings.descPrivacy">What the app sends to help fix problems.</p>
+            </header>
+            <section class="settings-group">
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label title="When enabled, locally captured crash reports are sent after the app restarts following a crash. DXF files and nesting projects are not intentionally included." data-i18n="settings.automaticCrashReports" data-i18n-title="settings.automaticCrashReportsHelp">Automatic crash reporting</label>
+                  <label class="toggle">
+                    <input type="checkbox" data-setting-key="automaticCrashReporting" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <section class="settings-page" id="settingsPage-advanced" data-settings-page="advanced" role="tabpanel" aria-labelledby="settingsNav-advanced" hidden>
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.pageAdvanced">Advanced</h2>
+              <p class="settings-page-desc" data-i18n="settings.descAdvanced">Fine-tuning for the nesting engine and DXF import. The defaults suit most jobs.</p>
+            </header>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.algorithm">Algorithm</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.preferredAlignment">Preferred alignment</label>
+                  <select data-setting-key="preferredAlignment">
+                    <option value="none" data-i18n="settings.alignmentNone">None</option>
+                    <option value="top" data-i18n="settings.top">Top</option>
+                    <option value="top-left" data-i18n="settings.topLeft">Top left</option>
+                    <option value="top-right" data-i18n="settings.topRight">Top right</option>
+                    <option value="bottom" data-i18n="settings.bottom">Bottom</option>
+                    <option value="bottom-left" selected data-i18n="settings.bottomLeft">Bottom left</option>
+                    <option value="bottom-right" data-i18n="settings.bottomRight">Bottom right</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label title="Only applies when running placements on multiple sheets. Auto uses the unified barrier-mode packer — recommended for most jobs. The bucketed options run the legacy planner that partitions items into per-sheet buckets up-front." data-i18n="settings.multiSheetStrategy" data-i18n-title="settings.multiSheetHelp">Multi-sheet strategy</label>
+                  <select data-setting-key="multiSheetStrategy">
+                    <option value="auto" selected data-i18n="common.auto">Auto</option>
+                    <option value="by-height" data-i18n="settings.byWidth">By width</option>
+                    <option value="by-length" data-i18n="settings.byLength">By length</option>
+                    <option value="by-height-or-length" data-i18n="settings.byWidthOrLength">By width or length</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupImport">DXF import</h3>
+              <div class="settings-card">
+                <div class="setting-row">
+                  <label data-i18n="settings.multipleSketches">Detect multiple sketches in one DXF</label>
+                  <label class="toggle">
+                    <input type="checkbox" checked data-setting-key="multiSketchDetection" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.groupDeveloper">Developer</h3>
+              <div class="settings-card">
+                <div class="setting-row" data-dev-only-setting="rngSeed" hidden style="display: none;">
+                  <label data-i18n="settings.randomSeed">Random seed</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="42" min="0" step="1" data-setting-key="rngSeed" />
+                    <span class="unit" data-i18n="settings.seed">seed</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-dev-only-setting="workers" hidden style="display: none;">
+                  <label data-i18n="settings.workers">Workers</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="3" min="1" step="1" data-setting-key="workers" />
+                    <span class="unit" data-i18n="settings.threads">threads</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-dev-only-setting="sketchContourMethod" hidden style="display: none;">
+                  <label data-i18n="settings.contourMethod">Sketch contour method</label>
+                  <select data-setting-key="sketchContourMethod">
+                    <option value="auto" data-i18n="common.auto">Auto</option>
+                    <option value="arrangement" selected data-i18n="settings.arrangement">Arrangement (JSTS)</option>
+                  </select>
+                </div>
+                <div class="setting-row" data-dev-only-setting="exportDebug" hidden style="display: none;">
+                  <label data-i18n="settings.exportDebug">Export debug</label>
+                  <label class="toggle">
+                    <input type="checkbox" data-setting-key="exportDebug" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <p class="settings-no-results" id="settingsNoResults" hidden></p>
         </div>
-        <div class="setting-row">
-          <label data-i18n="settings.colorParts">Color parts by source</label>
-          <label class="toggle">
-            <input type="checkbox" checked data-setting-key="colorPartsBySource" />
-            <span class="toggle-track"></span>
-          </label>
+        <div class="settings-footer">
+          <button class="btn-secondary" id="cancelSettings" type="button" data-i18n="common.cancel">Cancel</button>
+          <button class="btn-primary" id="applySettings" type="button" data-i18n="settings.apply">Apply</button>
         </div>
       </div>
-
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.spacing">Spacing &amp; tolerances</div>
-        <div class="setting-row">
-          <label data-i18n="settings.partSpacing">Part spacing</label>
-          <div class="input-with-unit">
-            <input type="number" value="0" min="0" step="0.5" data-setting-key="partSpacing" />
-            <span class="unit" data-length-unit>mm</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="settings.sheetMargin">Sheet margin</label>
-          <div class="input-with-unit">
-            <input type="number" value="0" min="0" step="0.5" data-setting-key="sheetMargin" />
-            <span class="unit" data-length-unit>mm</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.rotation">Rotation</div>
-        <div class="setting-row">
-          <label data-i18n="settings.rotationStep">Rotation step</label>
-          <select data-setting-key="rotationStep">
-            <option value="none" data-i18n="settings.noRotation">No rotation</option>
-            <option value="180">180°</option>
-            <option value="90" selected>90°</option>
-            <option value="45">45°</option>
-            <option value="15">15°</option>
-            <option value="10">10°</option>
-            <option value="5">5°</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label for="mirrorMode" data-i18n="settings.mirroring">Mirroring</label>
-          <select id="mirrorMode" data-setting-key="mirrorMode">
-            <option value="original" data-i18n="settings.originalOnly" selected>Original only</option>
-            <option value="mirrored" data-i18n="settings.mirroredOnly">Mirrored only</option>
-            <option value="both" data-i18n="settings.allowBoth">Allow both</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.algorithm">Algorithm</div>
-        <div class="setting-row">
-          <label for="allowCutoutNesting" data-i18n="settings.allowCutoutNesting" data-i18n-title="settings.allowCutoutNestingHelp">Nest inside cutouts</label>
-          <label class="toggle">
-            <input id="allowCutoutNesting" type="checkbox" data-setting-key="allowCutoutNesting" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-hint" id="cutoutUnavailableHint" data-i18n="settings.cutoutNestingUnavailable" hidden>This build needs an updated nesting engine to nest inside cutouts.</div>
-        <div class="setting-row">
-          <label for="favorSharedEdges" data-i18n="settings.favorSharedEdges" data-i18n-title="settings.favorSharedEdgesHelp" title="Try to increase shared straight edges without using more material. Requires zero part spacing. Does not merge DXF cutting paths.">Favor shared edges</label>
-          <label class="toggle">
-            <input id="favorSharedEdges" type="checkbox" data-setting-key="favorSharedEdges" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-hint" id="sharedEdgesHint" hidden>
-          <span id="sharedEdgesHintText"></span>
-          <button type="button" class="setting-hint-action" id="sharedEdgesHintAction" data-i18n="settings.setSpacingToZero">Set spacing to 0</button>
-        </div>
-        <div class="setting-row">
-          <label for="exactFitAssist" data-i18n="settings.exactFitAssist" data-i18n-title="settings.exactFitAssistHelp" title="Try to fit parts edge-to-edge without changing their size or exceeding the usable sheet area. Requires zero part spacing, fixed or maximum-length sheets, and Auto multi-sheet strategy.">Allow exact fits</label>
-          <label class="toggle">
-            <input id="exactFitAssist" type="checkbox" data-setting-key="exactFitAssist" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-hint" id="exactFitAssistHint" data-i18n="settings.exactFitAssistInactive" hidden>Requires zero part spacing and Auto multi-sheet strategy. Applies to fixed or maximum-length sheets.</div>
-        <div class="setting-hint" id="exactFitAssistUnavailableHint" data-i18n="settings.exactFitAssistUnavailable" hidden>Requires an updated nesting engine. Normal nesting remains available.</div>
-        <div class="setting-row">
-          <label data-i18n="settings.preferredAlignment">Preferred alignment</label>
-          <select data-setting-key="preferredAlignment">
-            <option value="none" data-i18n="settings.alignmentNone">None</option>
-            <option value="top" data-i18n="settings.top">Top</option>
-            <option value="top-left" data-i18n="settings.topLeft">Top left</option>
-            <option value="top-right" data-i18n="settings.topRight">Top right</option>
-            <option value="bottom" data-i18n="settings.bottom">Bottom</option>
-            <option value="bottom-left" selected data-i18n="settings.bottomLeft">Bottom left</option>
-            <option value="bottom-right" data-i18n="settings.bottomRight">Bottom right</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="settings.timeLimit">Time limit</label>
-          <div class="input-with-unit">
-            <input type="number" value="60" min="10" step="10" data-setting-key="timeLimit" />
-            <span class="unit" data-i18n="settings.seconds">seconds</span>
-          </div>
-        </div>
-        <div class="setting-row" data-dev-only-setting="rngSeed" hidden style="display: none;">
-          <label data-i18n="settings.randomSeed">Random seed</label>
-          <div class="input-with-unit">
-            <input type="number" value="42" min="0" step="1" data-setting-key="rngSeed" />
-            <span class="unit" data-i18n="settings.seed">seed</span>
-          </div>
-        </div>
-        <div class="setting-row" data-dev-only-setting="workers" hidden style="display: none;">
-          <label data-i18n="settings.workers">Workers</label>
-          <div class="input-with-unit">
-            <input type="number" value="3" min="1" step="1" data-setting-key="workers" />
-            <span class="unit" data-i18n="settings.threads">threads</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <label title="Only applies when running placements on multiple sheets. Auto uses the unified barrier-mode packer — recommended for most jobs. The bucketed options run the legacy planner that partitions items into per-sheet buckets up-front." data-i18n="settings.multiSheetStrategy" data-i18n-title="settings.multiSheetHelp">Multi-sheet strategy</label>
-          <select data-setting-key="multiSheetStrategy">
-            <option value="auto" selected data-i18n="common.auto">Auto</option>
-            <option value="by-height" data-i18n="settings.byWidth">By width</option>
-            <option value="by-length" data-i18n="settings.byLength">By length</option>
-            <option value="by-height-or-length" data-i18n="settings.byWidthOrLength">By width or length</option>
-          </select>
-        </div>
-        <div class="setting-row" data-dev-only-setting="sketchContourMethod" hidden style="display: none;">
-          <label data-i18n="settings.contourMethod">Sketch contour method</label>
-          <select data-setting-key="sketchContourMethod">
-            <option value="auto" data-i18n="common.auto">Auto</option>
-            <option value="arrangement" selected data-i18n="settings.arrangement">Arrangement (JSTS)</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="settings.multipleSketches">Detect multiple sketches in one DXF</label>
-          <label class="toggle">
-            <input type="checkbox" checked data-setting-key="multiSketchDetection" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-      </div>
-
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.cutCost">Cut time &amp; cost</div>
-        <div class="setting-row">
-          <label for="cutSpeed" title="Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate." data-i18n="settings.cutSpeed" data-i18n-title="settings.cutSpeedHelp">Cutting speed</label>
-          <div class="input-with-unit">
-            <input id="cutSpeed" type="number" value="0" min="0" step="any" data-stepper-step="100" data-setting-key="cutSpeed" />
-            <span class="unit"><span data-length-unit>mm</span>/min</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <label id="pierceTimeLabel" title="Material presets are approximate. Choose Custom to match your machine." data-i18n="settings.pierceTime" data-i18n-title="settings.pierceTimeHelp">Time per pierce</label>
-          <div class="pierce-time-control">
-          <select id="pierceTimePreset" aria-labelledby="pierceTimeLabel">
-            <option value="0" data-i18n="settings.pierceNone">None (0 s)</option>
-            <option value="0.1" data-i18n="settings.pierceWood">Wood, cardboard, paper (0.1 s)</option>
-            <option value="0.2" data-i18n="settings.pierceAcrylic">Acrylic, plastics (0.2 s)</option>
-            <option value="0.5" data-preset-label="settings.pierceThinMetal">Thin metal, up to 3 mm (0.5 s)</option>
-            <option value="1" data-preset-label="settings.pierceMetal">Metal 3–6 mm (1 s)</option>
-            <option value="2" data-preset-label="settings.pierceThickMetal">Thick metal, over 6 mm (2 s)</option>
-            <option value="custom" data-i18n="settings.pierceCustom">Custom…</option>
-          </select>
-          <div class="input-with-unit" id="pierceTimeCustom" hidden>
-            <input type="number" value="0.5" min="0" step="0.1" data-setting-key="pierceTime" aria-labelledby="pierceTimeLabel" />
-            <span class="unit" data-i18n="settings.seconds">seconds</span>
-          </div>
-          </div>
-        </div>
-        <div class="setting-row">
-          <label for="machineRate" title="What an hour of machine time costs you. 0 hides the cost estimate." data-i18n="settings.machineRate" data-i18n-title="settings.machineRateHelp">Machine rate</label>
-          <div class="input-with-unit">
-            <input id="machineRate" type="number" value="0" min="0" step="0.01" data-stepper-step="1" data-setting-key="machineRate" />
-            <span class="unit" data-i18n="settings.perHour">per hour</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <label for="costCurrency" data-i18n="settings.costCurrency">Currency</label>
-          <select id="costCurrency" data-setting-key="costCurrency">
-            <option value="" data-i18n="settings.noCurrency">None</option>
-          </select>
-        </div>
-      </div>
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.output">Export</div>
-        <div class="setting-row">
-          <label data-i18n="settings.exportFormat">File format</label>
-          <select data-setting-key="exportFormat">
-            <option value="dxf">DXF</option>
-            <option value="svg">SVG</option>
-          </select>
-        </div>
-        <div class="setting-row" data-dev-only-setting="exportDebug" hidden style="display: none;">
-          <label data-i18n="settings.exportDebug">Export debug</label>
-          <label class="toggle">
-            <input type="checkbox" data-setting-key="exportDebug" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <label title="Joins connected lines and arcs within each part, using a 0.001 mm endpoint tolerance. Removes exact duplicate lines. Does not merge neighboring parts." data-i18n="settings.joinLinework" data-i18n-title="settings.joinLineworkHelp">Join connected paths</label>
-          <label class="toggle">
-            <input type="checkbox" data-setting-key="joinConnectedLinework" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <label title="Exports overlapping straight outer edges once, including partial overlaps, using a 0.001 mm tolerance. Curved polylines are unchanged. May produce open contours; enable only if your CAM supports this workflow." data-i18n="settings.removeSharedEdges" data-i18n-title="settings.removeSharedEdgesHelp">Deduplicate shared edges</label>
-          <label class="toggle">
-            <input type="checkbox" data-setting-key="removeSharedEdges" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <label title="Adds the physical sheet boundary as a closed polyline on the SHEET_BOUNDARY layer. Leave disabled unless your CAD or CAM workflow requires a stock outline." data-i18n="settings.sheetOutline" data-i18n-title="settings.sheetOutlineHelp">Include sheet outline</label>
-          <label class="toggle">
-            <input type="checkbox" data-setting-key="includeSheetOutline" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="settings.engravingLayer">Engraving layer</label>
-          <select data-setting-key="engravingLayer">
-            <option value="off" data-i18n="common.disabled">Disabled</option>
-            <option value="1" data-i18n="settings.firstLayer">1st layer</option>
-            <option value="2" selected data-i18n="settings.secondLayer">2nd layer</option>
-            <option value="3" data-i18n="settings.thirdLayer">3rd layer</option>
-            <option value="4" data-i18n="settings.fourthLayer">4th layer</option>
-            <option value="5" data-i18n="settings.fifthLayer">5th layer</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="settings.engravingStyle">Label format</label>
-          <select data-setting-key="engravingStyle">
-            <option value="simple" selected data-i18n="settings.fullLabelSingle">Full label (single line)</option>
-            <option value="stroked" data-i18n="settings.fullLabelOutlined">Full label (outlined)</option>
-            <option value="last-char" data-i18n="settings.last1Character">Last 1 character</option>
-            <option value="last-two-chars" data-i18n="settings.last2Characters">Last 2 characters</option>
-            <option value="last-three-chars" data-i18n="settings.last3Characters">Last 3 characters</option>
-            <option value="first-char" data-i18n="settings.first1Character">First 1 character</option>
-            <option value="first-two-chars" data-i18n="settings.first2Characters">First 2 characters</option>
-            <option value="first-three-chars" data-i18n="settings.first3Characters">First 3 characters</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="settings-section">
-        <div class="settings-section-title" data-i18n="settings.privacy">Privacy</div>
-        <div class="setting-row">
-          <label title="When enabled, locally captured crash reports are sent after the app restarts following a crash. DXF files and nesting projects are not intentionally included." data-i18n="settings.automaticCrashReports" data-i18n-title="settings.automaticCrashReportsHelp">Automatic crash reporting</label>
-          <label class="toggle">
-            <input type="checkbox" data-setting-key="automaticCrashReporting" />
-            <span class="toggle-track"></span>
-          </label>
-        </div>
-        <div class="setting-row">
-          <label data-i18n="onboarding.setupAssistant" data-i18n-title="onboarding.setupAssistantHelp" title="Run workspace setup again to choose a material and review its recommended settings.">Setup assistant</label>
-          <button class="btn-secondary btn-sm" id="reopenOnboarding" data-i18n="onboarding.rerun" type="button">Run again</button>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-secondary" id="resetSettings" data-i18n="settings.resetDefaults">Reset defaults</button>
-      <button class="btn-primary" id="applySettings" data-i18n="settings.apply">Apply</button>
     </div>
   </div>
 </div>

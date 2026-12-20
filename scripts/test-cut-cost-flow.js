@@ -46,7 +46,7 @@ async function testSettings() {
   };
   preset.options[1].dataset.presetLabel = 'settings.pierceThinMetal';
   const dom = {
-    openSettings: element(), closeSettings: element(), applySettings: element(), resetSettings: element(),
+    openSettings: element(), closeSettings: element(), applySettings: element(), cancelSettings: element(),
     settingsModal: element(), pierceTimePreset: preset, pierceTimeCustom: element(),
     settingsFields: [units, speed, currency, field('pierceTime', 'number')],
   };

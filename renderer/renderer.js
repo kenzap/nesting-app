@@ -50,7 +50,7 @@ const dom = {
   settingsModal: document.getElementById('settingsModal'),
   closeSettings: document.getElementById('closeSettings'),
   applySettings: document.getElementById('applySettings'),
-  resetSettings: document.getElementById('resetSettings'),
+  cancelSettings: document.getElementById('cancelSettings'),
   settingsFields: Array.from(document.getElementById('settingsModal').querySelectorAll('[data-setting-key]')),
   sheetModal: document.getElementById('sheetModal'),
   addSheetBtnDialog: document.getElementById('addSheetBtn'),
