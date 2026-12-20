@@ -287,7 +287,10 @@
     "pieceCount_one": "{{count}} Stück",
     "pieceCount_other": "{{count}} Stück",
     "stepHint": "Gedrückt halten zum Wiederholen · Umschalt für ±{{step}}",
-    "editShapeQuantities": "Mengen pro Kontur bearbeiten"
+    "editShapeQuantities": "Mengen pro Kontur bearbeiten",
+    "multiply": "Auftrag wiederholen: alle Mengen multiplizieren",
+    "multiplyBy": "Alle Mengen multiplizieren mit",
+    "multiplyApply": "Anwenden"
   },
   "canvas": {
     "sheets": "Tafeln",

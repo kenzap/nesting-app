@@ -144,6 +144,8 @@
       const focusedQty = !!focused?.classList.contains('qty-stepper-input');
       dom.fileList.innerHTML = '';
       if (dom.clearFilesBtn) dom.clearFilesBtn.disabled = state.files.length === 0;
+      const multiplyBtn = document.getElementById('multiplyQtyBtn');
+      if (multiplyBtn) multiplyBtn.disabled = state.files.length === 0;
       state.files.forEach(f => {
         const fitWarning = fitWarningForFile(f.id);
         const shapeCount = Array.isArray(f.shapes)
@@ -283,9 +285,48 @@
       return false;
     }
 
+    // Repeat order: every quantity times `factor` (each shape of a split DXF,
+    // or the file itself before it is parsed).
+    function multiplyQuantities(factor) {
+      const times = qty => Math.min(100000, Math.max(1, parseInt(qty || 1, 10)) * factor);
+      for (const file of state.files) {
+        if (Array.isArray(file.shapes) && file.shapes.length) file.shapes.forEach(shape => { shape.qty = times(shape.qty); });
+        file.qty = Array.isArray(file.shapes) && file.shapes.length ? effectiveFileQty(file) : times(file.qty);
+      }
+      renderFiles();
+      schedulePersistJobState();
+      notifyQtyChanged();
+    }
+
+    function bindMultiply() {
+      const button = document.getElementById('multiplyQtyBtn');
+      const popover = document.getElementById('multiplyQtyPopover');
+      const input = document.getElementById('multiplyQtyInput');
+      if (!button || !popover || !input) return;
+      const show = open => {
+        popover.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        if (open) input.select();
+      };
+      const apply = () => {
+        const factor = Math.trunc(Number(input.value));
+        if (!(factor >= 2 && factor <= 100)) { input.focus(); return; }
+        multiplyQuantities(factor);
+        show(false);
+        button.focus();
+      };
+      button.addEventListener('click', () => show(popover.hidden));
+      document.getElementById('multiplyQtyApply')?.addEventListener('click', apply);
+      popover.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); apply(); }
+        if (event.key === 'Escape') { show(false); button.focus(); }
+      });
+    }
+
     // Wires the Clear-all button and the Add-file button to their respective actions.
     // In Electron the Add-file button opens the native file picker; in the browser it loads three demo files.
     function bind() {
+      bindMultiply();
       dom.clearFilesBtn?.addEventListener('click', () => {
         if (!state.files.length) return;
         state.files = [];

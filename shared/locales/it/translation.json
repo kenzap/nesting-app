@@ -293,7 +293,10 @@
     "pieceCount_many": "{{count}} parti",
     "pieceCount_other": "{{count}} parti",
     "stepHint": "Tieni premuto per ripetere · Maiusc per ±{{step}}",
-    "editShapeQuantities": "Modifica quantità per contorno"
+    "editShapeQuantities": "Modifica quantità per contorno",
+    "multiply": "Ripeti ordine: moltiplica tutte le quantità",
+    "multiplyBy": "Moltiplica tutte le quantità per",
+    "multiplyApply": "Applica"
   },
   "canvas": {
     "sheets": "Fogli",

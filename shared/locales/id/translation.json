@@ -287,7 +287,10 @@
     "pieceCount_one": "{{count}} komponen",
     "pieceCount_other": "{{count}} komponen",
     "stepHint": "Tahan untuk mengulang · Shift untuk ±{{step}}",
-    "editShapeQuantities": "Edit jumlah per kontur"
+    "editShapeQuantities": "Edit jumlah per kontur",
+    "multiply": "Ulangi pesanan: kalikan semua jumlah",
+    "multiplyBy": "Kalikan semua jumlah dengan",
+    "multiplyApply": "Terapkan"
   },
   "canvas": {
     "sheets": "Lembar",

@@ -293,7 +293,10 @@
     "layerCount_many": "{{count}} calques",
     "pieceCount_many": "{{count}} pièces",
     "stepHint": "Maintenir pour répéter · Maj pour ±{{step}}",
-    "editShapeQuantities": "Modifier les quantités par contour"
+    "editShapeQuantities": "Modifier les quantités par contour",
+    "multiply": "Répéter la commande : multiplier toutes les quantités",
+    "multiplyBy": "Multiplier toutes les quantités par",
+    "multiplyApply": "Appliquer"
   },
   "canvas": {
     "sheets": "Tôles",

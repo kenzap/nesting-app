@@ -1111,6 +1111,11 @@
         <div class="sidebar-section-header">
           <span class="sidebar-section-title" data-i18n="parts.title">Parts</span>
           <div class="sidebar-actions" id="partsSidebarActions">
+            <button class="icon-btn-sm" id="multiplyQtyBtn" title="Repeat order: multiply all quantities" data-i18n-title="parts.multiply" aria-expanded="false" aria-controls="multiplyQtyPopover" disabled>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </button>
             <button class="icon-btn-sm" id="clearFilesBtn" title="Remove all parts" data-i18n-title="parts.removeAll">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M2.5 3.5h9M5.5 3.5V2.4c0-.5.4-.9.9-.9h1.2c.5 0 .9.4.9.9v1.1M4 5.2v5.1c0 .7.6 1.2 1.2 1.2h3.6c.7 0 1.2-.5 1.2-1.2V5.2M5.8 5.8v4M8.2 5.8v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1121,6 +1126,14 @@
                 <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
               </svg>
             </button>
+          </div>
+        </div>
+
+        <div class="qty-multiply-popover" id="multiplyQtyPopover" hidden>
+          <label for="multiplyQtyInput" data-i18n="parts.multiplyBy">Multiply all quantities by</label>
+          <div class="qty-multiply-row">
+            <input type="number" id="multiplyQtyInput" min="2" max="100" step="1" value="2" />
+            <button class="btn-primary btn-sm" id="multiplyQtyApply" type="button" data-i18n="parts.multiplyApply">Apply</button>
           </div>
         </div>
 

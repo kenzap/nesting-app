@@ -311,7 +311,10 @@
     "pieceCount_many": "{{count}} قطعة",
     "pieceCount_other": "{{count}} قطعة",
     "stepHint": "اضغط مطولًا للتكرار · Shift للتغيير بمقدار ±{{step}}",
-    "editShapeQuantities": "تعديل الكميات لكل كفاف"
+    "editShapeQuantities": "تعديل الكميات لكل كفاف",
+    "multiply": "تكرار الطلب: ضرب جميع الكميات",
+    "multiplyBy": "ضرب جميع الكميات في",
+    "multiplyApply": "تطبيق"
   },
   "canvas": {
     "sheets": "الصفائح",

@@ -287,7 +287,10 @@
     "pieceCount_one": "{{count}} पार्ट",
     "pieceCount_other": "{{count}} पार्ट्स",
     "stepHint": "दोहराने के लिए दबाए रखें · ±{{step}} के लिए Shift",
-    "editShapeQuantities": "प्रति कंटूर मात्रा संपादित करें"
+    "editShapeQuantities": "प्रति कंटूर मात्रा संपादित करें",
+    "multiply": "ऑर्डर दोहराएँ: सभी मात्राएँ गुणा करें",
+    "multiplyBy": "सभी मात्राओं को इससे गुणा करें",
+    "multiplyApply": "लागू करें"
   },
   "canvas": {
     "sheets": "शीट",

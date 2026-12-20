@@ -287,7 +287,10 @@
     "pieceCount_one": "{{count}} パーツ",
     "pieceCount_other": "{{count}} パーツ",
     "stepHint": "長押しで連続変更 · Shift で ±{{step}}",
-    "editShapeQuantities": "輪郭ごとに数量を編集"
+    "editShapeQuantities": "輪郭ごとに数量を編集",
+    "multiply": "注文を繰り返す: すべての数量を掛ける",
+    "multiplyBy": "すべての数量に掛ける数",
+    "multiplyApply": "適用"
   },
   "canvas": {
     "sheets": "シート",
