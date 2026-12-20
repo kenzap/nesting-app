@@ -906,34 +906,32 @@
       });
     }
 
-    function engravingLayerIndex(settings = (typeof global.getCurrentNestingSettings === 'function' ? global.getCurrentNestingSettings() : {})) {
-      const raw = settings?.engravingLayer;
-      if (raw === 'off' || raw === false || raw == null || raw === '') return null;
-      const parsed = Number.parseInt(String(raw), 10);
-      return Number.isFinite(parsed) && parsed >= 1 ? parsed : 2;
+    function engravingLayerIndex(settings = (typeof global.getCurrentNestingSettings === 'function' ? global.getCurrentNestingSettings() : {}), layers = []) {
+      return global.NestSettings.engravingLayerPosition(settings?.engravingLayer, layers);
     }
 
-    function batchLayerTemplateAtIndex(state, targetIndex, excludeFileId = null) {
-      if (!Number.isFinite(targetIndex) || targetIndex < 1) return null;
+    function batchLayerTemplate(state, settings, excludeFileId = null) {
       for (const file of state?.files || []) {
         if (excludeFileId && file?.id === excludeFileId) continue;
-        const layer = Array.isArray(file?.layers) ? file.layers[targetIndex - 1] : null;
+        const layers = Array.isArray(file?.layers) ? file.layers : [];
+        const index = engravingLayerIndex(settings, layers);
+        const layer = index === null ? null : layers[index - 1];
         if (layer?.name || layer?.color) return { ...layer };
       }
       return null;
     }
 
     function synthesizeEngravingLayerSequence(layers, state, fileId, settings) {
-      const targetIndex = engravingLayerIndex(settings);
       const sourceLayers = Array.isArray(layers) ? layers.map(layer => ({ ...layer })) : [];
+      const targetIndex = engravingLayerIndex(settings, sourceLayers);
       if (targetIndex === null) return sourceLayers;
       if (sourceLayers[targetIndex - 1]?.name) return sourceLayers;
-      const batchTemplate = batchLayerTemplateAtIndex(state, targetIndex, fileId);
+      const batchTemplate = batchLayerTemplate(state, settings, fileId);
       const fallbackColor = FALLBACK_PALETTE.length
         ? FALLBACK_PALETTE[(targetIndex - 1) % FALLBACK_PALETTE.length]
         : '#4488FF';
       sourceLayers[targetIndex - 1] = {
-        name: batchTemplate?.name || `Layer ${targetIndex}`,
+        name: batchTemplate?.name || global.NestSettings.engravingLayerName(settings?.engravingLayer) || `Layer ${targetIndex}`,
         color: batchTemplate?.color || sourceLayers[targetIndex - 1]?.color || fallbackColor,
       };
       return sourceLayers.filter(Boolean);

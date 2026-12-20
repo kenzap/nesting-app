@@ -54,6 +54,7 @@
     'first-char',
     'first-two-chars',
     'first-three-chars',
+    'none',
   ];
 
   const LANGUAGE_PREFERENCES = [
@@ -94,6 +95,25 @@
     machineRate: 0,
     costCurrency: '',
     exportFormat: 'dxf',
+    svgStyle: 'laser',
+    svgStartCorner: 'top-left',
+    // Laser output (SVG laser style and G-code): kerf compensation and
+    // holding tabs, both off at 0; G-code power, engraving and passes.
+    kerfWidth: 0,
+    tabCount: 0,
+    tabWidth: 1,
+    cutPower: 100,
+    engraveSpeed: 3000,
+    engravePower: 20,
+    laserPasses: 1,
+    laserMaxPower: 1000,
+    laserMode: 'M4',
+    imageSpeed: 3000,
+    imagePower: 50,
+    imageLinesPerMm: 10,
+    imageAngle: '0',
+    imageMode: 'grayscale',
+    imagePasses: 1,
     exportDebug: false,
     joinConnectedLinework: false,
     removeSharedEdges: false,
@@ -152,6 +172,29 @@
    * This keeps migration and fallback rules in one place so renderer and main
    * process logic do not drift apart over time.
    */
+  // The engraving layer setting is 'off', a layer position ('1'–'5') or
+  // 'name:<layer>' for a layer named in the DXF (any case). The name form
+  // suits files whose layers are not in the same order.
+  function engravingLayerName(raw) {
+    const text = String(raw ?? '');
+    return text.startsWith('name:') ? text.slice(5) : null;
+  }
+
+  // 1-based position of the engraving layer within a file's layers, or null
+  // when engraving is off. A named layer the file lacks is placed one past
+  // its last layer, where the part labels get a new layer of that name.
+  function engravingLayerPosition(raw, layers = []) {
+    if (raw === 'off' || raw === false || raw == null || raw === '') return null;
+    const name = engravingLayerName(raw);
+    if (name !== null) {
+      const wanted = name.toLowerCase();
+      const at = layers.findIndex(layer => String(layer?.name || '').toLowerCase() === wanted);
+      return at >= 0 ? at + 1 : layers.length + 1;
+    }
+    const parsed = Number.parseInt(String(raw), 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 2;
+  }
+
   function normalizeSettings(input = {}) {
     const normalized = { ...SETTINGS_DEFAULTS };
     const raw = { ...(input || {}) };
@@ -208,8 +251,27 @@
       normalized.preferredAlignment = SETTINGS_DEFAULTS.preferredAlignment;
     }
 
-    if (!['svg', 'dxf', 'pdf'].includes(normalized.exportFormat)) {
+    for (const key of ['kerfWidth', 'tabWidth', 'engraveSpeed']) normalized[key] = Math.max(0, Number(normalized[key]) || 0);
+    normalized.tabCount = Math.min(8, Math.max(0, Math.trunc(Number(normalized.tabCount) || 0)));
+    for (const key of ['cutPower', 'engravePower']) normalized[key] = Math.min(100, Math.max(0, Number(normalized[key]) || 0));
+    normalized.laserPasses = Math.min(20, Math.max(1, Math.trunc(Number(normalized.laserPasses) || 1)));
+    normalized.laserMaxPower = Math.max(1, Math.trunc(Number(normalized.laserMaxPower) || SETTINGS_DEFAULTS.laserMaxPower));
+    if (!['M3', 'M4'].includes(normalized.laserMode)) normalized.laserMode = SETTINGS_DEFAULTS.laserMode;
+    normalized.imageSpeed = Math.max(0, Number(normalized.imageSpeed) || 0);
+    normalized.imagePower = Math.min(100, Math.max(0, Number(normalized.imagePower) || 0));
+    normalized.imageLinesPerMm = Math.min(20, Math.max(1, Math.round(Number(normalized.imageLinesPerMm) || SETTINGS_DEFAULTS.imageLinesPerMm)));
+    // One sweep direction per image pass, e.g. '0,90' (horizontal, then vertical).
+    const imageAngles = String(normalized.imageAngle ?? '').split(',').map(angle => angle.trim())
+      .filter(angle => ['0', '90', '45', '135'].includes(angle)).slice(0, 10);
+    normalized.imageAngle = imageAngles.length ? imageAngles.join(',') : SETTINGS_DEFAULTS.imageAngle;
+    if (!['grayscale', 'dither'].includes(normalized.imageMode)) normalized.imageMode = SETTINGS_DEFAULTS.imageMode;
+    normalized.imagePasses = Math.min(10, Math.max(1, Math.trunc(Number(normalized.imagePasses) || 1)));
+    if (!['svg', 'dxf', 'pdf', 'gcode'].includes(normalized.exportFormat)) {
       normalized.exportFormat = SETTINGS_DEFAULTS.exportFormat;
+    }
+    if (!['laser', 'layers'].includes(normalized.svgStyle)) normalized.svgStyle = SETTINGS_DEFAULTS.svgStyle;
+    if (!['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(normalized.svgStartCorner)) {
+      normalized.svgStartCorner = SETTINGS_DEFAULTS.svgStartCorner;
     }
 
     if (normalized.engravingStyle === 'last-digit') {
@@ -243,7 +305,11 @@
     }
 
     const engravingLayerRaw = normalized.engravingLayer;
-    if (engravingLayerRaw !== 'off') {
+    const engravingName = engravingLayerName(engravingLayerRaw);
+    if (engravingName !== null) {
+      normalized.engravingLayer = engravingName.trim()
+        ? `name:${engravingName.trim().slice(0, 100)}` : SETTINGS_DEFAULTS.engravingLayer;
+    } else if (engravingLayerRaw !== 'off') {
       const parsed = Number.parseInt(String(engravingLayerRaw), 10);
       normalized.engravingLayer = Number.isFinite(parsed) && parsed >= 1 ? String(parsed) : SETTINGS_DEFAULTS.engravingLayer;
     }
@@ -302,6 +368,8 @@
     MATERIALS_OTHER,
     MATERIALS_ALL,
     normalizeSettings,
+    engravingLayerName,
+    engravingLayerPosition,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

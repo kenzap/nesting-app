@@ -222,6 +222,10 @@
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h5l3 3v7a1 1 0 01-1 1H4a1 1 0 01-1-1v-9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 2.5v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
             <span data-i18n="settings.output">Export</span>
           </button>
+          <button type="button" class="settings-nav-item" id="settingsNav-laser" role="tab" data-settings-target="laser" aria-controls="settingsPage-laser" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M5.5 4.5L8 7l2.5-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 11h11M4 13.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8 8.5v2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1 1.5"/></svg>
+            <span data-i18n="settings.laser">Laser</span>
+          </button>
           <div class="settings-nav-sep" role="presentation"></div>
           <button type="button" class="settings-nav-item" id="settingsNav-privacy" role="tab" data-settings-target="privacy" aria-controls="settingsPage-privacy" aria-selected="false" tabindex="-1">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2l4.5 1.75v3.5c0 3-1.9 5.2-4.5 6.25C5.4 12.45 3.5 10.25 3.5 7.25v-3.5L8 2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
@@ -469,6 +473,23 @@
                   <select data-setting-key="exportFormat">
                     <option value="dxf">DXF</option>
                     <option value="svg">SVG</option>
+                    <option value="gcode">G-code (GRBL)</option>
+                  </select>
+                </div>
+                <div class="setting-row" data-svg-only>
+                  <label data-i18n="settings.svgStyle">SVG type</label>
+                  <select data-setting-key="svgStyle">
+                    <option value="laser" data-i18n="settings.svgStyleLaser">Laser (cut red, engrave blue)</option>
+                    <option value="layers" data-i18n="settings.svgStyleLayers">Layer colors</option>
+                  </select>
+                </div>
+                <div class="setting-row" data-laser-order>
+                  <label title="The laser path starts at this sheet corner and moves to the nearest next path." data-i18n="settings.svgStartCorner" data-i18n-title="settings.svgStartCornerHelp">Start from</label>
+                  <select data-setting-key="svgStartCorner">
+                    <option value="top-left" data-i18n="settings.cornerTopLeft">Top left</option>
+                    <option value="top-right" data-i18n="settings.cornerTopRight">Top right</option>
+                    <option value="bottom-left" data-i18n="settings.cornerBottomLeft">Bottom left</option>
+                    <option value="bottom-right" data-i18n="settings.cornerBottomRight">Bottom right</option>
                   </select>
                 </div>
                 <div class="setting-row">
@@ -490,6 +511,7 @@
                     <span class="toggle-track"></span>
                   </label>
                 </div>
+                <div class="setting-hint" id="joinLineworkLaserHint" data-i18n="settings.joinLineworkLaserSvg" hidden>Always on for laser SVG: each connected outline is cut as one path.</div>
                 <div class="setting-row">
                   <label title="Exports overlapping straight outer edges once, including partial overlaps, using a 0.001 mm tolerance. Curved polylines are unchanged. May produce open contours; enable only if your CAM supports this workflow." data-i18n="settings.removeSharedEdges" data-i18n-title="settings.removeSharedEdgesHelp">Deduplicate shared edges</label>
                   <label class="toggle">
@@ -524,7 +546,169 @@
                     <option value="first-char" data-i18n="settings.first1Character">First 1 character</option>
                     <option value="first-two-chars" data-i18n="settings.first2Characters">First 2 characters</option>
                     <option value="first-three-chars" data-i18n="settings.first3Characters">First 3 characters</option>
+                    <option value="none" data-i18n="settings.noLabel">No label</option>
                   </select>
+                </div>
+              </div>
+            </section>
+            <footer class="settings-page-footer">
+              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
+            </footer>
+          </section>
+          <section class="settings-page" id="settingsPage-laser" data-settings-page="laser" role="tabpanel" aria-labelledby="settingsNav-laser" hidden>
+            <header class="settings-page-header">
+              <h2 class="settings-page-title" data-i18n="settings.laser">Laser</h2>
+              <p class="settings-page-desc" data-i18n="settings.descLaser">Kerf and tabs for laser SVG and G-code; power, passes and engraving for G-code.</p>
+            </header>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.laserPresets">Machine and material presets</h3>
+              <div class="settings-card laser-presets" id="laserPresets">
+                <div class="setting-row">
+                  <label for="laserPresetMachine" data-i18n="settings.laserMachine">Machine</label>
+                  <input type="text" id="laserPresetMachine" list="laserPresetMachines" placeholder="Type to search…" data-i18n-placeholder="settings.laserChooseMachine" autocomplete="off" spellcheck="false" />
+                  <datalist id="laserPresetMachines"></datalist>
+                </div>
+                <div class="setting-row">
+                  <label for="laserPresetMaterial" data-i18n="settings.laserMaterial">Material</label>
+                  <select id="laserPresetMaterial" disabled></select>
+                </div>
+                <ul class="laser-preset-list" id="laserPresetList" aria-label="Presets"></ul>
+                <div class="setting-row laser-own-preset">
+                  <label for="laserOwnMaterial" data-i18n="settings.laserOwnLabel">Save mine</label>
+                  <input type="text" id="laserOwnMaterial" maxlength="120" placeholder="Material, e.g. MDF 3 mm" data-i18n-placeholder="settings.laserOwnMaterial" autocomplete="off" spellcheck="false" />
+                </div>
+                <div class="laser-own-actions">
+                  <button type="button" class="btn-secondary btn-sm" id="laserSaveCut" data-i18n="settings.laserSaveCut">Save cutting</button>
+                  <button type="button" class="btn-secondary btn-sm" id="laserSaveEngrave" data-i18n="settings.laserSaveEngrave">Save engraving</button>
+                </div>
+                <div class="setting-hint" id="laserPresetHint"></div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.laserCutting">Cutting</h3>
+              <div class="settings-card">
+                <div class="setting-row" data-gcode-only>
+                  <label title="Laser power while cutting, at the cutting speed set in Cut time and cost." data-i18n-title="settings.cutPowerHelp" data-i18n="settings.cutPower">Cutting power</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="100" min="0" max="100" step="5" data-setting-key="cutPower" />
+                    <span class="unit">%</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label title="How many times each outline is cut. Thick material may need more than one." data-i18n-title="settings.laserPassesHelp" data-i18n="settings.laserPasses">Passes</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="1" min="1" max="20" step="1" data-setting-key="laserPasses" />
+                    <span class="unit" data-i18n="settings.passesUnit">passes</span>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <label title="Width of material the beam removes. Outer contours move out and holes move in by half of it, so parts keep their drawn size. 0 turns it off." data-i18n-title="settings.kerfWidthHelp" data-i18n="settings.kerfWidth">Kerf width</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="0" min="0" step="0.05" data-setting-key="kerfWidth" />
+                    <span class="unit" data-length-unit>mm</span>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <label title="Short uncut gaps on each part outline that keep it held in the sheet until you snap it out. 0 turns them off." data-i18n-title="settings.tabCountHelp" data-i18n="settings.tabCount">Tabs per part</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="0" min="0" max="8" step="1" data-setting-key="tabCount" />
+                    <span class="unit" data-i18n="settings.tabsUnit">tabs</span>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <label data-i18n="settings.tabWidth">Tab width</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="1" min="0" step="0.5" data-setting-key="tabWidth" />
+                    <span class="unit" data-length-unit>mm</span>
+                  </div>
+                </div>
+                <div class="setting-hint" data-i18n="settings.cutSpeedOnMachine">The cutting speed is on the Machine page.</div>
+                <div class="setting-hint" id="gcodeOnlyHint" data-i18n="settings.gcodeOnlyHint">Power, passes, engraving and machine are used when the export format is G-code (Export tab).</div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.laserEngraving">Engraving</h3>
+              <div class="settings-card">
+                <div class="setting-row" data-gcode-only>
+                  <label data-i18n="settings.engraveSpeed">Engraving speed</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="3000" min="0" step="100" data-setting-key="engraveSpeed" />
+                    <span class="unit"><span data-length-unit>mm</span>/min</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label data-i18n="settings.engravePower">Engraving power</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="20" min="0" max="100" step="5" data-setting-key="engravePower" />
+                    <span class="unit">%</span>
+                  </div>
+                </div>
+                <div class="setting-hint" data-i18n="settings.engraveHint">Engraved: what is drawn on the engraving layer and the part labels (Export tab › Engraving layer).</div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.imagesBlock">Images</h3>
+              <div class="settings-card">
+                <div class="setting-row" data-gcode-only>
+                  <label data-i18n="settings.imageSpeed">imageSpeed</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="3000" min="0" step="100" data-setting-key="imageSpeed" />
+                    <span class="unit"><span data-length-unit>mm</span>/min</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label title="" data-i18n-title="settings.imagePowerHelp" data-i18n="settings.imagePower">imagePower</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="50" min="0" max="100" step="5" data-setting-key="imagePower" />
+                    <span class="unit">%</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label title="" data-i18n-title="settings.imageLinesPerMmHelp" data-i18n="settings.imageLinesPerMm">imageLinesPerMm</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="10" min="1" max="20" step="1" data-setting-key="imageLinesPerMm" />
+                    <span class="unit" data-i18n="settings.linesPerMmUnit">lines/mm</span>
+                  </div>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label data-i18n="settings.imagePasses">imagePasses</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="1" min="1" max="10" step="1" data-setting-key="imagePasses" />
+                    <span class="unit" data-i18n="settings.passesUnit">passes</span>
+                  </div>
+                </div>
+                <div class="setting-row image-directions-row" data-gcode-only>
+                  <label data-i18n="settings.imageAngle">imageAngle</label>
+                  <!-- One direction per pass (settings-modal.js), saved as e.g. "0,90". -->
+                  <input type="hidden" value="0" data-setting-key="imageAngle" />
+                  <div class="image-pass-directions" id="imagePassDirections"></div>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label title="" data-i18n-title="settings.imageModeHelp" data-i18n="settings.imageMode">imageMode</label>
+                  <select data-setting-key="imageMode">
+                    <option value="grayscale" data-i18n="settings.imageModeGrayscale">imageModeGrayscale</option>
+                    <option value="dither" data-i18n="settings.imageModeDither">imageModeDither</option>
+                  </select>
+                </div>
+                <div class="setting-hint" data-i18n="settings.imagesHint">Add a picture to a part with the image button in the parts list. It is engraved line by line, before the cuts.</div>
+              </div>
+            </section>
+            <section class="settings-group">
+              <h3 class="settings-group-title" data-i18n="settings.laserMachineBlock">Controller</h3>
+              <div class="settings-card">
+                <div class="setting-row" data-gcode-only>
+                  <label title="M4 lowers the power when the head slows down (corners, starts), so corners are not overburnt; best for diode lasers. M3 keeps the same power all along." data-i18n-title="settings.laserModeHelp" data-i18n="settings.laserMode">Laser mode</label>
+                  <select data-setting-key="laserMode">
+                    <option value="M4" data-i18n="settings.laserModeDynamic">Dynamic (M4)</option>
+                    <option value="M3" data-i18n="settings.laserModeConstant">Constant (M3)</option>
+                  </select>
+                </div>
+                <div class="setting-row" data-gcode-only>
+                  <label title="The S value that means full power on your controller: GRBL setting $30, 1000 by default." data-i18n-title="settings.laserMaxPowerHelp" data-i18n="settings.laserMaxPower">Maximum S value</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="1000" min="1" step="1" data-setting-key="laserMaxPower" />
+                    <span class="unit">S</span>
+                  </div>
                 </div>
               </div>
             </section>
@@ -1075,6 +1259,17 @@
     </div>
 
     <div class="topbar-right">
+      <button class="icon-btn" id="openJob" title="Open job (Ctrl+O)" data-i18n-title="jobs.open">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M2 5a1 1 0 011-1h4l1.5 1.5H15a1 1 0 011 1V14a1 1 0 01-1 1H3a1 1 0 01-1-1V5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="saveJob" title="Save job (Ctrl+S)" data-i18n-title="jobs.save">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M3 3h9.5L15 5.5V15H3V3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M6 3v4h5V3M6 15v-4h6v4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button class="icon-btn" id="openExport" title="Export Sheets" data-i18n-title="export.title" disabled>
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path d="M9 2v10M5 8l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1370,6 +1565,8 @@
 
 <script src="../shared/constants.js"></script>
 <script src="../shared/settings.js"></script>
+<script src="../shared/engrave-image.js"></script>
+<script src="../shared/job-file.js"></script>
 <script src="../shared/units.js"></script>
 <script src="../shared/engraving-layout.js"></script>
 <script src="../shared/material-presets.js"></script>
@@ -1387,6 +1584,7 @@
 <script src="utils/dxf-preview-state.js"></script>
 <script src="state/store.js"></script>
 <script src="views/theme-manager.js"></script>
+<script src="views/laser-presets.js"></script>
 <script src="views/settings-modal.js"></script>
 <script src="views/onboarding-stage.js"></script>
 <script src="views/onboarding-modal.js"></script>
@@ -1414,8 +1612,10 @@
 <script src="views/measure-tool.js"></script>
 <script src="views/part-hover-tooltip.js"></script>
 <script src="views/qty-stepper.js"></script>
+<script src="views/image-placement.js"></script>
 <script src="views/files-pane.js"></script>
 <script src="views/stale-result-banner.js"></script>
+<script src="views/job-files.js"></script>
 <script src="views/run-countdown.js"></script>
 <script src="views/sheets-pane.js"></script>
 <script src="views/canvas-view.js"></script>

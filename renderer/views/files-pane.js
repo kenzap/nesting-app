@@ -1,7 +1,7 @@
 'use strict';
 
 (function defineFilesPane(globalScope) {
-  function createFilesPane({ state, dom, schedulePersistJobState, hydrateFileShapesForList }) {
+  function createFilesPane({ state, dom, schedulePersistJobState, hydrateFileShapesForList, showMessage = () => {}, onEngraveImagesChanged = () => {} }) {
     const t = globalScope.NestI18n.t;
     const { uid, formatBytes, effectiveFileQty, totalPartCount, escapeHtml, quantityFromFileName } = globalScope.NestHelpers;
     state.partFitWarnings = Array.isArray(state.partFitWarnings) ? state.partFitWarnings : [];
@@ -133,6 +133,56 @@
       });
     }
 
+    // Picture engraved on this part in G-code exports (shared/engrave-image.js).
+    // The button shows the picture once there is one.
+    const PREVIEW_URL = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+    function engraveImageButton(file) {
+      const image = file.engraveImage;
+      const title = image ? t('images.partHas', { name: image.name }) : t('images.add');
+      const inner = image && PREVIEW_URL.test(image.preview || '')
+        ? `<img src="${image.preview}" alt="">`
+        : `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <rect x="1.5" y="2.5" width="11" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+              <circle cx="5" cy="5.8" r="1.1" fill="currentColor"/>
+              <path d="M2 10.5l3.2-3 2.3 2 2-1.6 2.5 2.4" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>`;
+      return `<button type="button" class="file-image${image ? ' has-image' : ''}" title="${escapeHtml(title)}" aria-label="${escapeHtml(`${title}: ${file.name}`)}">${inner}</button>`;
+    }
+
+    async function chooseEngraveImage(file, button) {
+      if (!window.electronAPI?.chooseEngraveImage) return;
+      const rect = button.getBoundingClientRect();
+      const result = await window.electronAPI.chooseEngraveImage({ hasImage: !!file.engraveImage, x: rect.left, y: rect.bottom + 4 });
+      if (!result) return;
+      if (result.error) {
+        showMessage('warning', result.error);
+        return;
+      }
+      let image = result.remove ? null : result.place ? { ...file.engraveImage } : result.image;
+      // A new picture, or Place…, opens the placement screen on the part's
+      // largest shape; cancelling it keeps the part as it was.
+      const shape = (file.shapes || []).filter(entry => entry.visible !== false && entry.polygonPoints?.length >= 3)
+        .reduce((a, b) => (!a || b.bbox?.w * b.bbox?.h > a.bbox?.w * a.bbox?.h ? b : a), null);
+      if (image && shape && globalScope.NestImagePlacement) {
+        const placement = await globalScope.NestImagePlacement.open({ shape, image });
+        if (!placement) return;
+        image = { ...image, placement };
+      }
+      file.engraveImage = image;
+      // The layout on screen and its export use the parts as last nested:
+      // they get the picture too, so no new run is needed.
+      const exports = Object.values(state.lastPlacementExportItems || {});
+      // Parts nested in another part's holes travel inside that part.
+      for (const item of [...exports, ...exports.flatMap(host => (host?.cutout_children || []).map(child => child?.export))]) {
+        if (item?.source_file_id !== file.id) continue;
+        if (file.engraveImage) item.engrave_image = { ...file.engraveImage };
+        else delete item.engrave_image;
+      }
+      renderFiles();
+      schedulePersistJobState();
+      onEngraveImagesChanged();
+    }
+
     // Rebuilds the DXF files sidebar so it matches current state.
     // Shows each file's shape count, size, and total qty, wires up the ✕ remove buttons,
     // and disables the Clear button when the list is empty.
@@ -185,6 +235,7 @@
             <div class="file-size">${shapeLabel} · ${formatBytes(f.size)}</div>
           </div>
           ${qtyMarkup}
+          ${engraveImageButton(f)}
           <button class="file-remove" data-id="${f.id}" title="${t('common.remove')}">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
               <path d="M9 1L1 9M1 1l8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -199,9 +250,13 @@
           openButton.setAttribute('aria-label', `${hint}: ${f.name}`);
         }
         li.qtyStepper = bindQtyStepper(li, f);
+        li.querySelector('.file-image')?.addEventListener('click', event => {
+          event.stopPropagation();
+          chooseEngraveImage(f, event.currentTarget);
+        });
         bindRowKeys(li, f);
         li.addEventListener('click', e => {
-          if (!e.target.closest('.file-remove')) {
+          if (!e.target.closest('.file-remove, .file-image')) {
             if (window.openDXFPreview) window.openDXFPreview(f.id, f.name);
           }
         });

@@ -86,7 +86,7 @@ const dom = {
 // files, sheets, the last solver result, etc. Persistence (save/load) is
 // handled inside createAppStore so the rest of the app doesn't have to think
 // about it.
-const { state, schedulePersistJobState, persistJobStateNow, hydrateJobState, flushPendingSession } = window.NestStore.createAppStore();
+const { state, snapshotJobState, schedulePersistJobState, persistJobStateNow, hydrateJobState, flushPendingSession } = window.NestStore.createAppStore();
 window.flushPendingSession = flushPendingSession;
 const { DEFAULT_ENGRAVING_COLOR } = window.NestConstants;
 const { FALLBACK_PALETTE = [] } = window.NestDxfLayerService || {};
@@ -294,17 +294,16 @@ function currentNestingSettings() {
 
 // Returns which layer index (1-based) is designated for part labels / engraving
 // marks, or null when engraving is turned off entirely.
-function engravingLayerIndex(settings = currentNestingSettings()) {
-  const raw = settings?.engravingLayer;
-  if (raw === 'off' || raw === false || raw == null || raw === '') return null;
-  const parsed = Number.parseInt(String(raw), 10);
-  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 2;
+function engravingLayerIndex(settings = currentNestingSettings(), layers = []) {
+  return window.NestSettings.engravingLayerPosition(settings?.engravingLayer, layers);
 }
 
-function batchLayerAtIndex(index) {
-  if (!Number.isFinite(index) || index < 1) return null;
+// The engraving layer as found in the first loaded file that has it.
+function batchEngravingLayer() {
   for (const file of state.files || []) {
-    const layer = Array.isArray(file?.layers) ? file.layers[index - 1] : null;
+    const layers = Array.isArray(file?.layers) ? file.layers : [];
+    const index = engravingLayerIndex(currentNestingSettings(), layers);
+    const layer = index === null ? null : layers[index - 1];
     if (layer?.name || layer?.color) return layer;
   }
   return null;
@@ -314,9 +313,9 @@ function batchLayerAtIndex(index) {
 // layer colour when present, then falls back through layers 2 → 1 → a constant
 // default so the label is always visible regardless of DXF layer setup.
 function resolveEngravingColor(layers = []) {
-  const idx = engravingLayerIndex();
+  const idx = engravingLayerIndex(currentNestingSettings(), layers);
   if (idx !== null && layers[idx - 1]?.color) return layers[idx - 1].color;
-  if (idx !== null && batchLayerAtIndex(idx)?.color) return batchLayerAtIndex(idx).color;
+  if (idx !== null && batchEngravingLayer()?.color) return batchEngravingLayer().color;
   if (idx !== null && FALLBACK_PALETTE.length) return FALLBACK_PALETTE[(idx - 1) % FALLBACK_PALETTE.length];
   if (layers[0]?.color) return layers[0].color;
   return DEFAULT_ENGRAVING_COLOR;
@@ -329,7 +328,7 @@ function engravingStyle(settings = currentNestingSettings()) {
   const raw = settings?.engravingStyle;
   if (raw === 'simple' || raw === 'stroked'
       || raw === 'last-char' || raw === 'last-two-chars' || raw === 'last-three-chars'
-      || raw === 'first-char' || raw === 'first-two-chars' || raw === 'first-three-chars') return raw;
+      || raw === 'first-char' || raw === 'first-two-chars' || raw === 'first-three-chars' || raw === 'none') return raw;
   return 'stroked';
 }
 
@@ -394,6 +393,15 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
   dom,
   schedulePersistJobState,
   hydrateFileShapesForList: dxfServiceApi.hydrateFileShapesForList,
+  showMessage(tone, text) {
+    setNestStatsTone(tone);
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
+  // A part's picture changed: redraw the sheet with it, keeping the view.
+  onEngraveImagesChanged() {
+    if (state.nestResult && state.sheets.length) canvasViewApi.showNestResult(state.activeStripIndex || 0, { preserveView: true });
+  },
 });
 
 // Out-of-date notice over the canvas once the parts list no longer matches
@@ -475,10 +483,50 @@ window.schedulePersistJobState = schedulePersistJobState;
 window.getCurrentNestingSettings = currentNestingSettings;
 window.getPartLabelText = partLabelFromName;
 window.getPartLabelConfig = (layers = []) => ({
-  enabled: engravingLayerIndex() !== null,
+  enabled: engravingLayerIndex() !== null && engravingStyle() !== 'none',
   color: resolveEngravingColor(layers),
   style: engravingStyle(),
 });
+// Save job / Open job (.knest). Opening replaces the parts, the sheet and the
+// layout settings; the previous layout is discarded and the job re-nests.
+const jobFilesApi = window.NestJobFiles.createJobFiles({
+  state,
+  snapshotJobState,
+  getSettings: () => state.settings,
+  getCutouts: () => dxfServiceApi.getPreparedCutouts(),
+  showMessage(tone, text) {
+    setNestStatsTone(tone);
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
+  async applyJob(job) {
+    const { uid, effectiveFileQty } = window.NestHelpers;
+    state.files = job.files.map(file => ({ ...file, id: file.id || uid(), qty: effectiveFileQty(file) }));
+    // The app nests on one sheet size at a time.
+    state.sheets = job.sheets.slice(0, 1).map(sheet => ({ ...sheet, id: sheet.id || uid() }));
+    state.settings = window.NestSettings.normalizeSettings({ ...state.settings, ...job.settings });
+    state.nestResult = null;
+    state.activeStripIndex = 0;
+    setStatus('idle');
+    settingsModalApi.applySettingsToDialog(state.settings);
+    try {
+      await window.electronAPI?.saveAppSettings?.(state.settings);
+    } catch (err) {
+      console.error('[Jobs] Failed to persist opened job settings:', err);
+    }
+    partsHistoryApi.captureBaseline();
+    filesPaneApi.renderFiles();
+    sheetsPaneApi.renderSheets();
+    exportServiceApi.syncExportButton();
+    canvasViewApi.showNestResult(0);
+    schedulePersistJobState();
+    // Saved hole fills first: preparation then skips every hole it already has.
+    dxfServiceApi.setPreparedCutouts(job.cutouts);
+    window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
+  },
+});
+jobFilesApi.bind();
+
 window.removeJobFileById = filesPaneApi.removeJobFileById;
 window.openDXFPreview = dxfPreviewModalApi.openDXFPreview;
 window.parseDXFToShapes = window.NestDxfPreviewService.parseDXFToShapes;

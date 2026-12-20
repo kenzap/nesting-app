@@ -198,6 +198,21 @@ mod.exports.registerExportDxfIpc();
       .map(line => line.vertices.map(v => `${(v.x - minX).toFixed(3)},${(v.y - minY).toFixed(3)}`).sort().join(' '))
       .sort();
     assert.deepEqual(shape(wideTurned), shape(wideUpright), 'upside-down copy reads the right way up');
+    // "No label": the engraving layer keeps only what is drawn on it.
+    fs.readdirSync(dir).filter(name => name.endsWith('.dxf')).forEach(name => fs.rmSync(path.join(dir, name)));
+    const input = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+    input.settings.engravingStyle = 'none';
+    fs.writeFileSync(inputPath, JSON.stringify(input));
+    const plain = await exportDxf(null, {
+      outputDir: dir, inputPath, includeSheetOutline: false, joinConnectedLinework: false, removeSharedEdges: false,
+      exportItems: { 0: item(strip, 'PART-12.dxf'), 1: item(tiny, 'TINY-9.dxf'), 2: item(wide, 'WIDE-3.dxf') },
+      strips: [{ index: 1, json_path: jsonPath, sheet_width: 2000, strip_height: 2000 }],
+    });
+    assert.equal(plain.success, true, plain.error);
+    assert.equal(plain.unlabeledCount, 0, 'no label, so none is missing');
+    const plainFile = fs.readdirSync(dir).find(name => name.endsWith('.dxf'));
+    assert.equal(new DxfParser().parseSync(fs.readFileSync(path.join(dir, plainFile), 'utf8')).entities
+      .filter(entity => entity.type === 'LINE').length, 0, 'no label strokes are written');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

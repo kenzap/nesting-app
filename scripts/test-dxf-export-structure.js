@@ -178,9 +178,42 @@ function inspect(text) {
     assert.equal(svgModule.polylinePath({ type: 'LWPOLYLINE', shape: false,
       vertices: [{ x: 0, y: 0, bulge: 1 }, { x: 10, y: 0 }] }, 0, 0), 'M0.000,0.000 A5.000,5.000,0,0,0,10.000,0.000',
       'a bulge becomes a true SVG arc with the flipped sweep');
+    const laserResult = await exportDxf(null, { outputDir: dir, inputPath, exportFormat: 'svg', svgStyle: 'laser',
+      exportItems: { 0: { polygon, entities: [{ type: 'CIRCLE', layer: '0', center: { x: 20, y: 20 }, radius: 5 }] } },
+      strips: [{ index: 1, json_path: jsonPath, sheet_width: 1000, strip_height: 1000 }] });
+    assert.equal(laserResult.success, true, laserResult.error);
+    assert.match(fs.readFileSync(path.join(dir, '01_sheet_1000x1000.svg'), 'utf8'), /stroke="#FF0000"/, 'laser SVGs cut in red');
+    const box = (minX, minY, size) => ({ minX, minY, maxX: minX + size, maxY: minY + size });
+    const route = (name, minX, minY, size, kind = 'cut') => ({ name, kind, box: box(minX, minY, size),
+      start: { x: minX, y: minY }, end: { x: minX, y: minY } });
+    const order = (corner, paths) => svgModule.orderForLaser(paths, corner).map(p => p.name).join(',');
+    assert.equal(order({ x: 0, y: 0 }, [route('outer', 0, 0, 100), route('hole', 40, 40, 10), route('text', 80, 80, 5, 'engrave')]),
+      'text,hole,outer', 'engraving first, then holes before the contour that frees them');
+    assert.equal(order({ x: 0, y: 0 }, [route('far', 200, 0, 10), route('near', 20, 0, 10)]), 'near,far');
+    assert.equal(order({ x: 300, y: 0 }, [route('far', 200, 0, 10), route('near', 20, 0, 10)]), 'far,near',
+      'the chosen start corner decides where the path begins');
     const lineDxf = await write([{ type: 'LINE', layer: '0', start: { x: 0, y: 0 }, end: { x: 5, y: 0 } }]);
     const layerSvg = svgModule.dxfToSvg(lineDxf, { minX: 0, minY: 0, maxX: 10, maxY: 10 });
     assert.match(layerSvg, /stroke="#000000"/, 'layer colors keep DXF color 7 visible as black');
+    const gcodeRequest = { outputDir: dir, inputPath, exportFormat: 'gcode',
+      exportItems: { 0: { polygon, entities: [
+        { type: 'CIRCLE', layer: '0', center: { x: 20, y: 20 }, radius: 5 },
+        { type: 'LWPOLYLINE', layer: '0', shape: true, vertices: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }] },
+      ] } }, joinConnectedLinework: false, removeSharedEdges: false, includeSheetOutline: true,
+      strips: [{ index: 1, json_path: jsonPath, sheet_width: 1000, strip_height: 1000 }] };
+    const noSpeed = await exportDxf(null, { ...gcodeRequest, laser: {} });
+    assert.equal(noSpeed.success, false);
+    assert.equal(noSpeed.errorCode, 'NO_CUT_SPEED', 'G-code needs a cutting speed');
+    const gcodeResult = await exportDxf(null, { ...gcodeRequest, laser: { cutSpeed: 600, cutPower: 50, kerfWidth: 0.2, tabCount: 2, tabWidth: 1 } });
+    assert.equal(gcodeResult.success, true, gcodeResult.error);
+    const gcode = fs.readFileSync(path.join(dir, '01_sheet_1000x1000.nc'), 'utf8');
+    assert.match(gcode, /^; 01_sheet_1000x1000 - Kenzap Nesting/);
+    assert.match(gcode, /M4 S500\nG1 X[\d.]+ Y[\d.]+ F600/, 'half power at the set speed');
+    assert.ok(!/X1000/.test(gcode), 'the sheet outline is never cut');
+    // The circle (a hole) first, then the outline in three pieces around its two tabs.
+    assert.equal(gcode.split('\n').filter(line => line.startsWith('M4')).length, 4);
+    assert.ok(/X-0\.1 Y-0\.1|X-0\.1 Y/.test(gcode) || gcode.includes('X100.1'), 'outline grown by half the kerf');
+    console.log('SVG export: millimetre sizing, Y flip, lines, arcs and circles, laser colors, arcs in joined paths and cut order passed.');
     const segment = (x, extra = {}) => ({ type: 'LINE', layer: 'CUT',
       start: { x, y: 0 }, end: { x: x + 10, y: 0 }, ...extra });
     for (const joinConnectedLinework of [false, true]) {

@@ -12,6 +12,8 @@ const { registerSparrowIpc } = require('./main/ipc/sparrow');
 const { registerExportDxfIpc } = require('./main/ipc/export-dxf');
 const { registerExportReportIpc } = require('./main/ipc/export-report');
 const { registerFeedbackIpc } = require('./main/ipc/feedback');
+const { registerJobFilesIpc } = require('./main/ipc/job-files');
+const { registerEngraveImagesIpc } = require('./main/ipc/engrave-images');
 
 initializeDiagnostics({
   productName: packageJson.productName || 'Kenzap Nesting',
@@ -25,5 +27,7 @@ registerSparrowIpc();
 registerExportDxfIpc();
 registerExportReportIpc();
 registerFeedbackIpc();
+registerJobFilesIpc({ getMainWindow });
+registerEngraveImagesIpc({ getMainWindow });
 
 initializeApp({ isDevMode, isDxfDebugMode });
