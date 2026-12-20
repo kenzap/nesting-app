@@ -431,7 +431,10 @@
   "dialog": {
     "selectDxf": "Seleziona file DXF",
     "dxfFiles": "File DXF",
-    "chooseExportFolder": "Scegli cartella di esportazione"
+    "chooseExportFolder": "Scegli cartella di esportazione",
+    "jobFiles": "Lavori di nesting",
+    "saveJob": "Salva lavoro",
+    "openJob": "Apri lavoro"
   },
   "report": {
     "estimatedCutLength": "Lunghezza di taglio stimata",
@@ -580,5 +583,16 @@
     "optInUpdatesTitle": "Ricevere gli aggiornamenti principali via email",
     "optInUpdatesHint": "Notizie su funzionalità e miglioramenti importanti.",
     "privacyNote": "Se acconsenti, la tua email, le scelte di configurazione, la versione dell'app e il sistema operativo saranno inviati a Kenzap. I tuoi file DXF non saranno inviati."
+  },
+  "jobs": {
+    "open": "Apri lavoro (Ctrl+O)",
+    "save": "Salva lavoro (Ctrl+S)",
+    "saved": "Lavoro salvato: {{name}}",
+    "opened": "Lavoro aperto: {{name}}. Avvia per annidarlo.",
+    "saveFailed": "Impossibile salvare il lavoro. {{error}}",
+    "openFailed": "Impossibile aprire il lavoro. {{error}}",
+    "nothingToSave": "Aggiungi pezzi prima di salvare un lavoro.",
+    "busy": "Ferma l’esecuzione prima di aprire un lavoro.",
+    "browse": "Apri…"
   }
 }

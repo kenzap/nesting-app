@@ -1075,6 +1075,17 @@
     </div>
 
     <div class="topbar-right">
+      <button class="icon-btn" id="openJob" title="Open job (Ctrl+O)" data-i18n-title="jobs.open">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M2 5a1 1 0 011-1h4l1.5 1.5H15a1 1 0 011 1V14a1 1 0 01-1 1H3a1 1 0 01-1-1V5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="saveJob" title="Save job (Ctrl+S)" data-i18n-title="jobs.save">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M3 3h9.5L15 5.5V15H3V3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M6 3v4h5V3M6 15v-4h6v4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <button class="icon-btn" id="openExport" title="Export Sheets" data-i18n-title="export.title" disabled>
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path d="M9 2v10M5 8l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1370,6 +1381,7 @@
 
 <script src="../shared/constants.js"></script>
 <script src="../shared/settings.js"></script>
+<script src="../shared/job-file.js"></script>
 <script src="../shared/units.js"></script>
 <script src="../shared/engraving-layout.js"></script>
 <script src="../shared/material-presets.js"></script>
@@ -1416,6 +1428,7 @@
 <script src="views/qty-stepper.js"></script>
 <script src="views/files-pane.js"></script>
 <script src="views/stale-result-banner.js"></script>
+<script src="views/job-files.js"></script>
 <script src="views/run-countdown.js"></script>
 <script src="views/sheets-pane.js"></script>
 <script src="views/canvas-view.js"></script>

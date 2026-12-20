@@ -86,7 +86,7 @@ const dom = {
 // files, sheets, the last solver result, etc. Persistence (save/load) is
 // handled inside createAppStore so the rest of the app doesn't have to think
 // about it.
-const { state, schedulePersistJobState, persistJobStateNow, hydrateJobState, flushPendingSession } = window.NestStore.createAppStore();
+const { state, snapshotJobState, schedulePersistJobState, persistJobStateNow, hydrateJobState, flushPendingSession } = window.NestStore.createAppStore();
 window.flushPendingSession = flushPendingSession;
 const { DEFAULT_ENGRAVING_COLOR } = window.NestConstants;
 const { FALLBACK_PALETTE = [] } = window.NestDxfLayerService || {};
@@ -479,6 +479,46 @@ window.getPartLabelConfig = (layers = []) => ({
   color: resolveEngravingColor(layers),
   style: engravingStyle(),
 });
+// Save job / Open job (.knest). Opening replaces the parts, the sheet and the
+// layout settings; the previous layout is discarded and the job re-nests.
+const jobFilesApi = window.NestJobFiles.createJobFiles({
+  state,
+  snapshotJobState,
+  getSettings: () => state.settings,
+  getCutouts: () => dxfServiceApi.getPreparedCutouts(),
+  showMessage(tone, text) {
+    setNestStatsTone(tone);
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
+  async applyJob(job) {
+    const { uid, effectiveFileQty } = window.NestHelpers;
+    state.files = job.files.map(file => ({ ...file, id: file.id || uid(), qty: effectiveFileQty(file) }));
+    // The app nests on one sheet size at a time.
+    state.sheets = job.sheets.slice(0, 1).map(sheet => ({ ...sheet, id: sheet.id || uid() }));
+    state.settings = window.NestSettings.normalizeSettings({ ...state.settings, ...job.settings });
+    state.nestResult = null;
+    state.activeStripIndex = 0;
+    setStatus('idle');
+    settingsModalApi.applySettingsToDialog(state.settings);
+    try {
+      await window.electronAPI?.saveAppSettings?.(state.settings);
+    } catch (err) {
+      console.error('[Jobs] Failed to persist opened job settings:', err);
+    }
+    partsHistoryApi.captureBaseline();
+    filesPaneApi.renderFiles();
+    sheetsPaneApi.renderSheets();
+    exportServiceApi.syncExportButton();
+    canvasViewApi.showNestResult(0);
+    schedulePersistJobState();
+    // Saved hole fills first: preparation then skips every hole it already has.
+    dxfServiceApi.setPreparedCutouts(job.cutouts);
+    window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
+  },
+});
+jobFilesApi.bind();
+
 window.removeJobFileById = filesPaneApi.removeJobFileById;
 window.openDXFPreview = dxfPreviewModalApi.openDXFPreview;
 window.parseDXFToShapes = window.NestDxfPreviewService.parseDXFToShapes;
