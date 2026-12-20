@@ -110,8 +110,8 @@
         button.title = shortcuts[key] ? `${text} (${shortcuts[key]})` : text;
       });
       buttons.delete.disabled = selection.size === 0;
-      buttons.rotateLeft.disabled = !single();
-      buttons.rotateRight.disabled = !single();
+      buttons.rotateLeft.disabled = selection.size === 0;
+      buttons.rotateRight.disabled = selection.size === 0;
       buttons.undo.disabled = undo.length === 0;
       buttons.redo.disabled = redo.length === 0;
       // Edit → Edit Layout / Save Layout mirrors the pencil toggle.
@@ -326,15 +326,18 @@
       drag.snapFrame = null;
       const { model, index, dx, dy, members } = drag;
       const isGroup = members.length > 1;
+      // R / Shift+R while dragging turns the part (or group) in the air
+      // (drag.turn); only the final position + rotation is validated on drop.
+      const base = drag.turn ? turnEdits(model, members.map(m => m.index), drag.turn) : model.edits;
       const moved = members.map(({ index: i }) => {
-        const edit = clone(model.edits[i]);
-        edit.translation[0] += dx; edit.translation[1] += dy;
+        const edit = clone(base[i]);
+        edit.translation = [edit.translation[0] + dx, edit.translation[1] + dy];
         return edit;
       });
       const placements = model.placements.slice();
       members.forEach(({ index: i }, k) => {
         placements[i] = { ...model.placements[i], transformation: {
-          ...model.placements[i].transformation, translation: moved[k].translation } };
+          ...model.placements[i].transformation, translation: moved[k].translation, rotation: moved[k].rotation } };
       });
       const anchor = members.findIndex(member => member.index === index);
       const matrix = drag.svg.getScreenCTM();
@@ -374,17 +377,32 @@
       clearSelection(); commit(model, next); say(count > 1 ? 'deletedSelection' : 'deleted');
     }
 
+    // Turns every copy in `indices` by `degrees` around the center of the
+    // group (a single copy turns around its own center). Returns new edits.
+    function turnEdits(model, indices, degrees) {
+      const edits = clone(model.edits);
+      const item = i => model.items[model.placements[i].item_id];
+      const centers = indices.map(i => core.rotationCenter(model.placements[i], item(i)));
+      const pivot = [0, 1].map(axis => (Math.min(...centers.map(c => c[axis])) + Math.max(...centers.map(c => c[axis]))) / 2);
+      const rad = degrees * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+      indices.forEach((i, k) => {
+        const [dx, dy] = [centers[k][0] - pivot[0], centers[k][1] - pivot[1]];
+        const shift = [pivot[0] + cos * dx - sin * dy - centers[k][0], pivot[1] + sin * dx + cos * dy - centers[k][1]];
+        const edit = core.rotateEdit(edits[i], model.placements[i], item(i), degrees);
+        edits[i] = { ...edit, translation: edit.translation.map((value, axis) => value + shift[axis]) };
+      });
+      return edits;
+    }
+
     function rotate(degrees) {
       const model = currentModel();
       if (!active || !model || selection.size === 0 || drag) return;
-      if (!single()) { say('groupRotation'); return; }
-      const index = selectedIndex();
-      if (index < 0) return;
+      const indices = groupIndices(model);
+      if (!indices.length) return;
       try {
-        const edits = clone(model.edits), placement = model.placements[index];
-        edits[index] = core.rotateEdit(edits[index], placement, model.items[placement.item_id], degrees);
+        const edits = turnEdits(model, indices, degrees);
         const placements = core.applyEdits(model.original, edits);
-        const reason = core.validateMove(placements, index, model.items, model.frame, spacing());
+        const reason = validateGroup(placements, indices, model);
         if (reason) { say(reason); syncAngle(); return; }
         commit(model, edits); say('hint');
         syncAngle();
@@ -434,6 +452,7 @@
           const placements = core.applyEdits(model.original, edits);
           const context = core.prepareEdgeSnap(placements, anchorIndex, model.items);
           context.targets = context.targets.filter(target => !group.has(target.placementIndex));
+          context.others = context.others.filter(other => !group.has(other.placementIndex));
           const snap = core.findEdgeSnap(placements, anchorIndex, edits[anchorIndex], model.items, model.frame,
             spacing(), context, { distanceLimit: step, angleLimit: 1e-3 });
           if (snap) {
@@ -533,7 +552,10 @@
         markSelection(); announceSelection();
         const indices = groupIndices(model), group = new Set(indices);
         const snapContext = core.prepareEdgeSnap(model.placements, index, model.items);
-        if (indices.length > 1) snapContext.targets = snapContext.targets.filter(target => !group.has(target.placementIndex));
+        if (indices.length > 1) {
+          snapContext.targets = snapContext.targets.filter(target => !group.has(target.placementIndex));
+          snapContext.others = snapContext.others.filter(other => !group.has(other.placementIndex));
+        }
         drag = { kind: 'move', node, model, svg, index, start, dx: 0, dy: 0, pointerId: event.pointerId, collapseTo,
           clientStart: [event.clientX, event.clientY], moved: false, snapContext,
           members: indices.map(i => {
@@ -582,9 +604,9 @@
           return;
         }
         previewMove(event.altKey);
-        const { model, members, dx, dy, pendingEdits, snap } = drag;
+        const { model, members, dx, dy, pendingEdits, snap, turn } = drag;
         cancelDrag();
-        if (Math.hypot(dx, dy) < 1e-6 || !pendingEdits) { positionHandle(); return; }
+        if ((Math.hypot(dx, dy) < 1e-6 && !turn) || !pendingEdits) { positionHandle(); return; }
         const edits = clone(model.edits), indices = [];
         members.forEach((member, k) => {
           const index = edits.findIndex(e => e.sourceIndex === member.sourceIndex);
@@ -615,8 +637,17 @@
           if (drag) { cancelDrag(); say('hint'); } else exit();
         }
         else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); remove(); }
-        else if (event.key.toLowerCase() === 'r' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-          event.preventDefault(); if (!event.repeat) rotate(event.shiftKey ? 90 : -90);
+        else if (['r', 't'].includes(event.key.toLowerCase()) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          event.preventDefault();
+          if (event.repeat) return;
+          // T turns 180° in one step: only the end pose is checked, so it
+          // works where a 90° intermediate would collide in a tight spot.
+          const degrees = event.key.toLowerCase() === 't' ? 180 : event.shiftKey ? 90 : -90;
+          if (drag?.kind === 'move') {
+            drag.turn = ((drag.turn || 0) + degrees) % 360;
+            drag.moved = true;
+            previewMove(false);
+          } else rotate(degrees);
         }
         else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
           event.preventDefault(); event.shiftKey ? travel(redo, undo, 'after') : travel(undo, redo, 'before');

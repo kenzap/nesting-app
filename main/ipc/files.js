@@ -10,6 +10,18 @@ const {
 } = require('../utils/security-scoped-bookmarks');
 const { t } = require('../i18n');
 
+// ponytail: fixed cap; the whole file is read into memory before the parse worker.
+const MAX_DXF_BYTES = 200 * 1024 * 1024;
+const EXTERNAL_HOSTS = ['kenzap.com', 'github.com', 'reddit.com', 'linkedin.com'];
+function isAllowedExternalUrl(value) {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === 'https:' && EXTERNAL_HOSTS.some(host => hostname === host || hostname.endsWith(`.${host}`));
+  } catch (_) {
+    return false;
+  }
+}
+
 function registerFileIpc({ getMainWindow, logDiagnostic }) {
   const isDev = !app.isPackaged || process.argv.includes('--dev');
 
@@ -28,41 +40,6 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     return priorInstall;
   }
 
-  ipcMain.on('to-planar-graph-sync', (event, payload) => {
-    try {
-      const toPlanarGraphLib = require('to-planar-graph');
-      event.returnValue = {
-        success: true,
-        data: toPlanarGraphLib.toPlanarGraph(
-          payload?.nodes || [],
-          payload?.edges || [],
-          payload?.gapTolerance
-        ),
-      };
-    } catch (err) {
-      event.returnValue = {
-        success: false,
-        error: err.message,
-      };
-    }
-  });
-
-  ipcMain.on('discover-planar-faces-sync', (event, payload) => {
-    try {
-      const planarFaceDiscoveryLib = require('planar-face-discovery');
-      const solver = new planarFaceDiscoveryLib.PlanarFaceTree();
-      event.returnValue = {
-        success: true,
-        data: solver.discover(payload?.nodes || [], payload?.edges || []),
-      };
-    } catch (err) {
-      event.returnValue = {
-        success: false,
-        error: err.message,
-      };
-    }
-  });
-
   // Parse a DXF file and return structured entity data.
   ipcMain.handle('parse-dxf', async (event, payload) => {
     try {
@@ -72,8 +49,17 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
       if (!filePath) {
         return { success: false, error: 'No DXF path provided' };
       }
+      // The path comes from the renderer: only ever read DXF files from it.
+      if (path.extname(filePath).toLowerCase() !== '.dxf') {
+        return { success: false, error: 'Only .dxf files can be opened' };
+      }
 
-      const content = await withSecurityScopedAccess(bookmark, () => fs.promises.readFile(filePath, 'utf-8'));
+      const content = await withSecurityScopedAccess(bookmark, async () => {
+        const stat = await fs.promises.stat(filePath);
+        if (!stat.isFile()) throw new Error('Not a file');
+        if (stat.size > MAX_DXF_BYTES) throw new Error(`DXF file is larger than ${MAX_DXF_BYTES / 1024 / 1024} MB`);
+        return fs.promises.readFile(filePath, 'utf-8');
+      });
       const dxf = await new Promise((resolve, reject) => {
         const worker = new Worker(path.join(__dirname, '../workers/dxf-parse.js'), { workerData: content });
         worker.once('message', resolve);
@@ -131,6 +117,9 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     try {
       const url = String(targetUrl || '').trim();
       if (!url) return { success: false, error: 'No URL provided' };
+      // The renderer shows text from untrusted DXF files, so only https links
+      // to the project's own sites may leave the app (no file:, ms-*: etc.).
+      if (!isAllowedExternalUrl(url)) return { success: false, error: 'URL not allowed' };
       await shell.openExternal(url);
       return { success: true };
     } catch (err) {
@@ -251,4 +240,4 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
   });
 }
 
-module.exports = { registerFileIpc };
+module.exports = { registerFileIpc, isAllowedExternalUrl };

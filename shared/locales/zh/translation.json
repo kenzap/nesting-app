@@ -22,8 +22,7 @@
     "spacing": "已取消：请保持零件间距。",
     "geometry": "已取消：无法校验此几何图形。",
     "unavailable": "暂时无法编辑此排样。",
-    "confirmReset": "放弃所有手动修改并恢复所有板材的优化排样？",
-    "groupRotation": "一次只能旋转一个零件。"
+    "confirmReset": "放弃所有手动修改并恢复所有板材的优化排样？"
   },
   "common": {
     "auto": "自动",
@@ -42,6 +41,7 @@
     "run": "运行",
     "stop": "停止",
     "startNesting": "开始排料",
+    "preparingCutouts": "正在准备孔洞…",
     "stopNesting": "停止排料",
     "status": {
       "idle": "就绪",
@@ -124,7 +124,7 @@
     "exactFitAssistInactive": "要求零件间距为零，多板材策略设为自动。适用于固定长度或最大长度板材。",
     "allowCutoutNesting": "在内孔中排样",
     "cutoutNestingUnavailable": "此版本需要更新排样引擎才能在内孔中排样。",
-    "allowCutoutNestingHelp": "实验性功能：在后台准备内孔排样，仅支持一层嵌套。开始时只使用已准备好的结果。内部零件与外部零件一起移动、旋转和删除。",
+    "allowCutoutNestingHelp": "实验性功能：在后台准备内孔排样，仅支持一层嵌套。如果点击运行时仍在准备，准备完成后将自动开始排样。内部零件与外部零件一起移动、旋转和删除。",
     "favorSharedEdgesHelp": "尝试增加共用直边的长度，而不增加材料用量。要求零件间距为零。不会合并 DXF 切割路径。",
     "favorSharedEdgesInactive": "零件间距为 {{value}} 时不生效。共边要求零件间距为零。",
     "setSpacingToZero": "将间距设为 0",

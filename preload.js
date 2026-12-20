@@ -101,21 +101,4 @@ contextBridge.exposeInMainWorld('electronAPI', {
   estimateCutLength: payload => ipcRenderer.invoke('estimate-cut-length', payload),
   openLastExportFolder: () => ipcRenderer.invoke('open-last-export-folder'),
   exportSheetsDXF: (payload) => ipcRenderer.invoke('export-sheets-dxf', payload),
-  toPlanarGraph: (nodes, edges, gapTolerance) => {
-    const response = ipcRenderer.sendSync('to-planar-graph-sync', {
-      nodes,
-      edges,
-      gapTolerance,
-    });
-    if (response?.success) return response.data;
-    throw new Error(response?.error || 'to-planar-graph failed');
-  },
-  discoverPlanarFaces: (nodes, edges) => {
-    const response = ipcRenderer.sendSync('discover-planar-faces-sync', {
-      nodes,
-      edges,
-    });
-    if (response?.success) return response.data;
-    throw new Error(response?.error || 'planar-face-discovery failed');
-  },
 });

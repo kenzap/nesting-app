@@ -315,16 +315,31 @@
     const splitParamsByIndex = new Map();
     lineEdges.forEach((_, index) => splitParamsByIndex.set(index, [0, 1]));
 
-    for (let i = 0; i < lineEdges.length; i++) {
-      for (let j = i + 1; j < lineEdges.length; j++) {
-        const a = lineEdges[i];
+    // Only test pairs whose bounding boxes overlap. Each box is padded by the
+    // parametric tolerance intersectLineSegments accepts past the ends.
+    const boxes = lineEdges.map((edge, index) => {
+      const pad = LOOP_TOLERANCE * (Math.hypot(edge.end.x - edge.start.x, edge.end.y - edge.start.y) + 1);
+      return {
+        minX: Math.min(edge.start.x, edge.end.x) - pad,
+        minY: Math.min(edge.start.y, edge.end.y) - pad,
+        maxX: Math.max(edge.start.x, edge.end.x) + pad,
+        maxY: Math.max(edge.start.y, edge.end.y) + pad,
+        index,
+      };
+    });
+    const lineIndex = new global.RBush().load(boxes);
+    boxes.forEach(box => {
+      const i = box.index;
+      const a = lineEdges[i];
+      lineIndex.search(box).forEach(({ index: j }) => {
+        if (j <= i) return;
         const b = lineEdges[j];
         const hit = intersectLineSegments(a.start, a.end, b.start, b.end);
-        if (!hit) continue;
+        if (!hit) return;
         splitParamsByIndex.get(i).push(hit.t);
         splitParamsByIndex.get(j).push(hit.u);
-      }
-    }
+      });
+    });
 
     const planarEdges = [];
     lineEdges.forEach((edge, lineIndex) => {
@@ -395,7 +410,7 @@
         while (span > TWO_PI) span -= TWO_PI;
         const startAngle = Math.atan2(start.y - entity.center.y, start.x - entity.center.x);
         const signedSpan = reversed ? -span : span;
-        const steps = Math.max(2, Math.ceil(span / (Math.PI / 18)));
+        const steps = geometry.arcSegmentCount(entity.radius, span, 2, Math.PI / 18);
         for (let step = 1; step < steps; step++) {
           const angle = startAngle + signedSpan * (step / steps);
           append({
