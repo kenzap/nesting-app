@@ -450,7 +450,10 @@
   "dialog": {
     "selectDxf": "تحديد ملفات DXF",
     "dxfFiles": "ملفات DXF",
-    "chooseExportFolder": "اختر مجلد التصدير"
+    "chooseExportFolder": "اختر مجلد التصدير",
+    "jobFiles": "مهام التعشيق",
+    "saveJob": "حفظ المهمة",
+    "openJob": "فتح مهمة"
   },
   "report": {
     "estimatedCutLength": "طول القطع التقديري",
@@ -599,5 +602,16 @@
     "optInUpdatesTitle": "أرسلوا التحديثات الرئيسية بالبريد",
     "optInUpdatesHint": "أخبار الميزات والتحسينات المهمة.",
     "privacyNote": "إذا وافقت، سيُرسل بريدك وخيارات الإعداد وإصدار التطبيق ونظام التشغيل إلى Kenzap. لن تُرسل ملفات DXF الخاصة بك."
+  },
+  "jobs": {
+    "open": "فتح مهمة (Ctrl+O)",
+    "save": "حفظ المهمة (Ctrl+S)",
+    "saved": "تم حفظ المهمة: {{name}}",
+    "opened": "تم فتح المهمة: {{name}}. شغّل التعشيق.",
+    "saveFailed": "تعذّر حفظ المهمة. {{error}}",
+    "openFailed": "تعذّر فتح المهمة. {{error}}",
+    "nothingToSave": "أضف قطعًا قبل حفظ المهمة.",
+    "busy": "أوقف التشغيل قبل فتح مهمة.",
+    "browse": "فتح…"
   }
 }

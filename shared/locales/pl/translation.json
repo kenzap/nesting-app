@@ -424,7 +424,10 @@
   "dialog": {
     "selectDxf": "Wybierz pliki DXF",
     "dxfFiles": "Pliki DXF",
-    "chooseExportFolder": "Wybierz folder eksportu"
+    "chooseExportFolder": "Wybierz folder eksportu",
+    "jobFiles": "Zlecenia rozmieszczania",
+    "saveJob": "Zapisz zlecenie",
+    "openJob": "Otwórz zlecenie"
   },
   "report": {
     "estimatedCutLength": "Szacowana długość cięcia",
@@ -573,5 +576,16 @@
     "optInUpdatesTitle": "Wysyłajcie informacje o ważnych aktualizacjach",
     "optInUpdatesHint": "Wiadomości o istotnych funkcjach i ulepszeniach.",
     "privacyNote": "Jeśli wyrazisz zgodę, Twój e-mail, wybrane ustawienia, wersja aplikacji i system operacyjny zostaną wysłane do Kenzap. Pliki DXF nie są wysyłane."
+  },
+  "jobs": {
+    "open": "Otwórz zlecenie (Ctrl+O)",
+    "save": "Zapisz zlecenie (Ctrl+S)",
+    "saved": "Zlecenie zapisane: {{name}}",
+    "opened": "Zlecenie otwarte: {{name}}. Uruchom, aby rozmieścić.",
+    "saveFailed": "Nie udało się zapisać zlecenia. {{error}}",
+    "openFailed": "Nie udało się otworzyć zlecenia. {{error}}",
+    "nothingToSave": "Dodaj części przed zapisaniem zlecenia.",
+    "busy": "Zatrzymaj rozmieszczanie przed otwarciem zlecenia.",
+    "browse": "Otwórz…"
   }
 }

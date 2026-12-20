@@ -398,7 +398,10 @@
   "dialog": {
     "selectDxf": "Select DXF Files",
     "dxfFiles": "DXF Files",
-    "chooseExportFolder": "Choose Export Folder"
+    "chooseExportFolder": "Choose Export Folder",
+    "jobFiles": "Nesting jobs",
+    "saveJob": "Save job",
+    "openJob": "Open job"
   },
   "report": {
     "estimatedCutLength": "Estimated cut length",
@@ -547,5 +550,16 @@
     "optInUpdatesTitle": "Email me about major updates",
     "optInUpdatesHint": "News about major features and improvements.",
     "privacyNote": "If you opt in, your email, setup choices, app version, and operating system are sent to Kenzap. Your DXF files are not sent."
+  },
+  "jobs": {
+    "open": "Open job (Ctrl+O)",
+    "save": "Save job (Ctrl+S)",
+    "saved": "Job saved: {{name}}",
+    "opened": "Job opened: {{name}}. Run to nest it.",
+    "saveFailed": "Could not save the job. {{error}}",
+    "openFailed": "Could not open the job. {{error}}",
+    "nothingToSave": "Add parts before saving a job.",
+    "busy": "Stop the run before opening a job.",
+    "browse": "Open…"
   }
 }

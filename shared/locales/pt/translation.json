@@ -411,7 +411,10 @@
   "dialog": {
     "selectDxf": "Selecionar arquivos DXF",
     "dxfFiles": "Arquivos DXF",
-    "chooseExportFolder": "Escolher pasta de exportação"
+    "chooseExportFolder": "Escolher pasta de exportação",
+    "jobFiles": "Trabalhos de encaixe",
+    "saveJob": "Salvar trabalho",
+    "openJob": "Abrir trabalho"
   },
   "report": {
     "estimatedCutLength": "Comprimento de corte estimado",
@@ -560,5 +563,16 @@
     "optInUpdatesTitle": "Receber grandes atualizações por e-mail",
     "optInUpdatesHint": "Notícias sobre recursos e melhorias importantes.",
     "privacyNote": "Se você aceitar, seu e-mail, escolhas de configuração, versão do aplicativo e sistema operacional serão enviados à Kenzap. Seus arquivos DXF não serão enviados."
+  },
+  "jobs": {
+    "open": "Abrir trabalho (Ctrl+O)",
+    "save": "Salvar trabalho (Ctrl+S)",
+    "saved": "Trabalho salvo: {{name}}",
+    "opened": "Trabalho aberto: {{name}}. Execute para encaixar.",
+    "saveFailed": "Não foi possível salvar o trabalho. {{error}}",
+    "openFailed": "Não foi possível abrir o trabalho. {{error}}",
+    "nothingToSave": "Adicione peças antes de salvar um trabalho.",
+    "busy": "Pare a execução antes de abrir um trabalho.",
+    "browse": "Abrir…"
   }
 }

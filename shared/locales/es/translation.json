@@ -411,7 +411,10 @@
   "dialog": {
     "selectDxf": "Seleccionar archivos DXF",
     "dxfFiles": "Archivos DXF",
-    "chooseExportFolder": "Elegir carpeta de exportación"
+    "chooseExportFolder": "Elegir carpeta de exportación",
+    "jobFiles": "Trabajos de anidado",
+    "saveJob": "Guardar trabajo",
+    "openJob": "Abrir trabajo"
   },
   "report": {
     "estimatedCutLength": "Longitud de corte estimada",
@@ -560,5 +563,16 @@
     "optInUpdatesTitle": "Envíenme las principales novedades",
     "optInUpdatesHint": "Noticias sobre funciones y mejoras importantes.",
     "privacyNote": "Si acepta, su correo, opciones de configuración, versión de la aplicación y sistema operativo se enviarán a Kenzap. Sus archivos DXF no se enviarán."
+  },
+  "jobs": {
+    "open": "Abrir trabajo (Ctrl+O)",
+    "save": "Guardar trabajo (Ctrl+S)",
+    "saved": "Trabajo guardado: {{name}}",
+    "opened": "Trabajo abierto: {{name}}. Pulsa Ejecutar para anidarlo.",
+    "saveFailed": "No se pudo guardar el trabajo. {{error}}",
+    "openFailed": "No se pudo abrir el trabajo. {{error}}",
+    "nothingToSave": "Añade piezas antes de guardar un trabajo.",
+    "busy": "Detén el anidado antes de abrir un trabajo.",
+    "browse": "Abrir otro…"
   }
 }

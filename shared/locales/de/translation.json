@@ -398,7 +398,10 @@
   "dialog": {
     "selectDxf": "DXF-Dateien auswählen",
     "dxfFiles": "DXF-Dateien",
-    "chooseExportFolder": "Exportordner auswählen"
+    "chooseExportFolder": "Exportordner auswählen",
+    "jobFiles": "Verschachtelungsaufträge",
+    "saveJob": "Auftrag speichern",
+    "openJob": "Auftrag öffnen"
   },
   "report": {
     "estimatedCutLength": "Geschätzte Schnittlänge",
@@ -547,5 +550,16 @@
     "optInUpdatesTitle": "E-Mails zu größeren Updates erhalten",
     "optInUpdatesHint": "Neuigkeiten zu wichtigen Funktionen und Verbesserungen.",
     "privacyNote": "Wenn Sie zustimmen, werden Ihre E-Mail-Adresse, Einrichtungsauswahl, App-Version und Ihr Betriebssystem an Kenzap gesendet. Ihre DXF-Dateien werden nicht gesendet."
+  },
+  "jobs": {
+    "open": "Auftrag öffnen (Strg+O)",
+    "save": "Auftrag speichern (Strg+S)",
+    "saved": "Auftrag gespeichert: {{name}}",
+    "opened": "Auftrag geöffnet: {{name}}. Starten zum Verschachteln.",
+    "saveFailed": "Auftrag konnte nicht gespeichert werden. {{error}}",
+    "openFailed": "Auftrag konnte nicht geöffnet werden. {{error}}",
+    "nothingToSave": "Fügen Sie Teile hinzu, bevor Sie einen Auftrag speichern.",
+    "busy": "Stoppen Sie den Lauf, bevor Sie einen Auftrag öffnen.",
+    "browse": "Öffnen…"
   }
 }

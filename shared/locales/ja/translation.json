@@ -398,7 +398,10 @@
   "dialog": {
     "selectDxf": "DXF ファイルの選択",
     "dxfFiles": "DXF ファイル",
-    "chooseExportFolder": "エクスポートフォルダーの選択"
+    "chooseExportFolder": "エクスポートフォルダーの選択",
+    "jobFiles": "ネスティングジョブ",
+    "saveJob": "ジョブを保存",
+    "openJob": "ジョブを開く"
   },
   "report": {
     "estimatedCutLength": "推定切断長",
@@ -547,5 +550,16 @@
     "optInUpdatesTitle": "主要な更新情報をメールで受け取る",
     "optInUpdatesHint": "重要な機能や改善についてのお知らせです。",
     "privacyNote": "同意した場合、メールアドレス、選択した設定、アプリのバージョン、OS 情報が Kenzap に送信されます。DXF ファイルは送信されません。"
+  },
+  "jobs": {
+    "open": "ジョブを開く (Ctrl+O)",
+    "save": "ジョブを保存 (Ctrl+S)",
+    "saved": "ジョブを保存しました: {{name}}",
+    "opened": "ジョブを開きました: {{name}}。実行して配置してください。",
+    "saveFailed": "ジョブを保存できませんでした。{{error}}",
+    "openFailed": "ジョブを開けませんでした。{{error}}",
+    "nothingToSave": "ジョブを保存する前に部品を追加してください。",
+    "busy": "ジョブを開く前に実行を停止してください。",
+    "browse": "開く…"
   }
 }
