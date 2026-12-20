@@ -1884,6 +1884,16 @@ body.platform-linux .linux-menubar {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(79,142,247,.14);
 }
+
+/* Windows composites translucent dropdown backgrounds over white. */
+body.platform-win select { color-scheme: dark; }
+[data-theme="light"] body.platform-win select { color-scheme: light; }
+body.platform-win select option,
+body.platform-win select optgroup {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
 .platform-linux .custom-select {
   position: relative;
   min-width: 160px;
