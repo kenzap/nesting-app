@@ -90,13 +90,10 @@
           <span class="export-summary-label" data-i18n="export.usedLength">Used Length</span>
           <span class="export-summary-value" id="exportSummaryLength">—</span>
         </div>
-        <div class="export-summary-item">
-          <span class="export-summary-label" data-i18n="export.cutLength">Cut length</span>
-          <span class="export-summary-value" id="exportSummaryCutLength">—</span>
-        </div>
-        <div class="export-summary-item">
-          <span class="export-summary-label" data-i18n="export.pierces">Pierces</span>
-          <span class="export-summary-value" id="exportSummaryPierces">—</span>
+        <!-- Shown when a cutting speed is set in Settings -->
+        <div class="export-summary-item" id="exportSummaryTimeItem" hidden>
+          <span class="export-summary-label" data-i18n="export.cutTime">Cut time</span>
+          <span class="export-summary-value" id="exportSummaryTime">—</span>
         </div>
       </div>
       <!-- One sheet: a card with its preview, size and material -->
@@ -154,15 +151,28 @@
         </button>
       </div>
       <div class="export-actions">
-        <button class="btn-secondary btn-with-icon" id="printReport" disabled>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4 6V2.75C4 2.34 4.34 2 4.75 2h6.5c.41 0 .75.34.75.75V6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4.75 10H3.5A1.5 1.5 0 012 8.5v-1A1.5 1.5 0 013.5 6h9A1.5 1.5 0 0114 7.5v1a1.5 1.5 0 01-1.5 1.5h-1.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4.75 9.5h6.5V13a1 1 0 01-1 1h-4.5a1 1 0 01-1-1V9.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-            <circle cx="11.5" cy="7.9" r=".7" fill="currentColor"/>
-          </svg>
-          <span data-i18n="export.print">Print</span>
-        </button>
+        <!-- With a machine rate set, Print offers a choice of report -->
+        <div class="export-print">
+          <button class="btn-secondary btn-with-icon" id="printReport" disabled>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 6V2.75C4 2.34 4.34 2 4.75 2h6.5c.41 0 .75.34.75.75V6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4.75 10H3.5A1.5 1.5 0 012 8.5v-1A1.5 1.5 0 013.5 6h9A1.5 1.5 0 0114 7.5v1a1.5 1.5 0 01-1.5 1.5h-1.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4.75 9.5h6.5V13a1 1 0 01-1 1h-4.5a1 1 0 01-1-1V9.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <circle cx="11.5" cy="7.9" r=".7" fill="currentColor"/>
+            </svg>
+            <span data-i18n="export.print">Print</span>
+          </button>
+          <div class="export-print-menu" id="printMenu" role="menu" aria-labelledby="printReport" hidden>
+            <button type="button" class="export-print-option" role="menuitem" data-report="sheets">
+              <span class="export-print-option-title" data-i18n="export.printSheetReport">Sheet report</span>
+              <span class="export-print-option-hint" data-i18n="export.printSheetReportHint">Sizes, parts and utilization per sheet</span>
+            </button>
+            <button type="button" class="export-print-option" role="menuitem" data-report="estimate">
+              <span class="export-print-option-title" data-i18n="export.printEstimate">Cost estimate</span>
+              <span class="export-print-option-hint" data-i18n="export.printEstimateHint">Cut time and cost per sheet, with the rates used</span>
+            </button>
+          </div>
+        </div>
         <button class="btn-primary btn-with-icon" id="exportSheets" disabled>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M8 2v7.25M5.25 6.5L8 9.25 10.75 6.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -376,6 +386,47 @@
         </div>
       </div>
 
+      <div class="settings-section">
+        <div class="settings-section-title" data-i18n="settings.cutCost">Cut time &amp; cost</div>
+        <div class="setting-row">
+          <label for="cutSpeed" title="Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate." data-i18n="settings.cutSpeed" data-i18n-title="settings.cutSpeedHelp">Cutting speed</label>
+          <div class="input-with-unit">
+            <input id="cutSpeed" type="number" value="0" min="0" step="any" data-stepper-step="100" data-setting-key="cutSpeed" />
+            <span class="unit"><span data-length-unit>mm</span>/min</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label id="pierceTimeLabel" title="Material presets are approximate. Choose Custom to match your machine." data-i18n="settings.pierceTime" data-i18n-title="settings.pierceTimeHelp">Time per pierce</label>
+          <div class="pierce-time-control">
+          <select id="pierceTimePreset" aria-labelledby="pierceTimeLabel">
+            <option value="0" data-i18n="settings.pierceNone">None (0 s)</option>
+            <option value="0.1" data-i18n="settings.pierceWood">Wood, cardboard, paper (0.1 s)</option>
+            <option value="0.2" data-i18n="settings.pierceAcrylic">Acrylic, plastics (0.2 s)</option>
+            <option value="0.5" data-preset-label="settings.pierceThinMetal">Thin metal, up to 3 mm (0.5 s)</option>
+            <option value="1" data-preset-label="settings.pierceMetal">Metal 3–6 mm (1 s)</option>
+            <option value="2" data-preset-label="settings.pierceThickMetal">Thick metal, over 6 mm (2 s)</option>
+            <option value="custom" data-i18n="settings.pierceCustom">Custom…</option>
+          </select>
+          <div class="input-with-unit" id="pierceTimeCustom" hidden>
+            <input type="number" value="0.5" min="0" step="0.1" data-setting-key="pierceTime" aria-labelledby="pierceTimeLabel" />
+            <span class="unit" data-i18n="settings.seconds">seconds</span>
+          </div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label for="machineRate" title="What an hour of machine time costs you. 0 hides the cost estimate." data-i18n="settings.machineRate" data-i18n-title="settings.machineRateHelp">Machine rate</label>
+          <div class="input-with-unit">
+            <input id="machineRate" type="number" value="0" min="0" step="0.01" data-stepper-step="1" data-setting-key="machineRate" />
+            <span class="unit" data-i18n="settings.perHour">per hour</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <label for="costCurrency" data-i18n="settings.costCurrency">Currency</label>
+          <select id="costCurrency" data-setting-key="costCurrency">
+            <option value="" data-i18n="settings.noCurrency">None</option>
+          </select>
+        </div>
+      </div>
       <div class="settings-section">
         <div class="settings-section-title" data-i18n="settings.output">Export</div>
         <div class="setting-row">

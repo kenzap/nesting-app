@@ -3626,6 +3626,41 @@ body.platform-linux .linux-menubar {
 
 .export-footer { justify-content: space-between; align-items: center; gap: 12px; }
 .export-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+/* Print opens a menu of reports when a machine rate is set; it opens
+   upward because Print sits at the bottom of the modal. */
+.export-print { position: relative; display: flex; }
+.export-print-caret { margin-inline-start: -2px; opacity: .7; }
+.export-print-menu {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 10;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.45);
+}
+.export-print-menu[hidden] { display: none; }
+.export-print-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: background .12s;
+}
+.export-print-option:hover,
+.export-print-option:focus-visible { background: rgba(79,142,247,.12); outline: none; }
+.export-print-option-title { font-size: 13px; font-weight: 500; }
+.export-print-option-hint { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
 .export-folder-row {
   display: flex;
   align-items: center;
@@ -3671,3 +3706,7 @@ body.platform-linux .linux-menubar {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Pierce time: a per-material preset, or a typed value under "Custom". */
+.pierce-time-control { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#pierceTimeCustom[hidden] { display: none; }

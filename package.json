@@ -10,6 +10,7 @@
     "dev:crash-dialog": "electron . --dev --preview-crash-dialog",
     "dev:dxf": "electron . --dev --dxf-debug",
     "debug:dxf-contour": "node scripts/debug-dxf-contour.js",
+    "test:cut-cost": "node scripts/test-cut-cost.js",
     "test": "node scripts/run-tests.js",
     "test:ui": "electron scripts/test-placement-editor-ui.js",
     "test:dxf-grouping": "node scripts/test-dxf-grouping.js",

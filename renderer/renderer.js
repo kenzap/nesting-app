@@ -76,7 +76,6 @@ const dom = {
   exportSummaryUtil: document.getElementById('exportSummaryUtil'),
   exportSummaryParts: document.getElementById('exportSummaryParts'),
   exportSummaryLength: document.getElementById('exportSummaryLength'),
-  exportSummaryCutLength: document.getElementById('exportSummaryCutLength'),
   exportFeedbackAction: document.getElementById('exportFeedbackAction'),
   openExportBtn: document.getElementById('openExport'),
   canvasArea: document.getElementById('canvasArea'),

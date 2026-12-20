@@ -10,8 +10,30 @@
       formatInputLength,
     } = globalScope.NestUnits;
     const settingsFields = dom.settingsFields;
-    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin']);
+    // cutSpeed is mm/min, so it converts like a length (in/min in imperial).
+    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin', 'cutSpeed']);
     const measurementSystemField = settingsFields.find(field => field.dataset.settingKey === 'measurementSystem');
+    let displayedSpeed = null;
+    const currencyField = settingsFields.find(field => field.dataset.settingKey === 'costCurrency');
+    if (currencyField) {
+      for (const code of globalScope.NestSettings.COST_CURRENCIES) {
+        const symbol = globalScope.NestUnits.currencySymbol(code);
+        currencyField.add(new Option(symbol === code ? code : `${code} (${symbol})`, code));
+      }
+    }
+    const pierceTimeField = settingsFields.find(field => field.dataset.settingKey === 'pierceTime');
+    const pierceTimePreset = document.getElementById('pierceTimePreset');
+
+    // The pierce time is stored in its number field; the select picks a
+    // per-material preset for it, or "Custom" to type one.
+    function showPierceTimePreset() {
+      if (!pierceTimeField || !pierceTimePreset) return;
+      const value = Number(pierceTimeField.value);
+      const preset = [...pierceTimePreset.options].find(option => option.value !== 'custom' && Number(option.value) === value);
+      pierceTimePreset.value = preset ? preset.value : 'custom';
+      pierceTimePreset._syncCustomSelect?.();
+      document.getElementById('pierceTimeCustom').hidden = !!preset;
+    }
     const sharedEdgesField = settingsFields.find(field => field.dataset.settingKey === 'favorSharedEdges');
     const exactFitField = settingsFields.find(field => field.dataset.settingKey === 'exactFitAssist');
     const strategyField = settingsFields.find(field => field.dataset.settingKey === 'multiSheetStrategy');
@@ -28,6 +50,9 @@
       if (field.type === 'checkbox') return field.checked;
       if (field.type === 'number') {
         if (field.value === '') return '';
+        // An unchanged imperial field is only a rounded view of the stored mm/min.
+        if (field.dataset.settingKey === 'cutSpeed' && displayedSpeed?.system === unitSystem
+            && displayedSpeed.text === field.value) return displayedSpeed.mm;
         const displayNumeric = Number(field.value);
         const numeric = lengthSettingKeys.has(field.dataset.settingKey)
           ? fromDisplayLength(displayNumeric, unitSystem)
@@ -52,6 +77,9 @@
       field.value = lengthSettingKeys.has(field.dataset.settingKey)
         ? formatInputLength(value, unitSystem)
         : `${value}`;
+      if (field.dataset.settingKey === 'cutSpeed') {
+        displayedSpeed = { system: unitSystem, text: field.value, mm: value };
+      }
       if (typeof field._syncCustomSelect === 'function') field._syncCustomSelect();
     }
 
@@ -85,22 +113,38 @@
       return normalized;
     }
 
-    // Pushes a settings object into every form field in the modal.
-    // Called both on initial open (to show current values) and on reset (to restore defaults).
+    function updatePierceLabels() {
+      if (!pierceTimePreset) return;
+      const limits = {
+        thin: formatInputLength(3, dialogUnitSystem),
+        thick: formatInputLength(6, dialogUnitSystem),
+        unit: unitLabel(dialogUnitSystem),
+      };
+      for (const option of pierceTimePreset.options) {
+        if (option.dataset.presetLabel) option.textContent = t(option.dataset.presetLabel, limits);
+      }
+      pierceTimePreset._syncCustomSelect?.();
+    }
+
     function updateLengthFieldPresentation() {
+      updatePierceLabels();
       const label = unitLabel(dialogUnitSystem);
       document.querySelectorAll('#settingsModal [data-length-unit]').forEach(node => {
         node.textContent = label;
       });
       settingsFields.forEach(field => {
+        if (field.dataset.settingKey === 'cutSpeed') {
+          field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '1' : '100';
+          return;
+        }
         if (!lengthSettingKeys.has(field.dataset.settingKey)) return;
         field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.5';
         // Inches are typed to 0.001 but stepped by 0.01 with − / +.
         field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '0.01' : '';
-        field.nestStepper?.refresh();
       });
     }
 
+    // Populate the form on open and reset.
     function applySettingsToDialog(settings) {
       const preference = settings.measurementSystem || SETTINGS_DEFAULTS.measurementSystem;
       if (measurementSystemField) applySettingFieldValue(measurementSystemField, preference);
@@ -113,6 +157,7 @@
       });
       updateSharedEdgesAvailability();
       updateExactFitAvailability();
+      showPierceTimePreset();
       if (cutoutField) cutoutField.disabled = state.supportsCutoutNesting === false;
       const cutoutHint = document.getElementById('cutoutUnavailableHint');
       if (cutoutHint) cutoutHint.hidden = state.supportsCutoutNesting !== false;
@@ -263,10 +308,22 @@
         updateExactFitAvailability();
       });
       strategyField?.addEventListener('change', updateExactFitAvailability);
+      pierceTimePreset?.addEventListener('change', () => {
+        const custom = pierceTimePreset.value === 'custom';
+        document.getElementById('pierceTimeCustom').hidden = !custom;
+        if (custom) {
+          pierceTimeField.focus();
+        } else {
+          pierceTimeField.value = pierceTimePreset.value;
+          pierceTimeField.nestStepper?.refresh();
+        }
+      });
       document.getElementById('sharedEdgesHintAction')?.addEventListener('click', setSpacingToZeroForSharedEdges);
-      // The hint text is built from t() at runtime, so it needs refreshing
-      // when the language changes (static data-i18n nodes refresh themselves).
-      globalScope.addEventListener('nest-language-changed', updateSharedEdgesAvailability);
+      // Refresh dynamic text alongside the static data-i18n nodes.
+      globalScope.addEventListener('nest-language-changed', () => {
+        updateSharedEdgesAvailability();
+        updatePierceLabels();
+      });
       dom.openSettings.addEventListener('click', openSettingsDialog);
       dom.closeSettings.addEventListener('click', closeSettingsDialog);
       measurementSystemField?.addEventListener('change', () => {
@@ -275,7 +332,10 @@
           .map(field => [field, settingFieldValue(field, dialogUnitSystem)]));
         dialogUnitSystem = resolveMeasurementSystem(measurementSystemField.value);
         updateLengthFieldPresentation();
-        valuesMm.forEach((value, field) => applySettingFieldValue(field, value, dialogUnitSystem));
+        valuesMm.forEach((value, field) => {
+          applySettingFieldValue(field, value, dialogUnitSystem);
+          field.nestStepper?.refresh();
+        });
         updateSharedEdgesAvailability();
       });
       dom.applySettings.addEventListener('click', async () => {

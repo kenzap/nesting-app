@@ -10,6 +10,8 @@
     // pending promise of them. The summary sums the selected sheets.
     let cutEstimate;
     let estimates = null;
+    // True once the estimate for this nest has come back without numbers.
+    let estimateFailed = false;
     // Sheets (by index in the nest) to print and export, and the result they
     // were chosen for: a new nest selects all of its sheets again.
     let selected = new Set();
@@ -33,9 +35,15 @@
       </svg>
     `;
 
-    function setActionButtonLabel(button, label, iconMarkup) {
+    const CARET_ICON = `
+      <svg class="export-print-caret" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+        <path d="M2.5 4l2.5 2.5L7.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    function setActionButtonLabel(button, label, iconMarkup, trailing = '') {
       if (!button) return;
-      button.innerHTML = `${iconMarkup}<span>${label}</span>`;
+      button.innerHTML = `${iconMarkup}<span>${label}</span>${trailing}`;
     }
 
     function exportErrorMessage(error) {
@@ -129,9 +137,19 @@
       const canExport = canPrint;
 
       if (dom.printReportBtn) {
+        // With pricing set up, Print asks which report to print.
+        const choose = hasPricing();
         dom.printReportBtn.disabled = !canPrint;
         dom.printReportBtn.classList.remove('btn-success');
-        setActionButtonLabel(dom.printReportBtn, t('export.print'), PRINT_ICON);
+        setActionButtonLabel(dom.printReportBtn, t('export.print'), PRINT_ICON, choose ? CARET_ICON : '');
+        if (choose) {
+          dom.printReportBtn.setAttribute('aria-haspopup', 'menu');
+          dom.printReportBtn.setAttribute('aria-controls', 'printMenu');
+        } else {
+          dom.printReportBtn.removeAttribute('aria-haspopup');
+          dom.printReportBtn.removeAttribute('aria-controls');
+        }
+        if (!choose || !canPrint) closePrintMenu();
       }
 
       if (dom.exportSheetsBtn) {
@@ -267,10 +285,17 @@
       };
     }
 
+    // A cost estimate needs both a cutting speed and a machine rate.
+    function hasPricing() {
+      const { cutSpeed, machineRate } = getCurrentNestingSettings() || {};
+      return cutSpeed > 0 && machineRate > 0;
+    }
+
     // Cut length and pierces for every sheet of the nest, computed once in
     // the export worker; selecting sheets only re-sums them.
     function updateCutEstimate() {
       estimates = null;
+      estimateFailed = false;
       cutEstimate = null;
       renderEstimates();
       if (!canExportFinalSheets() || !window.electronAPI?.estimateCutLength) return;
@@ -286,22 +311,26 @@
       pending.then(result => {
         if (pending !== cutEstimate) return;
         estimates = result.lengths.length === geometry.strips.length ? result : null;
+        estimateFailed = !estimates;
         renderEstimates();
       });
     }
 
+    // The summary shows the estimated cut time of the selected sheets when a
+    // cutting speed is set; cost and the details are in the printed estimate.
     function renderEstimates() {
+      const item = byId('exportSummaryTimeItem');
+      if (!item) return;
+      const settings = getCurrentNestingSettings() || {};
+      item.hidden = !(settings.cutSpeed > 0) || estimateFailed;
+      if (item.hidden) return;
       const sum = values => {
         const picked = [...selected].map(i => values?.[i]);
         return picked.length && picked.every(Number.isFinite) ? picked.reduce((a, b) => a + b, 0) : null;
       };
-      const length = sum(estimates?.lengths), pierces = sum(estimates?.pierces);
-      if (dom.exportSummaryCutLength) {
-        dom.exportSummaryCutLength.textContent = Number.isFinite(length)
-          ? globalScope.NestUnits.formatCutLength(length, measurementSystem()) : '—';
-      }
-      const piercesEl = byId('exportSummaryPierces');
-      if (piercesEl) piercesEl.textContent = Number.isFinite(pierces) ? String(pierces) : '—';
+      const { cutMinutes, formatMinutes } = globalScope.NestUnits;
+      const minutes = cutMinutes(sum(estimates?.lengths), sum(estimates?.pierces), settings);
+      byId('exportSummaryTime').textContent = formatMinutes(minutes);
     }
 
     function sheetDimensions(strip, sheet, unitSystem) {
@@ -425,6 +454,7 @@
     // restores the saved folder if available, and shows the modal.
     function openExportModal() {
       if (!state.nestResult?.strips?.length) return;
+      closePrintMenu();
       showStatus(null);
       syncFolderLink();
       populateExportModal();
@@ -440,6 +470,69 @@
       }
       refreshActionButtons();
       if (dom.exportModal?.classList.contains('open')) populateExportModal();
+    }
+
+    function closePrintMenu() {
+      const menu = byId('printMenu');
+      if (menu) menu.hidden = true;
+      dom.printReportBtn?.setAttribute('aria-expanded', 'false');
+    }
+
+    function togglePrintMenu() {
+      const menu = byId('printMenu');
+      if (!menu) return;
+      if (!menu.hidden) {
+        closePrintMenu();
+        return;
+      }
+      menu.hidden = false;
+      dom.printReportBtn.setAttribute('aria-expanded', 'true');
+      menu.querySelector('[data-report]')?.focus();
+    }
+
+    // Prints the selected sheets as the sheet report or, with pricing, the
+    // cost estimate. Rate and currency are sent only for the estimate, so a
+    // sheet report handed to the shop floor never carries prices.
+    async function printReport(report = 'sheets') {
+      if (!canExportFinalSheets()) return;
+      if (!window.electronAPI?.printSheetsReport) return;
+      const estimate = report === 'estimate' && hasPricing();
+      dom.printReportBtn.disabled = true;
+      setActionButtonLabel(dom.printReportBtn, t('export.printing'), PRINT_ICON);
+      showStatus(null);
+      try {
+        const sheet = state.sheets[0] || {};
+        const strips = buildExportStrips({ selectedOnly: true });
+        const { cutSpeed, pierceTime, machineRate, costCurrency } = getCurrentNestingSettings();
+        const cut = await cutEstimate;
+        const lengths = strips.map(strip => cut?.lengths?.[strip.sheet_number - 1]);
+        const pierces = strips.map(strip => cut?.pierces?.[strip.sheet_number - 1]);
+        const result = await window.electronAPI.printSheetsReport({
+          report: estimate ? 'estimate' : 'sheets',
+          jobName: state.nestResult.name || 'nesting-job',
+          sheetMaterial: sheet.material || '',
+          measurementSystem: measurementSystem(),
+          cutCost: { cutSpeed, pierceTime, ...(estimate ? { includeCost: true, machineRate, costCurrency } : {}) },
+          strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i], estimatedPierces: pierces[i] })),
+        });
+
+        if (result?.canceled) {
+          refreshActionButtons();
+          showStatus('note', t('export.printCanceled'));
+          return;
+        }
+        if (!result?.success) throw new Error(result?.error || t('export.printFailed'));
+
+        dom.printReportBtn.classList.add('btn-success');
+        setActionButtonLabel(dom.printReportBtn, t('export.printed'), PRINT_ICON);
+        setTimeout(() => {
+          refreshActionButtons();
+        }, 2000);
+      } catch (err) {
+        console.error('[Print Report]', err);
+        refreshActionButtons();
+        showStatus('error', t('export.error', { message: err.message }));
+      }
     }
 
     // Wires all modal interactions: open/close/cancel/overlay-click, folder picker,
@@ -473,42 +566,40 @@
         if (result && !result.success) showStatus('error', t('export.error', { message: result.error }));
       });
 
-      dom.printReportBtn?.addEventListener('click', async () => {
-        if (!canExportFinalSheets()) return;
-        if (!window.electronAPI?.printSheetsReport) return;
-        dom.printReportBtn.disabled = true;
-        setActionButtonLabel(dom.printReportBtn, t('export.printing'), PRINT_ICON);
-        showStatus(null);
-        try {
-          const sheet = state.sheets[0] || {};
-          const strips = buildExportStrips({ selectedOnly: true });
-          const all = (await cutEstimate)?.lengths || [];
-          const lengths = strips.map(strip => all[strip.sheet_number - 1]);
-          const result = await window.electronAPI.printSheetsReport({
-            jobName: state.nestResult.name || 'nesting-job',
-            sheetMaterial: sheet.material || '',
-            measurementSystem: measurementSystem(),
-            strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i] })),
-          });
-
-          if (result?.canceled) {
-            refreshActionButtons();
-            showStatus('note', t('export.printCanceled'));
-            return;
-          }
-          if (!result?.success) throw new Error(result?.error || t('export.printFailed'));
-
-          dom.printReportBtn.classList.add('btn-success');
-          setActionButtonLabel(dom.printReportBtn, t('export.printed'), PRINT_ICON);
-          setTimeout(() => {
-            refreshActionButtons();
-          }, 2000);
-        } catch (err) {
-          console.error('[Print Report]', err);
-          refreshActionButtons();
-          showStatus('error', t('export.error', { message: err.message }));
+      dom.printReportBtn?.addEventListener('click', () => {
+        if (hasPricing()) togglePrintMenu();
+        else printReport('sheets');
+      });
+      const menu = byId('printMenu');
+      menu?.addEventListener('click', event => {
+        const option = event.target.closest('[data-report]');
+        if (!option) return;
+        closePrintMenu();
+        printReport(option.dataset.report);
+      });
+      menu?.addEventListener('keydown', event => {
+        const options = [...menu.querySelectorAll('[data-report]')];
+        const at = options.indexOf(globalScope.document.activeElement);
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          closePrintMenu();
+          dom.printReportBtn.focus();
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          options[(at + step + options.length) % options.length]?.focus();
+        } else if (event.key === 'Tab') {
+          closePrintMenu();
         }
       });
+      // Clicks outside the modal close it, so only clicks inside need to close the menu.
+      dom.exportModal?.addEventListener('pointerdown', event => {
+        if (!menu || menu.hidden) return;
+        if (menu.contains(event.target) || dom.printReportBtn?.contains(event.target)) return;
+        closePrintMenu();
+      });
+      dom.exportClose?.addEventListener('click', closePrintMenu);
 
       dom.exportSheetsBtn?.addEventListener('click', async () => {
         if (!canExportFinalSheets()) return;
