@@ -108,6 +108,8 @@
       return sourceLayers.filter(Boolean);
     }
 
+    const pendingShapes = new WeakMap();
+
     // Guarantees a file has parsed shapes with export metadata before they're used.
     // If the shapes are already fully populated, skips the expensive IPC round-trip.
     async function ensureFileShapes(file) {
@@ -124,6 +126,21 @@
         throw new Error(`No parsed shapes available for ${file.name}`);
       }
 
+      // Run can start while the list is still loading this file. Share shape conversion too.
+      const key = JSON.stringify([file.path, file.bookmark, settings.multiSketchDetection,
+        sketchContourMethod, settings.measurementSystem, file.dxfUnits?.fallbackSystem, settings.engravingLayer]);
+      const pending = pendingShapes.get(file);
+      if (pending?.key === key) return pending.promise;
+      const promise = loadFileShapes(file, settings, sketchContourMethod);
+      pendingShapes.set(file, { key, promise });
+      try {
+        return await promise;
+      } finally {
+        if (pendingShapes.get(file)?.promise === promise) pendingShapes.delete(file);
+      }
+    }
+
+    async function loadFileShapes(file, settings, sketchContourMethod) {
       const result = await window.electronAPI.parseDXF(file.path, file.bookmark || null);
       if (!result?.success || !result.data) {
         throw new Error(result?.error || `Failed to parse ${file.name}`);
@@ -143,7 +160,8 @@
           visible: saved ? saved.visible !== false : shape.visible,
         };
       });
-      file.layers = synthesizeEngravingLayer(parsed.layers || [], settings, file.id);
+      // Keep only source layers in the cache. Other files may still be parsing.
+      file.layers = parsed.layers || [];
       file._multiSketchDetection = !!settings.multiSketchDetection;
       file._sketchContourMethod = sketchContourMethod;
       file._shapeCacheVersion = DXF_SHAPE_CACHE_VERSION;
@@ -154,7 +172,7 @@
 
     // DXF text is parsed in worker threads, so a few files can be read at once
     // while this thread turns the previous ones into shapes.
-    async function ensureAllFileShapes(files, limit = 4) {
+    async function ensureAllFileShapes(files, limit = 2) {
       const queue = [...files];
       await Promise.all(Array.from({ length: limit }, async () => {
         while (queue.length) await ensureFileShapes(queue.shift());
@@ -186,16 +204,15 @@
       const allowedOrientations = buildAllowedOrientations(settings.rotationStep);
 
       if (!prepareOnly) await ensureAllFileShapes(state.files);
-      for (const file of prepareOnly ? [] : state.files) {
-        file.layers = synthesizeEngravingLayer(file.layers || [], settings, file.id);
-      }
 
       for (const file of state.files) {
         const shapes = (prepareOnly ? file.shapes : await ensureFileShapes(file)).filter(shape => shape.visible !== false);
+        // Resolve missing engraving layers in file order after the batch is ready.
+        const layers = synthesizeEngravingLayer(file.layers || [], settings, file.id);
+        const engravingIndex = engravingLayerIndex(settings);
+        const engravingLayer = engravingIndex === null ? null : layers[engravingIndex - 1]?.name;
         shapes.forEach(shape => {
           const extractedPoints = sanitizePolygonPoints(shape.polygonPoints);
-          const engravingIndex = engravingLayerIndex(settings);
-          const engravingLayer = engravingIndex === null ? null : file.layers?.[engravingIndex - 1]?.name;
           const points = globalScope.NestDxfExportMetadataService.recoverStraightContour(
             extractedPoints, shape.exportEntities || [], engravingLayer);
           if (points.length < 3) return;
@@ -232,7 +249,7 @@
             source_name: file.name,
             source_shape_id: shape.id,
             part_label: partLabelFromName(file.name),
-            layers: prepareOnly ? [] : clonePlain(synthesizeEngravingLayer(file.layers || [], settings, file.id)),
+            layers: prepareOnly ? [] : clonePlain(layers),
             entities: prepareOnly ? [] : clonePlain(shape.exportEntities || []),
             polygon: points.map(point => [point.x, point.y]),
             holes: clonePlain(

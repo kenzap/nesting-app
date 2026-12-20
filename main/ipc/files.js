@@ -2,6 +2,7 @@ const { app, dialog, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { Worker } = require('node:worker_threads');
+const { createDxfParsePool } = require('../utils/dxf-parse-pool');
 const { cleanupTempArtifacts } = require('../utils/temp-retention');
 const {
   isMasBuild,
@@ -9,6 +10,8 @@ const {
   withSecurityScopedAccess,
 } = require('../utils/security-scoped-bookmarks');
 const { t } = require('../i18n');
+
+const MAX_DXF_BYTES = 200 * 1024 * 1024;
 
 function registerFileIpc({ getMainWindow, logDiagnostic }) {
   const isDev = !app.isPackaged || process.argv.includes('--dev');
@@ -63,7 +66,15 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     }
   });
 
-  // Parse a DXF file and return structured entity data.
+  const dxfPool = createDxfParsePool((filePath, bookmark) =>
+    withSecurityScopedAccess(bookmark, async () => {
+      const stat = await fs.promises.stat(filePath);
+      if (!stat.isFile()) throw new Error('Not a file');
+      if (stat.size > MAX_DXF_BYTES) throw new Error(`DXF file is larger than ${MAX_DXF_BYTES / 1024 / 1024} MB`);
+      return fs.promises.readFile(filePath, 'utf-8');
+    }));
+  app.once?.('before-quit', dxfPool.close);
+
   ipcMain.handle('parse-dxf', async (event, payload) => {
     try {
       const target = typeof payload === 'string' ? { filePath: payload } : (payload || {});
@@ -72,15 +83,11 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
       if (!filePath) {
         return { success: false, error: 'No DXF path provided' };
       }
+      if (path.extname(filePath).toLowerCase() !== '.dxf') {
+        return { success: false, error: 'Only .dxf files can be opened' };
+      }
 
-      const content = await withSecurityScopedAccess(bookmark, () => fs.promises.readFile(filePath, 'utf-8'));
-      const dxf = await new Promise((resolve, reject) => {
-        const worker = new Worker(path.join(__dirname, '../workers/dxf-parse.js'), { workerData: content });
-        worker.once('message', resolve);
-        worker.once('error', reject);
-        worker.once('exit', code => reject(new Error(`DXF parser exited (${code})`)));
-      });
-      return { success: true, data: dxf, raw: content };
+      return await dxfPool.parse(filePath, bookmark);
     } catch (err) {
       return { success: false, error: err.message };
     }
