@@ -102,6 +102,44 @@ const FEEDBACK_BANNER_FIRST_SHOW_DELAY_MS = 14 * 24 * 60 * 60 * 1000;
 // Timer used to auto-clear drag-debug messages after a few seconds.
 let dragDebugTimer = null;
 
+// ─── Last layout ──────────────────────────────────────────────────────────────
+// The last finished layout, with its manual moves, is kept across restarts
+// (main/ipc/last-nest.js), so it can be edited and exported without nesting
+// again. Saved when a run finishes or a part is moved; a new job clears it.
+let lastNestTimer = null;
+function saveLastNest() {
+  clearTimeout(lastNestTimer);
+  lastNestTimer = setTimeout(async () => {
+    const result = state.nestResult;
+    const done = !!result?.strips?.length && !result.is_preview && state.status === 'done';
+    const response = await window.electronAPI?.lastNest?.save(done ? {
+      result,
+      inputPath: state.nestInputPath,
+      exportItems: state.lastPlacementExportItems,
+      activeStripIndex: state.activeStripIndex,
+      partsSignature: state.nestPartsSignature,
+      partCount: state.nestPartCount,
+      partSpacing: state.nestRunPartSpacing,
+    } : null).catch(error => ({ success: false, error: error.message }));
+    if (!response?.success) console.warn('[Last layout] Not saved:', response?.error);
+  }, 300);
+}
+
+async function restoreLastNest() {
+  const nest = (await window.electronAPI?.lastNest?.load().catch(() => null))?.nest;
+  if (!nest) return;
+  state.nestResult = nest.result;
+  // The run is gone after a restart: the editor reads the kept layout instead.
+  state.restoredNest = nest.result;
+  state.nestInputPath = nest.inputPath;
+  state.lastPlacementExportItems = nest.exportItems;
+  state.activeStripIndex = Math.min(Math.max(0, nest.activeStripIndex || 0), nest.result.strips.length - 1);
+  state.nestPartsSignature = nest.partsSignature;
+  state.nestPartCount = nest.partCount;
+  state.nestRunPartSpacing = nest.partSpacing || 0;
+  state.status = 'done';
+}
+
 // ─── Status chip ──────────────────────────────────────────────────────────────
 // Updates the small coloured dot + text in the top bar that tells the user
 // whether the solver is idle, running, finished or in an error state.
@@ -121,6 +159,7 @@ function setStatus(status) {
   // Keeps a later translation pass from putting back the initial "Idle".
   if (labels[status]) label.dataset.i18n = `app.status.${status}`;
   window.dispatchEvent(new CustomEvent('nest-status-changed'));
+  if (status === 'done') saveLastNest();
 }
 
 // Tints the bottom status bar red when the solver returns an error so the
@@ -450,7 +489,7 @@ measureToolApi.init();
 window.measureToolApi = measureToolApi;
 
 window.layoutEditorApi = window.NestPlacementEditorView.createPlacementEditorView({
-  state, dom, canvasView: canvasViewApi,
+  state, dom, canvasView: canvasViewApi, onEdited: () => saveLastNest(),
 });
 window.layoutEditorApi.bind();
 
@@ -801,6 +840,8 @@ function bindOverlayClose() {
   if (!restored) {
     state.files = [];
     state.sheets = [];
+  } else {
+    await restoreLastNest();
   }
 
   // Older saved jobs may have shape quantities but not the preview-setting
@@ -829,6 +870,10 @@ function bindOverlayClose() {
   partsHistoryApi.captureBaseline();
   filesPaneApi.renderFiles();
   sheetsPaneApi.renderSheets();
+  if (state.status === 'done') {
+    setStatus('done');
+    canvasViewApi.renderTabs();
+  }
   exportServiceApi.syncExportButton();
   canvasViewApi.showNestResult(state.activeStripIndex || 0);
 
