@@ -214,14 +214,16 @@
     "machineRate": "Taxa da máquina",
     "machineRateHelp": "Quanto custa uma hora de máquina. 0 oculta a estimativa de custo.",
     "perHour": "por hora",
-    "pierceTimeHelp": "Cada contorno começa perfurando o material. Inclui a breve parada e o movimento até o próximo contorno.",
+    "pierceTimeHelp": "Os valores por material são aproximados. Personalize o tempo para sua máquina.",
     "pierceNone": "Nenhum (0 s)",
     "pierceWood": "Madeira, papelão, papel (0,1 s)",
     "pierceAcrylic": "Acrílico, plásticos (0,2 s)",
-    "pierceThinMetal": "Metal fino, até 3 mm (0,5 s)",
-    "pierceMetal": "Metal de 3 a 6 mm (1 s)",
-    "pierceThickMetal": "Metal grosso, acima de 6 mm (2 s)",
-    "pierceCustom": "Personalizado…"
+    "pierceThinMetal": "Metal fino, até {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Metal de {{thin}} a {{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Metal grosso, acima de {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Personalizado…",
+    "costCurrency": "Moeda",
+    "noCurrency": "Sem símbolo de moeda"
   },
   "sheet": {
     "add": "Adicionar folha",
@@ -346,8 +348,12 @@
     "tooSmallToEngrave_one": "{{count}} peça pequena demais para gravar",
     "tooSmallToEngrave_other": "{{count}} peças pequenas demais para gravar",
     "tooSmallToEngrave_many": "{{count}} peças pequenas demais para gravar",
-    "cutTime": "Tempo de corte",
-    "cutCost": "Custo de corte"
+    "cutTime": "Tempo de corte estimado",
+    "cutCost": "Custo de corte estimado",
+    "printCost": "Incluir custo no relatório impresso",
+    "estimateDetails": "Como as estimativas são calculadas",
+    "estimateMethod": "Comprimento de corte ÷ velocidade + perfurações × tempo por perfuração. Exclui preparação, deslocamentos e gravação.",
+    "estimateRate": "O custo usa o tempo sem arredondamento à taxa de {{rate}} por hora."
   },
   "preview": {
     "close": "Fechar pré-visualização DXF",
@@ -426,8 +432,8 @@
     "utilization": "Aproveitamento",
     "noSheets": "Não há folhas disponíveis para impressão",
     "defaultJob": "Trabalho de nesting",
-    "cutTime": "Tempo de corte",
-    "cutCost": "Custo de corte"
+    "cutTime": "Tempo de corte estimado",
+    "cutCost": "Custo de corte estimado"
   },
   "diagnostics": {
     "unexpectedTitle": "Fechamento inesperado",

@@ -212,14 +212,16 @@
     "machineRate": "मशीन दर",
     "machineRateHelp": "मशीन के एक घंटे की लागत। 0 लागत अनुमान छिपाता है।",
     "perHour": "प्रति घंटा",
-    "pierceTimeHelp": "हर कंटूर सामग्री को भेदने से शुरू होता है। इसमें छोटा ठहराव और अगले कंटूर तक जाना शामिल है।",
+    "pierceTimeHelp": "सामग्री के प्रीसेट अनुमानित हैं। अपनी मशीन के लिए कस्टम समय चुनें।",
     "pierceNone": "कोई नहीं (0 s)",
     "pierceWood": "लकड़ी, कार्डबोर्ड, कागज़ (0.1 s)",
     "pierceAcrylic": "एक्रिलिक, प्लास्टिक (0.2 s)",
-    "pierceThinMetal": "पतली धातु, 3 mm तक (0.5 s)",
-    "pierceMetal": "धातु 3–6 mm (1 s)",
-    "pierceThickMetal": "मोटी धातु, 6 mm से अधिक (2 s)",
-    "pierceCustom": "कस्टम…"
+    "pierceThinMetal": "पतली धातु, {{thin}} {{unit}} तक (0.5 s)",
+    "pierceMetal": "धातु {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "मोटी धातु, {{thick}} {{unit}} से अधिक (2 s)",
+    "pierceCustom": "कस्टम…",
+    "costCurrency": "मुद्रा",
+    "noCurrency": "मुद्रा चिह्न के बिना"
   },
   "sheet": {
     "add": "शीट जोड़ें",
@@ -336,8 +338,12 @@
     "tooSmallToEngrave_one": "{{count}} पार्ट उकेरने के लिए बहुत छोटा है",
     "tooSmallToEngrave_other": "{{count}} पार्ट उकेरने के लिए बहुत छोटे हैं",
     "error": "त्रुटि: {{message}}",
-    "cutTime": "कटिंग समय",
-    "cutCost": "कटिंग लागत"
+    "cutTime": "अनुमानित कटिंग समय",
+    "cutCost": "अनुमानित कटिंग लागत",
+    "printCost": "प्रिंट रिपोर्ट में लागत शामिल करें",
+    "estimateDetails": "अनुमान की गणना कैसे होती है",
+    "estimateMethod": "कटिंग लंबाई ÷ गति + छेदों की संख्या × प्रति छेद समय। सेटअप, बिना काटे चलने और उत्कीर्णन का समय शामिल नहीं है।",
+    "estimateRate": "लागत की गणना {{rate}} प्रति घंटे की दर से समय को राउंड किए बिना होती है।"
   },
   "preview": {
     "close": "DXF पूर्वावलोकन बंद करें",
@@ -413,8 +419,8 @@
     "utilization": "उपयोग दर",
     "noSheets": "मुद्रित करने के लिए कोई शीट उपलब्ध नहीं है",
     "defaultJob": "नेस्टिंग जॉब",
-    "cutTime": "कटिंग समय",
-    "cutCost": "कटिंग लागत"
+    "cutTime": "अनुमानित कटिंग समय",
+    "cutCost": "अनुमानित कटिंग लागत"
   },
   "diagnostics": {
     "unexpectedTitle": "अप्रत्याशित समापन",

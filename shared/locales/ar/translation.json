@@ -220,14 +220,16 @@
     "machineRate": "أجرة الآلة",
     "machineRateHelp": "تكلفة ساعة تشغيل الآلة. القيمة 0 تخفي تقدير التكلفة.",
     "perHour": "في الساعة",
-    "pierceTimeHelp": "يبدأ كل محيط بثقب المادة. يشمل التوقف القصير والانتقال إلى المحيط التالي.",
+    "pierceTimeHelp": "القيم المحددة للمواد تقريبية. اختر وقتًا مخصصًا يناسب آلتك.",
     "pierceNone": "بلا (0 ث)",
     "pierceWood": "خشب، كرتون، ورق (0.1 ث)",
     "pierceAcrylic": "أكريليك، بلاستيك (0.2 ث)",
-    "pierceThinMetal": "معدن رقيق حتى 3 مم (0.5 ث)",
-    "pierceMetal": "معدن 3–6 مم (1 ث)",
-    "pierceThickMetal": "معدن سميك أكثر من 6 مم (2 ث)",
-    "pierceCustom": "مخصص…"
+    "pierceThinMetal": "معدن رقيق حتى {{thin}} {{unit}} (0.5 ث)",
+    "pierceMetal": "معدن {{thin}}–{{thick}} {{unit}} (1 ث)",
+    "pierceThickMetal": "معدن سميك أكثر من {{thick}} {{unit}} (2 ث)",
+    "pierceCustom": "مخصص…",
+    "costCurrency": "العملة",
+    "noCurrency": "بدون رمز العملة"
   },
   "sheet": {
     "add": "إضافة صفيحة",
@@ -376,8 +378,12 @@
     "tooSmallToEngrave_many": "{{count}} قطعة صغيرة جدًا للنقش",
     "tooSmallToEngrave_other": "{{count}} قطعة صغيرة جدًا للنقش",
     "error": "خطأ: {{message}}",
-    "cutTime": "زمن القص",
-    "cutCost": "تكلفة القص"
+    "cutTime": "زمن القص التقديري",
+    "cutCost": "تكلفة القص التقديرية",
+    "printCost": "تضمين التكلفة في التقرير المطبوع",
+    "estimateDetails": "طريقة حساب التقديرات",
+    "estimateMethod": "طول القص ÷ السرعة + عدد الثقوب × زمن الثقب الواحد. لا يشمل الإعداد أو التنقل أو النقش.",
+    "estimateRate": "تُحسب التكلفة على أساس الزمن قبل التقريب بمعدل {{rate}} في الساعة."
   },
   "preview": {
     "close": "إغلاق معاينة DXF",
@@ -465,8 +471,8 @@
     "utilization": "نسبة الاستغلال",
     "noSheets": "لا توجد صفائح متاحة للطباعة",
     "defaultJob": "مهمة التعشيق",
-    "cutTime": "زمن القص",
-    "cutCost": "تكلفة القص"
+    "cutTime": "زمن القص التقديري",
+    "cutCost": "تكلفة القص التقديرية"
   },
   "diagnostics": {
     "unexpectedTitle": "إغلاق غير متوقع",

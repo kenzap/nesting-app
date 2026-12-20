@@ -214,14 +214,16 @@
     "machineRate": "Taux horaire machine",
     "machineRateHelp": "Ce que vous coûte une heure de machine. 0 masque l’estimation du coût.",
     "perHour": "par heure",
-    "pierceTimeHelp": "Chaque contour commence par percer la matière. Inclut le bref arrêt et le déplacement vers le contour suivant.",
+    "pierceTimeHelp": "Les préréglages par matériau sont indicatifs. Personnalisez la durée pour votre machine.",
     "pierceNone": "Aucun (0 s)",
     "pierceWood": "Bois, carton, papier (0,1 s)",
     "pierceAcrylic": "Acrylique, plastiques (0,2 s)",
-    "pierceThinMetal": "Métal fin, jusqu’à 3 mm (0,5 s)",
-    "pierceMetal": "Métal 3–6 mm (1 s)",
-    "pierceThickMetal": "Métal épais, plus de 6 mm (2 s)",
-    "pierceCustom": "Personnalisé…"
+    "pierceThinMetal": "Métal fin, jusqu’à {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Métal {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Métal épais, plus de {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Personnalisé…",
+    "costCurrency": "Devise",
+    "noCurrency": "Sans symbole monétaire"
   },
   "sheet": {
     "add": "Ajouter une tôle",
@@ -346,8 +348,12 @@
     "tooSmallToEngrave_one": "{{count}} pièce trop petite pour la gravure",
     "tooSmallToEngrave_other": "{{count}} pièces trop petites pour la gravure",
     "tooSmallToEngrave_many": "{{count}} pièces trop petites pour la gravure",
-    "cutTime": "Temps de découpe",
-    "cutCost": "Coût de découpe"
+    "cutTime": "Temps de découpe estimé",
+    "cutCost": "Coût de découpe estimé",
+    "printCost": "Inclure le coût dans le rapport imprimé",
+    "estimateDetails": "Calcul des estimations",
+    "estimateMethod": "Longueur de coupe ÷ vitesse + perçages × durée par perçage. Hors préparation, déplacements et gravure.",
+    "estimateRate": "Le coût est calculé sur la durée non arrondie au tarif de {{rate}} par heure."
   },
   "preview": {
     "close": "Fermer l'aperçu DXF",
@@ -426,8 +432,8 @@
     "utilization": "Utilisation",
     "noSheets": "Aucune tôle disponible à imprimer",
     "defaultJob": "Projet d’imbrication",
-    "cutTime": "Temps de découpe",
-    "cutCost": "Coût de découpe"
+    "cutTime": "Temps de découpe estimé",
+    "cutCost": "Coût de découpe estimé"
   },
   "diagnostics": {
     "unexpectedTitle": "Fermeture inattendue",

@@ -212,14 +212,16 @@
     "machineRate": "Maschinenstundensatz",
     "machineRateHelp": "Was Sie eine Maschinenstunde kostet. 0 blendet die Kostenschätzung aus.",
     "perHour": "pro Stunde",
-    "pierceTimeHelp": "Jede Kontur beginnt mit dem Durchstechen des Materials. Enthält den kurzen Halt und die Fahrt zur nächsten Kontur.",
+    "pierceTimeHelp": "Die Materialvorgaben sind Richtwerte. Wählen Sie eine eigene Zeit für Ihre Maschine.",
     "pierceNone": "Keine (0 s)",
     "pierceWood": "Holz, Karton, Papier (0,1 s)",
     "pierceAcrylic": "Acryl, Kunststoffe (0,2 s)",
-    "pierceThinMetal": "Dünnes Metall, bis 3 mm (0,5 s)",
-    "pierceMetal": "Metall 3–6 mm (1 s)",
-    "pierceThickMetal": "Dickes Metall, über 6 mm (2 s)",
-    "pierceCustom": "Benutzerdefiniert…"
+    "pierceThinMetal": "Dünnes Metall, bis {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Metall {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Dickes Metall, über {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Benutzerdefiniert…",
+    "costCurrency": "Währung",
+    "noCurrency": "Ohne Währungssymbol"
   },
   "sheet": {
     "add": "Tafel hinzufügen",
@@ -336,8 +338,12 @@
     "tooSmallToEngrave_one": "{{count}} Teil zu klein zum Gravieren",
     "tooSmallToEngrave_other": "{{count}} Teile zu klein zum Gravieren",
     "error": "Fehler: {{message}}",
-    "cutTime": "Schneidzeit",
-    "cutCost": "Schneidkosten"
+    "cutTime": "Geschätzte Schneidzeit",
+    "cutCost": "Geschätzte Schneidkosten",
+    "printCost": "Kosten im Druckbericht anzeigen",
+    "estimateDetails": "Berechnung der Schätzwerte",
+    "estimateMethod": "Schnittlänge ÷ Geschwindigkeit + Einstiche × Zeit pro Einstich. Rüstzeit, Leerfahrten und Gravur sind ausgenommen.",
+    "estimateRate": "Die Kosten basieren auf der ungerundeten Zeit bei {{rate}} pro Stunde."
   },
   "preview": {
     "close": "DXF-Vorschau schließen",
@@ -413,8 +419,8 @@
     "utilization": "Auslastung",
     "noSheets": "Es sind keine Tafeln zum Drucken verfügbar",
     "defaultJob": "Verschachtelungsauftrag",
-    "cutTime": "Schneidzeit",
-    "cutCost": "Schneidkosten"
+    "cutTime": "Geschätzte Schneidzeit",
+    "cutCost": "Geschätzte Schneidkosten"
   },
   "diagnostics": {
     "unexpectedTitle": "Unerwartetes Beenden",

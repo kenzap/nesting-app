@@ -10,7 +10,9 @@ const {
   cutMinutes,
   cutCost,
   formatMinutes,
+  formatCutCost,
 } = require('../../shared/units');
+const { COST_CURRENCIES } = require('../../shared/settings');
 const { t, getLocalizationState } = require('../i18n');
 
 function escapeHtml(value) {
@@ -171,7 +173,7 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
           /* Key figures as one divided strip rather than separate cards. */
           .stats {
             display: grid;
-            grid-template-columns: repeat(${5 + (summary.cutMinutes == null ? 0 : 1) + (summary.cutCost == null ? 0 : 1)}, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             margin-block-end: 14px;
             border-block: 1px solid var(--rule);
           }
@@ -187,6 +189,14 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
           .stat + .stat {
             border-inline-start: 1px solid var(--border);
           }
+
+          .estimates {
+            grid-column: 1 / -1;
+            display: flex;
+            border-block-start: 1px solid var(--border);
+          }
+          .estimates .stat { flex: 1; }
+          .estimates .stat-label, .estimates .stat-value { white-space: normal; overflow-wrap: anywhere; }
 
           .stat:first-child {
             padding-inline-start: 4px;
@@ -305,8 +315,10 @@ function buildReportHtml({ jobName, strips, summary, measurementSystem }) {
             ${stat(formatUtilization(summary.avgUtilization), t('report.averageUtilization'))}
             ${stat(formatLongLength(summary.totalLengthMm, measurementSystem), t('report.totalLength'))}
             ${stat(formatCutLength(summary.estimatedCutLengthMm, measurementSystem), t('report.estimatedCutLength'))}
-            ${summary.cutMinutes == null ? '' : stat(formatMinutes(summary.cutMinutes), t('report.cutTime'))}
-            ${summary.cutCost == null ? '' : stat(summary.cutCost.toFixed(2), t('report.cutCost'))}
+            ${summary.cutMinutes == null ? '' : `<div class="estimates">
+              ${stat(formatMinutes(summary.cutMinutes), t('report.cutTime'))}
+              ${summary.cutCost == null ? '' : stat(formatCutCost(summary.cutCost, summary.costCurrency, language), t('report.cutCost'))}
+            </div>`}
           </section>
           <table>
             <thead>
@@ -421,7 +433,10 @@ function registerExportReportIpc() {
       summary.cutMinutes = cutMinutes(summary.estimatedCutLengthMm, pierces, {
         cutSpeed: Number(costSettings.cutSpeed), pierceTime: Number(costSettings.pierceTime),
       });
-      summary.cutCost = cutCost(summary.cutMinutes, Number(costSettings.machineRate));
+      if (costSettings.includeCost === true) {
+        summary.cutCost = cutCost(summary.cutMinutes, Number(costSettings.machineRate));
+        if (COST_CURRENCIES.includes(costSettings.costCurrency)) summary.costCurrency = costSettings.costCurrency;
+      }
 
       const html = buildReportHtml({
         jobName: String(jobName || '').trim() || t('report.defaultJob'),

@@ -302,15 +302,39 @@
       }
       const piercesEl = byId('exportSummaryPierces');
       if (piercesEl) piercesEl.textContent = Number.isFinite(pierces) ? String(pierces) : '—';
-      const { cutMinutes, cutCost, formatMinutes } = globalScope.NestUnits;
+      const panel = byId('exportEstimate');
+      if (!panel) return;
       const settings = getCurrentNestingSettings();
+      const { cutSpeed, pierceTime, machineRate, costCurrency } = settings;
+      const printChoice = byId('printIncludeCost');
+      panel.hidden = !(cutSpeed > 0);
+      if (panel.hidden) {
+        printChoice.checked = false;
+        return;
+      }
+
+      const { cutMinutes, cutCost, formatMinutes, formatCutCost, formatInputLength } = globalScope.NestUnits;
       const minutes = cutMinutes(length, pierces, settings);
-      const cost = cutCost(minutes, settings.machineRate);
-      const timeItem = byId('exportSummaryTimeItem'), costItem = byId('exportSummaryCostItem');
-      if (timeItem) timeItem.hidden = !(settings.cutSpeed > 0);
-      if (costItem) costItem.hidden = !(settings.cutSpeed > 0 && settings.machineRate > 0);
-      if (byId('exportSummaryTime')) byId('exportSummaryTime').textContent = formatMinutes(minutes);
-      if (byId('exportSummaryCost')) byId('exportSummaryCost').textContent = cost === null ? '—' : cost.toFixed(2);
+      const cost = cutCost(minutes, machineRate);
+      const language = globalScope.NestI18n.getLanguage();
+      const units = measurementSystem();
+      byId('exportSummaryTime').textContent = formatMinutes(minutes);
+      byId('estimateInputs').textContent = [
+        Number.isFinite(length) && `${t('export.cutLength')} ${formatInputLength(length, units)} ${unitLabel(units)}`,
+        `${t('settings.cutSpeed')} ${formatInputLength(cutSpeed, units)} ${unitLabel(units)}/min`,
+        `${t('settings.pierceTime')} ${pierceTime} s`,
+      ].filter(Boolean).join(' · ');
+      for (const id of ['exportSummaryCostItem', 'printCostOption', 'estimateRate']) {
+        byId(id).hidden = !(machineRate > 0);
+      }
+      printChoice.disabled = cost === null;
+      if (printChoice.disabled) printChoice.checked = false;
+      if (machineRate > 0) {
+        byId('exportSummaryCost').textContent = formatCutCost(cost, costCurrency, language);
+        byId('estimateRate').textContent = t('export.estimateRate', {
+          rate: formatCutCost(machineRate, costCurrency, language),
+        });
+      }
     }
 
     function sheetDimensions(strip, sheet, unitSystem) {
@@ -335,6 +359,7 @@
     function syncSelection() {
       const strips = state.nestResult?.strips || [];
       if (selectionFor !== state.nestResult) {
+        if (byId('printIncludeCost')) byId('printIncludeCost').checked = false;
         selectionFor = state.nestResult;
         selected = new Set(strips.map((_, i) => i));
       }
@@ -434,6 +459,8 @@
     // restores the saved folder if available, and shows the modal.
     function openExportModal() {
       if (!state.nestResult?.strips?.length) return;
+      if (byId('printIncludeCost')) byId('printIncludeCost').checked = false;
+      if (byId('estimateDetails')) byId('estimateDetails').open = false;
       showStatus(null);
       syncFolderLink();
       populateExportModal();
@@ -491,15 +518,19 @@
         try {
           const sheet = state.sheets[0] || {};
           const strips = buildExportStrips({ selectedOnly: true });
+          // Permission to include pricing applies to this print only.
+          const choice = byId('printIncludeCost');
+          const includeCost = !!choice?.checked && !choice.disabled;
+          if (choice) choice.checked = false;
+          const { cutSpeed, pierceTime, machineRate, costCurrency } = getCurrentNestingSettings();
           const estimate = await cutEstimate;
           const lengths = strips.map(strip => estimate?.lengths?.[strip.sheet_number - 1]);
           const pierces = strips.map(strip => estimate?.pierces?.[strip.sheet_number - 1]);
-          const { cutSpeed, pierceTime, machineRate } = getCurrentNestingSettings();
           const result = await window.electronAPI.printSheetsReport({
             jobName: state.nestResult.name || 'nesting-job',
             sheetMaterial: sheet.material || '',
             measurementSystem: measurementSystem(),
-            cutCost: { cutSpeed, pierceTime, machineRate },
+            cutCost: { cutSpeed, pierceTime, ...(includeCost ? { includeCost, machineRate, costCurrency } : {}) },
             strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i], estimatedPierces: pierces[i] })),
           });
 

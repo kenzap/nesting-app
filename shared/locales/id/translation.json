@@ -212,14 +212,16 @@
     "machineRate": "Tarif mesin",
     "machineRateHelp": "Biaya satu jam mesin. 0 menyembunyikan perkiraan biaya.",
     "perHour": "per jam",
-    "pierceTimeHelp": "Setiap kontur dimulai dengan menembus bahan. Termasuk jeda singkat dan perpindahan ke kontur berikutnya.",
+    "pierceTimeHelp": "Prasetel bahan hanya perkiraan. Sesuaikan waktu dengan mesin Anda.",
     "pierceNone": "Tidak ada (0 dtk)",
     "pierceWood": "Kayu, karton, kertas (0,1 dtk)",
     "pierceAcrylic": "Akrilik, plastik (0,2 dtk)",
-    "pierceThinMetal": "Logam tipis, hingga 3 mm (0,5 dtk)",
-    "pierceMetal": "Logam 3–6 mm (1 dtk)",
-    "pierceThickMetal": "Logam tebal, di atas 6 mm (2 dtk)",
-    "pierceCustom": "Kustom…"
+    "pierceThinMetal": "Logam tipis, hingga {{thin}} {{unit}} (0,5 dtk)",
+    "pierceMetal": "Logam {{thin}}–{{thick}} {{unit}} (1 dtk)",
+    "pierceThickMetal": "Logam tebal, di atas {{thick}} {{unit}} (2 dtk)",
+    "pierceCustom": "Kustom…",
+    "costCurrency": "Mata uang",
+    "noCurrency": "Tanpa simbol mata uang"
   },
   "sheet": {
     "add": "Tambah lembar",
@@ -336,8 +338,12 @@
     "tooSmallToEngrave_one": "{{count}} komponen terlalu kecil untuk diukir",
     "tooSmallToEngrave_other": "{{count}} komponen terlalu kecil untuk diukir",
     "error": "Kesalahan: {{message}}",
-    "cutTime": "Waktu potong",
-    "cutCost": "Biaya potong"
+    "cutTime": "Perkiraan waktu potong",
+    "cutCost": "Perkiraan biaya potong",
+    "printCost": "Sertakan biaya dalam laporan cetak",
+    "estimateDetails": "Cara menghitung perkiraan",
+    "estimateMethod": "Panjang potong ÷ kecepatan + jumlah penusukan × waktu per penusukan. Tidak termasuk persiapan, perpindahan, dan pengukiran.",
+    "estimateRate": "Biaya dihitung dari waktu sebelum pembulatan dengan tarif {{rate}} per jam."
   },
   "preview": {
     "close": "Tutup pratinjau DXF",
@@ -413,8 +419,8 @@
     "utilization": "Pemanfaatan",
     "noSheets": "Tidak ada lembar yang tersedia untuk dicetak",
     "defaultJob": "Pekerjaan nesting",
-    "cutTime": "Waktu potong",
-    "cutCost": "Biaya potong"
+    "cutTime": "Perkiraan waktu potong",
+    "cutCost": "Perkiraan biaya potong"
   },
   "diagnostics": {
     "unexpectedTitle": "Aplikasi ditutup secara tidak terduga",

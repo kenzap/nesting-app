@@ -214,14 +214,16 @@
     "machineRate": "Costo orario macchina",
     "machineRateHelp": "Quanto ti costa un’ora di macchina. 0 nasconde la stima del costo.",
     "perHour": "all’ora",
-    "pierceTimeHelp": "Ogni contorno inizia forando il materiale. Include la breve sosta e lo spostamento al contorno successivo.",
+    "pierceTimeHelp": "I valori predefiniti per materiale sono indicativi. Personalizza il tempo per la tua macchina.",
     "pierceNone": "Nessuno (0 s)",
     "pierceWood": "Legno, cartone, carta (0,1 s)",
     "pierceAcrylic": "Acrilico, plastica (0,2 s)",
-    "pierceThinMetal": "Metallo sottile, fino a 3 mm (0,5 s)",
-    "pierceMetal": "Metallo 3–6 mm (1 s)",
-    "pierceThickMetal": "Metallo spesso, oltre 6 mm (2 s)",
-    "pierceCustom": "Personalizzato…"
+    "pierceThinMetal": "Metallo sottile, fino a {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Metallo {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Metallo spesso, oltre {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Personalizzato…",
+    "costCurrency": "Valuta",
+    "noCurrency": "Senza simbolo di valuta"
   },
   "sheet": {
     "add": "Aggiungi foglio",
@@ -346,8 +348,12 @@
     "tooSmallToEngrave_many": "{{count}} pezzi troppo piccoli da incidere",
     "tooSmallToEngrave_other": "{{count}} pezzi troppo piccoli da incidere",
     "error": "Errore: {{message}}",
-    "cutTime": "Tempo di taglio",
-    "cutCost": "Costo di taglio"
+    "cutTime": "Tempo di taglio stimato",
+    "cutCost": "Costo di taglio stimato",
+    "printCost": "Includi il costo nel rapporto stampato",
+    "estimateDetails": "Come vengono calcolate le stime",
+    "estimateMethod": "Lunghezza di taglio ÷ velocità + perforazioni × tempo per perforazione. Esclude preparazione, spostamenti e incisione.",
+    "estimateRate": "Il costo usa il tempo non arrotondato alla tariffa di {{rate}} all’ora."
   },
   "preview": {
     "close": "Chiudi anteprima DXF",
@@ -426,8 +432,8 @@
     "utilization": "Utilizzo",
     "noSheets": "Nessun foglio disponibile per la stampa",
     "defaultJob": "Lavoro di nesting",
-    "cutTime": "Tempo di taglio",
-    "cutCost": "Costo di taglio"
+    "cutTime": "Tempo di taglio stimato",
+    "cutCost": "Costo di taglio stimato"
   },
   "diagnostics": {
     "unexpectedTitle": "Chiusura imprevista",

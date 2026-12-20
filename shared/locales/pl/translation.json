@@ -216,14 +216,16 @@
     "machineRate": "Stawka maszyny",
     "machineRateHelp": "Ile kosztuje godzina pracy maszyny. 0 ukrywa szacunek kosztu.",
     "perHour": "na godzinę",
-    "pierceTimeHelp": "Każdy kontur zaczyna się od przebicia materiału. Obejmuje krótki postój i przejazd do następnego konturu.",
+    "pierceTimeHelp": "Ustawienia materiałów są przybliżone. Wybierz własny czas dla swojej maszyny.",
     "pierceNone": "Brak (0 s)",
     "pierceWood": "Drewno, karton, papier (0,1 s)",
     "pierceAcrylic": "Akryl, tworzywa (0,2 s)",
-    "pierceThinMetal": "Cienki metal, do 3 mm (0,5 s)",
-    "pierceMetal": "Metal 3–6 mm (1 s)",
-    "pierceThickMetal": "Gruby metal, ponad 6 mm (2 s)",
-    "pierceCustom": "Własny…"
+    "pierceThinMetal": "Cienki metal, do {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Metal {{thin}}–{{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Gruby metal, ponad {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Własny…",
+    "costCurrency": "Waluta",
+    "noCurrency": "Bez symbolu waluty"
   },
   "sheet": {
     "add": "Dodaj arkusz",
@@ -356,8 +358,12 @@
     "tooSmallToEngrave_many": "{{count}} części za małych do grawerowania",
     "tooSmallToEngrave_other": "{{count}} części za małe do grawerowania",
     "error": "Błąd: {{message}}",
-    "cutTime": "Czas cięcia",
-    "cutCost": "Koszt cięcia"
+    "cutTime": "Szacowany czas cięcia",
+    "cutCost": "Szacowany koszt cięcia",
+    "printCost": "Uwzględnij koszt w wydruku raportu",
+    "estimateDetails": "Jak obliczamy szacunki",
+    "estimateMethod": "Długość cięcia ÷ prędkość + liczba przebić × czas przebicia. Bez przygotowania, przejazdów i grawerowania.",
+    "estimateRate": "Koszt obliczamy na podstawie niezaokrąglonego czasu i stawki {{rate}} za godzinę."
   },
   "preview": {
     "close": "Zamknij podgląd DXF",
@@ -439,8 +445,8 @@
     "utilization": "Wykorzystanie",
     "noSheets": "Brak arkuszy do wydrukowania",
     "defaultJob": "Zadanie rozkładu",
-    "cutTime": "Czas cięcia",
-    "cutCost": "Koszt cięcia"
+    "cutTime": "Szacowany czas cięcia",
+    "cutCost": "Szacowany koszt cięcia"
   },
   "diagnostics": {
     "unexpectedTitle": "Nieoczekiwane zamknięcie",

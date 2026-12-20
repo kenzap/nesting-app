@@ -214,14 +214,16 @@
     "machineRate": "Tarifa de máquina",
     "machineRateHelp": "Lo que te cuesta una hora de máquina. 0 oculta la estimación de coste.",
     "perHour": "por hora",
-    "pierceTimeHelp": "Cada contorno empieza atravesando el material. Incluye la pequeña parada y el movimiento al siguiente contorno.",
+    "pierceTimeHelp": "Los valores por material son aproximados. Elige un valor personalizado para tu máquina.",
     "pierceNone": "Ninguno (0 s)",
     "pierceWood": "Madera, cartón, papel (0,1 s)",
     "pierceAcrylic": "Metacrilato, plásticos (0,2 s)",
-    "pierceThinMetal": "Metal fino, hasta 3 mm (0,5 s)",
-    "pierceMetal": "Metal de 3 a 6 mm (1 s)",
-    "pierceThickMetal": "Metal grueso, más de 6 mm (2 s)",
-    "pierceCustom": "Personalizado…"
+    "pierceThinMetal": "Metal fino, hasta {{thin}} {{unit}} (0,5 s)",
+    "pierceMetal": "Metal de {{thin}} a {{thick}} {{unit}} (1 s)",
+    "pierceThickMetal": "Metal grueso, más de {{thick}} {{unit}} (2 s)",
+    "pierceCustom": "Personalizado…",
+    "costCurrency": "Moneda",
+    "noCurrency": "Sin símbolo de moneda"
   },
   "sheet": {
     "add": "Añadir hoja",
@@ -346,8 +348,12 @@
     "tooSmallToEngrave_one": "{{count}} pieza demasiado pequeña para grabar",
     "tooSmallToEngrave_other": "{{count}} piezas demasiado pequeñas para grabar",
     "tooSmallToEngrave_many": "{{count}} piezas demasiado pequeñas para grabar",
-    "cutTime": "Tiempo de corte",
-    "cutCost": "Coste de corte"
+    "cutTime": "Tiempo de corte estimado",
+    "cutCost": "Coste de corte estimado",
+    "printCost": "Incluir el coste en el informe impreso",
+    "estimateDetails": "Cómo se calculan las estimaciones",
+    "estimateMethod": "Longitud de corte ÷ velocidad + perforaciones × tiempo por perforación. No incluye preparación, desplazamientos ni grabado.",
+    "estimateRate": "El coste se calcula con el tiempo sin redondear a {{rate}} por hora."
   },
   "preview": {
     "close": "Cerrar vista previa DXF",
@@ -426,8 +432,8 @@
     "utilization": "Aprovechamiento",
     "noSheets": "No hay hojas disponibles para imprimir",
     "defaultJob": "Trabajo de anidado",
-    "cutTime": "Tiempo de corte",
-    "cutCost": "Coste de corte"
+    "cutTime": "Tiempo de corte estimado",
+    "cutCost": "Coste de corte estimado"
   },
   "diagnostics": {
     "unexpectedTitle": "Cierre inesperado",
