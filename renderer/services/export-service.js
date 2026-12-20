@@ -263,6 +263,7 @@
         includeSheetOutline: !!settings.includeSheetOutline,
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
+        exportFormat: settings.exportFormat === 'svg' ? 'svg' : 'dxf',
       };
     }
 
@@ -400,7 +401,7 @@
           <td><span class="export-sheet-num">${i + 1}</span></td>
           <td><div class="export-thumb">${thumbnailMarkup(strip, i)}</div></td>
           <td style="font-variant-numeric:tabular-nums">${sheetDimensions(strip, sheet, unitSystem)}</td>
-          <td style="color:var(--text-dim)">${sheet.material || '—'}</td>
+          <td style="color:var(--text-dim)">${globalScope.NestHelpers.escapeHtml(sheet.material || '—')}</td>
           <td style="font-variant-numeric:tabular-nums">${strip.item_count || 0}</td>
           <td>
             <div class="export-util-bar-wrap">

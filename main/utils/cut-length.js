@@ -1,6 +1,6 @@
 'use strict';
 
-const { getLineEndpoints, splineToPoints } = require('../../renderer/utils/dxf-geometry');
+const { getLineEndpoints, splineToPoints, ellipseGeometry } = require('../../renderer/utils/dxf-geometry');
 const turn = 2 * Math.PI;
 
 function pathLength(points, closed, useBulges = false) {
@@ -31,11 +31,7 @@ function entityLength(entity) {
       return pathLength(entity.vertices || [], entity.closed || entity.shape || entity.is3dPolygonMeshClosed, true);
     case 'ELLIPSE': {
       if (!entity.center || !entity.majorAxisEndPoint) return 0;
-      const major = Math.hypot(entity.majorAxisEndPoint.x, entity.majorAxisEndPoint.y);
-      const minor = major * (entity.axisRatio || 1);
-      const start = entity.startParameter ?? 0;
-      const end = entity.endParameter ?? turn;
-      const sweep = ((end - start) % turn + turn) % turn || turn;
+      const { rx: major, ry: minor, startParam: start, span: sweep } = ellipseGeometry(entity);
       const steps = Math.max(8, Math.ceil(128 * sweep / turn));
       const step = sweep / steps;
       let sum = 0;
@@ -51,8 +47,9 @@ function entityLength(entity) {
   }
 }
 
-const isCutRecord = ({ entity, engravingLayer }) =>
-  entity.layer !== 'SHEET_BOUNDARY' && (entity.layer || '0') !== engravingLayer;
+// The generated sheet outline is added only after estimating and cleaning parts.
+// A source drawing may have its own cut layer called SHEET_BOUNDARY.
+const isCutRecord = ({ entity, engravingLayer }) => (entity.layer || '0') !== engravingLayer;
 
 function sheetCutLength(records) {
   let length = 0;
@@ -83,15 +80,8 @@ function openEndpoints(entity) {
     }
     case 'ELLIPSE': {
       if (!entity.center || !entity.majorAxisEndPoint) return null;
-      const start = entity.startParameter ?? 0;
-      const end = entity.endParameter ?? turn;
-      if (Math.abs((((end - start) % turn) + turn) % turn) < 1e-9) return null;
-      const { x: mx, y: my } = entity.majorAxisEndPoint, ratio = entity.axisRatio || 1;
-      const at = t => ({
-        x: entity.center.x + mx * Math.cos(t) - my * ratio * Math.sin(t),
-        y: entity.center.y + my * Math.cos(t) + mx * ratio * Math.sin(t),
-      });
-      return [at(start), at(end)];
+      const { full, start, end } = ellipseGeometry(entity);
+      return full ? null : [start, end];
     }
     case 'SPLINE': {
       if (entity.closed) return null;

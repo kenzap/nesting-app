@@ -97,7 +97,7 @@
         const active = pv.activeLayer === layerName;
         const button = document.createElement('button');
         button.className = `pvw-tab${active ? ' active' : ''}`;
-        button.innerHTML = `<span class="pvw-tab-dot" style="background:${dot}"></span>${label}`;
+        button.innerHTML = `<span class="pvw-tab-dot" style="background:${dot}"></span>${global.NestHelpers.escapeHtml(label)}`;
         button.addEventListener('click', () => {
           pv.activeLayer = active ? null : layerName;
           renderTabs();

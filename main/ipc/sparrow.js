@@ -60,6 +60,7 @@ function nativeBaseDir() {
 // The engine logs this once setup is done and the solver starts optimizing
 // (the time limit has been running since the process started).
 const OPTIMIZING_MARKER = '[EXPL] starting optimization';
+const MAX_LOG_CHARS = 256 * 1024;
 
 function resolveNativeExecutable(baseName) {
   return path.join(nativeBaseDir(), nativeExecutableName(baseName));
@@ -115,9 +116,30 @@ function readJsonIfExists(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
 }
 
-function readLiveManifestIfExists(filePath) {
+function readText(filePath) {
+  return fs.readFileSync(filePath, 'utf-8');
+}
+
+// Each poll carries forward only the files it reads. Numbered previews
+// therefore expire as soon as their sheet advances to a newer SVG.
+function previewReader(run) {
+  const previous = run.previewCache;
+  const current = new Map();
+  run.previewCache = current;
+  return filePath => {
+    const { mtimeMs, size } = fs.statSync(filePath);
+    let entry = previous?.get(filePath);
+    if (!entry || entry.mtimeMs !== mtimeMs || entry.size !== size) {
+      entry = { mtimeMs, size, text: readText(filePath) };
+    }
+    current.set(filePath, entry);
+    return entry.text;
+  };
+}
+
+function readLiveManifestIfExists(filePath, read) {
   if (!fs.existsSync(filePath)) return null;
-  const raw = fs.readFileSync(filePath, 'utf-8');
+  const raw = read(filePath);
   const match = raw.match(/window\.__SPARROW_LIVE_MANIFEST\s*=\s*(\{[\s\S]*\})\s*;/);
   if (!match) return null;
   return JSON.parse(match[1]);
@@ -129,7 +151,7 @@ function countPlacedItemsInSvg(svgText) {
   return matches ? matches.length : 0;
 }
 
-function collectStripSvgsFromDir(baseDir, { isPreview }) {
+function collectStripSvgsFromDir(baseDir, { isPreview }, read = readText) {
   if (!baseDir || !fs.existsSync(baseDir)) return [];
 
   const stripDirs = fs.readdirSync(baseDir, { withFileTypes: true })
@@ -146,7 +168,7 @@ function collectStripSvgsFromDir(baseDir, { isPreview }) {
       const latest = svgFiles[svgFiles.length - 1];
       if (!latest) return null;
       const svgPath = path.join(stripDir, latest);
-      const svgText = fs.readFileSync(svgPath, 'utf-8');
+      const svgText = read(svgPath);
       return {
         index: Number(dirName.match(/\d+/)?.[0] || 0),
         svg_path: svgPath,
@@ -167,7 +189,7 @@ function collectStripSvgsFromDir(baseDir, { isPreview }) {
   const svgPath = path.join(baseDir, latestFlat);
   const stripWidthMatch = latestFlat.match(/^\d+_([-\d.]+)_/);
   const stripWidth = stripWidthMatch ? Number(stripWidthMatch[1]) : null;
-  const svgText = fs.readFileSync(svgPath, 'utf-8');
+  const svgText = read(svgPath);
 
   return [{
     index: 1,
@@ -180,7 +202,7 @@ function collectStripSvgsFromDir(baseDir, { isPreview }) {
   }];
 }
 
-function collectContinuousFinalArtifacts(outputDir, safeName) {
+function collectContinuousFinalArtifacts(outputDir, safeName, read = readText) {
   if (!outputDir || !fs.existsSync(outputDir)) return null;
 
   const finalJsonPath = path.join(outputDir, `final_${safeName}.json`);
@@ -191,7 +213,7 @@ function collectContinuousFinalArtifacts(outputDir, safeName) {
   const solution = finalJson?.solution;
   if (!solution) return null;
 
-  const svgText = fs.readFileSync(finalSvgPath, 'utf-8');
+  const svgText = read(finalSvgPath);
   const stripWidth = Number(solution.strip_width);
   const density = Number(solution.density ?? finalJson?.density);
   const sharedLength = finalJson?.shared_edge_length_mm;
@@ -223,12 +245,12 @@ function collectContinuousFinalArtifacts(outputDir, safeName) {
   };
 }
 
-function collectLiveArtifacts(runDir, safeName) {
+function collectLiveArtifacts(runDir, safeName, read) {
   const liveDir = path.join(runDir, 'data', 'live');
   if (!fs.existsSync(liveDir)) return null;
 
   const manifestPath = path.join(liveDir, '.live_manifest.js');
-  const manifest = readLiveManifestIfExists(manifestPath);
+  const manifest = readLiveManifestIfExists(manifestPath, read);
   const isSheetCountProbe = manifest?.mode === 'single_sheet_probe' || manifest?.mode === 'sheet_count_probe';
   const declaredCount = Number(manifest?.strip_count);
   const liveSheetCount = Number.isSafeInteger(declaredCount) && declaredCount > 0
@@ -253,7 +275,7 @@ function collectLiveArtifacts(runDir, safeName) {
         const hasSvg = svgPath && fs.existsSync(svgPath);
         if (!hasSvg && !isSheetCountProbe) return null;
         if (hasSvg && !svgByPath.has(svgPath)) {
-          const svg = fs.readFileSync(svgPath, 'utf-8');
+          const svg = read(svgPath);
           svgByPath.set(svgPath, { svg, item_count: countPlacedItemsInSvg(svg) });
         }
         const svgArtifact = svgByPath.get(svgPath) || { svg: '', item_count: 0 };
@@ -300,7 +322,7 @@ function collectLiveArtifacts(runDir, safeName) {
 
   const singleLiveSvgPath = path.join(liveDir, '.live_solution.svg');
   if (fs.existsSync(singleLiveSvgPath)) {
-    const svgText = fs.readFileSync(singleLiveSvgPath, 'utf-8');
+    const svgText = read(singleLiveSvgPath);
     return {
       summaryPath: singleLiveSvgPath,
       summary: {
@@ -343,12 +365,12 @@ function resolveOutputSubdir(runDir, preferredName, prefix) {
   return matches[0] || null;
 }
 
-function latestSvgPerStrip(runDir, safeName) {
+function latestSvgPerStrip(runDir, safeName, read) {
   const solsDir = resolveOutputSubdir(runDir, `sols_${safeName}`, 'sols_');
-  return collectStripSvgsFromDir(solsDir, { isPreview: true });
+  return collectStripSvgsFromDir(solsDir, { isPreview: true }, read);
 }
 
-function collectSparrowArtifacts(runDir, safeName) {
+function collectSparrowArtifacts(runDir, safeName, read = readText) {
   const outputDir = path.join(runDir, 'output');
   const finalDir = resolveOutputSubdir(runDir, `final_${safeName}`, 'final_');
   if (finalDir) {
@@ -367,7 +389,7 @@ function collectSparrowArtifacts(runDir, safeName) {
               ...strip,
               svg_path: svgPath,
               json_path: jsonPath,
-              svg: fs.existsSync(svgPath) ? fs.readFileSync(svgPath, 'utf-8') : '',
+              svg: fs.existsSync(svgPath) ? read(svgPath) : '',
               is_preview: false,
             };
           }),
@@ -375,7 +397,7 @@ function collectSparrowArtifacts(runDir, safeName) {
       };
     }
 
-    const strips = collectStripSvgsFromDir(finalDir, { isPreview: false });
+    const strips = collectStripSvgsFromDir(finalDir, { isPreview: false }, read);
     if (strips.length) {
       return {
         summaryPath,
@@ -389,10 +411,10 @@ function collectSparrowArtifacts(runDir, safeName) {
     }
   }
 
-  const continuousFinal = collectContinuousFinalArtifacts(outputDir, safeName);
+  const continuousFinal = collectContinuousFinalArtifacts(outputDir, safeName, read);
   if (continuousFinal) return continuousFinal;
 
-  const strips = latestSvgPerStrip(runDir, safeName);
+  const strips = latestSvgPerStrip(runDir, safeName, read);
   return {
     summaryPath: null,
     summary: strips.length ? {
@@ -402,6 +424,43 @@ function collectSparrowArtifacts(runDir, safeName) {
       is_preview: true,
     } : null,
   };
+}
+
+// The preview loader accepts SVG-only fallbacks. Cleanup requires the
+// actual final files for every sheet, including the placements used by export.
+async function pruneIntermediateSolutions(runDir, safeName) {
+  try {
+    const outputDir = path.join(runDir, 'output');
+    const finalDir = resolveOutputSubdir(runDir, `final_${safeName}`, 'final_');
+    const readJson = async file => JSON.parse(await fs.promises.readFile(file, 'utf8'));
+    // Unlimited jobs write a single pair directly under output/.
+    const summary = finalDir
+      ? await readJson(path.join(finalDir, 'summary.json'))
+      : { strips: [{ svg_path: `output/final_${safeName}.svg`, json_path: `output/final_${safeName}.json` }] };
+    const strips = summary?.strips;
+    if (summary?.is_preview || !Array.isArray(strips) || !strips.length) return;
+    if (summary.strip_count != null && Number(summary.strip_count) !== strips.length) return;
+    const { readPlacements } = require('../../shared/placement-editor');
+    for (const strip of strips) {
+      if (strip.is_preview || !strip.svg_path || !strip.json_path) return;
+      const svgPath = path.resolve(runDir, strip.svg_path);
+      const jsonPath = path.resolve(runDir, strip.json_path);
+      if (path.dirname(svgPath) !== (finalDir || outputDir) || path.dirname(jsonPath) !== (finalDir || outputDir)) return;
+      const svg = await fs.promises.stat(svgPath);
+      if (!svg.isFile() || !svg.size) return;
+      const placements = readPlacements(await readJson(jsonPath));
+      if (!placements.length || (strip.item_count != null && placements.length !== Number(strip.item_count))) return;
+    }
+
+    const { removeTempPath } = require('../utils/safe-file-operations');
+    for (const entry of await fs.promises.readdir(outputDir, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith('sols_')) {
+        await removeTempPath(path.join(outputDir, entry.name));
+      }
+    }
+  } catch {
+    // Best effort: temp-retention removes the whole run later anyway.
+  }
 }
 
 function markArtifactsAsPreview(artifacts) {
@@ -418,10 +477,11 @@ function markArtifactsAsPreview(artifacts) {
   };
 }
 
-function attachRunSheetMetadata(artifacts, runDir, safeName) {
+function attachRunSheetMetadata(artifacts, runDir, safeName, read = readText) {
   if (!artifacts?.summary) return artifacts;
 
-  const input = readJsonIfExists(path.join(runDir, `${safeName}.json`));
+  const inputPath = path.join(runDir, `${safeName}.json`);
+  const input = fs.existsSync(inputPath) ? JSON.parse(read(inputPath)) : null;
   const sheet = Array.isArray(input?.sheets) ? input.sheets[0] : null;
   const sheetMargin = Math.max(0, Number(input?.settings?.sheetMargin) || 0);
   const sheetWidth = Number(sheet?.width);
@@ -446,9 +506,9 @@ function attachRunSheetMetadata(artifacts, runDir, safeName) {
   };
 }
 
-function collectRunningSparrowArtifacts(runDir, safeName) {
+function collectRunningSparrowArtifacts(runDir, safeName, read = readText) {
   try {
-    const liveArtifacts = collectLiveArtifacts(runDir, safeName);
+    const liveArtifacts = collectLiveArtifacts(runDir, safeName, read);
     if (liveArtifacts?.summary?.strips?.length) return liveArtifacts;
   } catch {
     // Ignore transient live-preview read failures while Sparrow is still writing files.
@@ -459,7 +519,7 @@ function collectRunningSparrowArtifacts(runDir, safeName) {
     // under output/sols_* while the run is active, even though the final_*
     // directory already exists. Probe those first so the UI can stream
     // per-strip progress instead of waiting for the completed summary.
-    const strips = latestSvgPerStrip(runDir, safeName);
+    const strips = latestSvgPerStrip(runDir, safeName, read);
     if (strips.length) {
       return {
         summaryPath: null,
@@ -477,7 +537,7 @@ function collectRunningSparrowArtifacts(runDir, safeName) {
   }
 
   try {
-    const artifacts = collectSparrowArtifacts(runDir, safeName);
+    const artifacts = collectSparrowArtifacts(runDir, safeName, read);
     if (artifacts?.summary?.strips?.length) {
       return markArtifactsAsPreview(artifacts);
     }
@@ -761,10 +821,14 @@ function registerSparrowIpc() {
             const from = Math.max(0, run.stdout.length - text.length - OPTIMIZING_MARKER.length);
             run.optimizing = run.stdout.indexOf(OPTIMIZING_MARKER, from) !== -1;
           }
+          // Only the tail is ever shown (in error reports); long runs log a lot.
+          if (run.stdout.length > MAX_LOG_CHARS) run.stdout = run.stdout.slice(-MAX_LOG_CHARS / 2);
         });
         child.stderr.on('data', chunk => {
           const run = sparrowRuns.get(runId);
-          if (run) run.stderr += chunk.toString();
+          if (!run) return;
+          run.stderr += chunk.toString();
+          if (run.stderr.length > MAX_LOG_CHARS) run.stderr = run.stderr.slice(-MAX_LOG_CHARS / 2);
         });
 
         child.on('error', error => {
@@ -784,6 +848,7 @@ function registerSparrowIpc() {
         child.on('close', (code, signal) => {
           const run = sparrowRuns.get(runId);
           if (run) {
+            run.previewCache = null;
             run.exitCode = code;
             run.status = run.stopRequested
               ? 'stopped'
@@ -802,6 +867,7 @@ function registerSparrowIpc() {
             });
           }
           activeSparrowProcesses.delete(runId);
+          if (code === 0) void pruneIntermediateSolutions(runDir, safeName);
           if (search && run) {
             try {
               if (code === 0 || run.stopRequested) {
@@ -881,11 +947,14 @@ function registerSparrowIpc() {
     }
 
     const status = run.status;
-    const rawArtifacts = status === 'running' || status === 'stopping'
-      ? collectRunningSparrowArtifacts(run.runDir, run.safeName)
+    const running = status === 'running' || status === 'stopping';
+    const read = running ? previewReader(run) : readText;
+    const rawArtifacts = running
+      ? collectRunningSparrowArtifacts(run.runDir, run.safeName, read)
       : collectSparrowArtifacts(run.runDir, run.safeName);
-    const artifacts = attachRunSheetMetadata(rawArtifacts, run.runDir, run.safeName);
-    const error = status === 'error'
+    const artifacts = attachRunSheetMetadata(rawArtifacts, run.runDir, run.safeName, read);
+    const failed = status === 'error';
+    const error = failed
       ? (run.stderr.trim() || run.stdout.trim() || run.error || 'Packing failed')
       : null;
 
@@ -896,8 +965,9 @@ function registerSparrowIpc() {
       runDir: run.runDir,
       inputPath: run.inputPath,
       mirrorSources: run.mirrorSources,
-      stdout: run.stdout,
-      stderr: run.stderr,
+      // Logs are only needed to explain a failure; skip copying them every poll.
+      stdout: failed ? stderrTail(run.stdout) : '',
+      stderr: failed ? stderrTail(run.stderr) : '',
       optimizing: !!run.optimizing,
       exitCode: run.exitCode,
       summaryPath: artifacts.summaryPath,
