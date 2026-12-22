@@ -234,7 +234,7 @@ const settingsModalApi = window.NestSettingsModal.createSettingsModal({
     partsHistoryApi?.onLanguageChanged();
     exportServiceApi?.refreshUnits();
     filesPaneApi?.syncFileColors();
-    if (state.nestResult && state.sheets.length) canvasViewApi.showNestResult(state.activeStripIndex || 0);
+    if (state.nestResult && (state.sheets.length || state.stockSheets?.length)) canvasViewApi.showNestResult(state.activeStripIndex || 0);
   },
 });
 
@@ -353,7 +353,7 @@ const canvasViewApi = window.NestCanvasView.createCanvasView({
 window.addEventListener('nest-theme-changed', () => {
   filesPaneApi?.syncFileColors();
   if (typeof window.refreshDXFPreview === 'function') window.refreshDXFPreview();
-  if (state.sheets.length) {
+  if (state.sheets.length || state.stockSheets?.length) {
     canvasViewApi.showNestResult(state.activeStripIndex || 0);
   }
 });
@@ -361,12 +361,28 @@ window.addEventListener('nest-theme-changed', () => {
 // Sheets pane — the list of configured sheets in the left sidebar.  Keeps the
 // tab row in sync whenever sheets are added, removed or reordered.
 let sheetModalApi = null;
+let sheetStockApi = null;
 const sheetsPaneApi = window.NestSheetsPane.createSheetsPane({
   state,
   dom,
   schedulePersistJobState,
   getOpenSheetEditor: () => sheetModalApi?.openSheetEditor,
   renderTabs: canvasViewApi.renderTabs,
+  getStock: () => sheetStockApi,
+});
+
+// Sheets on hand — saved between jobs and filled before the automatic sheet.
+sheetStockApi = window.NestSheetStockView.createSheetStockView({
+  state,
+  dom,
+  getSettings: currentNestingSettings,
+  schedulePersistJobState,
+  renderSheets: () => sheetsPaneApi.renderSheets(),
+  showMessage(tone, text) {
+    setNestStatsTone(tone);
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
 });
 
 // Sheet modal — the dialog for adding or editing a single sheet (dimensions,
@@ -376,7 +392,10 @@ sheetModalApi = window.NestSheetModal.createSheetModal({
   dom,
   schedulePersistJobState,
   renderSheets: sheetsPaneApi.renderSheets,
+  getStock: () => sheetStockApi,
 });
+// Sheets on hand by size open in the same "Sheet by size" dialog.
+sheetStockApi.setSizeEditor(id => sheetModalApi.openStockSheet(id));
 
 // Export service — the DXF export modal that shows per-sheet utilisation and
 // writes one .dxf file per sheet to a user-chosen folder.
@@ -385,6 +404,8 @@ const exportServiceApi = window.NestExportService.createExportService({
   dom,
   getCurrentNestingSettings: currentNestingSettings,
   getStripPreviewSvg: index => canvasViewApi.stripPreviewSvg(index),
+  onExported: geometry => sheetStockApi.afterExport(geometry),
+  getMaterial: () => sheetStockApi.currentMaterial(),
 });
 
 // Files pane — the list of loaded DXF files in the left sidebar with per-shape
@@ -428,6 +449,7 @@ const nestingServiceApi = window.NestNestingService.createNestingService({
   syncExportButton: exportServiceApi.syncExportButton,
   partsHistory: partsHistoryApi,
   setPartFitWarnings: filesPaneApi.setFitWarnings,
+  sheetStock: sheetStockApi,
 });
 
 // DXF preview modal — opens the shape-selection overlay where users can pick
@@ -661,6 +683,20 @@ function bindExplicitListScroll(listEl) {
   }, { passive: false });
 }
 
+// A DXF file dropped on the Sheets section is a sheet on hand, not a part:
+// it opens the "Sheet from DXF" dialog, one file at a time.
+function handleSheetDrop(dt) {
+  const files = normalizeDroppedFiles(extractDroppedFileObjects(dt));
+  if (!files.length) return false;
+  sheetStockApi.importDxf(files[0]);
+  if (files.length > 1) {
+    setNestStatsTone('warning');
+    dom.nestStats.textContent = window.NestI18n.t('stock.dropOne');
+    dom.nestStats.title = '';
+  }
+  return true;
+}
+
 // Wires up all drag-and-drop surfaces: the dedicated drop zone in the sidebar,
 // the canvas area (so you can drop onto a result mid-session), and a global
 // window-level listener that catches drops landing anywhere else on the page.
@@ -695,23 +731,44 @@ function bindDragAndDrop() {
     handleDroppedDataTransfer(e.dataTransfer);
   });
 
+  // The Sheets section takes files as sheets (handleSheetDrop); everywhere
+  // else they are parts. The highlight shows which one a drop will be.
+  const sheetsSection = document.querySelector('.sheets-section');
+  const overSheets = e => !!sheetStockApi && !!sheetsSection?.contains(e.target);
+  const showDropTarget = e => {
+    if (!dataTransferHasFiles(e.dataTransfer)) return;
+    const sheets = overSheets(e);
+    if (sheets && sheetsSection) sheetsSection.dataset.dropLabel = window.NestI18n.t('stock.dropHint');
+    sheetsSection?.classList.toggle('drag-over', sheets);
+    dom.dropZone.classList.toggle('drag-over', !sheets);
+  };
+  const clearDropTarget = () => {
+    dom.dropZone.classList.remove('drag-over');
+    sheetsSection?.classList.remove('drag-over');
+  };
+
   // Capture-phase listeners on the window catch drops that miss every named
   // target (e.g. the user drags onto the title bar area).
   window.addEventListener('dragenter', e => {
     e.preventDefault();
     showDragDebug(`dragenter: files=${e.dataTransfer?.files?.length || 0} items=${e.dataTransfer?.items?.length || 0}`);
-    if (dataTransferHasFiles(e.dataTransfer)) dom.dropZone.classList.add('drag-over');
+    showDropTarget(e);
   }, true);
 
   window.addEventListener('dragover', e => {
     e.preventDefault();
     showDragDebug(`dragover: files=${e.dataTransfer?.files?.length || 0} items=${e.dataTransfer?.items?.length || 0}`);
-    if (dataTransferHasFiles(e.dataTransfer)) dom.dropZone.classList.add('drag-over');
+    showDropTarget(e);
   }, true);
 
   window.addEventListener('drop', e => {
     e.preventDefault();
-    dom.dropZone.classList.remove('drag-over');
+    clearDropTarget();
+    if (overSheets(e)) {
+      e.stopPropagation();
+      handleSheetDrop(e.dataTransfer);
+      return;
+    }
     handleDroppedDataTransfer(e.dataTransfer);
   }, true);
 
@@ -719,7 +776,7 @@ function bindDragAndDrop() {
   // not just one individual element (dragleave fires for every child otherwise).
   window.addEventListener('dragleave', e => {
     if (e.target === document || e.target === document.documentElement || e.target === document.body) {
-      dom.dropZone.classList.remove('drag-over');
+      clearDropTarget();
     }
   }, true);
 }
@@ -729,8 +786,7 @@ function bindDragAndDrop() {
 // instead of just removing the class directly.
 function bindOverlayClose() {
   [dom.settingsModal, dom.sheetModal].forEach(modal => {
-    modal.addEventListener('click', e => {
-      if (e.target !== modal) return;
+    window.NestHelpers.onBackdropClick(modal, () => {
       if (modal === dom.sheetModal) {
         sheetModalApi.closeSheetDialog();
         return;
@@ -770,6 +826,7 @@ function bindOverlayClose() {
   runCountdownApi.bind();
   sheetsPaneApi.renderSheets();
   sheetModalApi.bind();
+  sheetStockApi.bind();
   settingsModalApi.bind();
   canvasViewApi.bind();
   exportServiceApi.bind();

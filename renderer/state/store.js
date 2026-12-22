@@ -112,6 +112,8 @@
           widthMode: sheet.widthMode || 'fixed',
           material: sheet.material || '',
         })),
+        // Without an automatic sheet: the material of the sheets on hand in use.
+        ...(typeof state.stockMaterial === 'string' ? { stockMaterial: state.stockMaterial } : {}),
       };
     }
 
@@ -240,6 +242,7 @@
           }))
         : [];
       state.sheets = Array.isArray(saved.sheets) ? saved.sheets : [];
+      state.stockMaterial = typeof saved.stockMaterial === 'string' ? saved.stockMaterial : undefined;
       // JSON parsing already gave every history entry its own geometry.
       state.partsHistory = snapshotPartsHistory(saved.partsHistory, false);
       return state.files.length > 0 || state.sheets.length > 0 || state.partsHistory.length > 0;

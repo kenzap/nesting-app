@@ -615,6 +615,9 @@ function terminateAllSparrowRuns(options = {}) {
 
 function registerSparrowIpc() {
   require('./cutouts').registerCutoutIpc(ipcMain, resolveNativeExecutable, app);
+  require('./sheet-stock').registerSheetStockIpc({
+    ipcMain, app, resolveNativeExecutable, supportsCutouts: require('./cutouts').supportsCutouts,
+  });
   ipcMain.handle('load-placement-editor', async (_event, runId) => {
     try {
       const run = sparrowRuns.get(runId);

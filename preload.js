@@ -89,6 +89,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   loadJobState: () => ipcRenderer.invoke('load-job-state'),
   reportStartupTimings: timings => ipcRenderer.send('startup-timings', timings),
   saveJobState: (jobState) => ipcRenderer.invoke('save-job-state', jobState),
+  sheetStock: {
+    list: () => ipcRenderer.invoke('sheet-stock-list'),
+    save: sheets => ipcRenderer.invoke('sheet-stock-save', { sheets }),
+    fill: request => ipcRenderer.invoke('sheet-stock-fill', request),
+    cancel: () => ipcRenderer.invoke('sheet-stock-cancel'),
+  },
   writeDebugSVG: (payload) => ipcRenderer.invoke('write-debug-svg', payload),
   writeDebugJSON: (payload) => ipcRenderer.invoke('write-debug-json', payload),
   getNativeEngineInfo: () => ipcRenderer.invoke('get-native-engine-info'),

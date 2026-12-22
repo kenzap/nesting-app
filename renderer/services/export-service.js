@@ -1,7 +1,14 @@
 'use strict';
 
 (function defineExportService(globalScope) {
-  function createExportService({ state, dom, getCurrentNestingSettings = () => ({}), getStripPreviewSvg = () => '' }) {
+  function createExportService({
+    state, dom, getCurrentNestingSettings = () => ({}), getStripPreviewSvg = () => '',
+    // After an export: sheets on hand count down (views/sheet-stock.js).
+    // Answers a note for the status line, or ''.
+    onExported = async () => '',
+    // The job's material when there is no automatic sheet.
+    getMaterial = () => '',
+  }) {
     const t = globalScope.NestI18n.t;
     const { resolveMeasurementSystem, unitLabel, formatLength, formatLongLength } = globalScope.NestUnits;
     let exportFolderPath = null;
@@ -253,6 +260,10 @@
       return null;
     }
 
+    function jobMaterial() {
+      return (state.sheets[0] ? state.sheets[0].material : getMaterial()) || '';
+    }
+
     function buildExportStrips({ selectedOnly = false } = {}) {
       const sheet = state.sheets[0] || {};
       return (state.nestResult?.strips || []).map((strip, i) => ({
@@ -268,7 +279,8 @@
         sheet_margin: sheetMarginForStrip(strip),
         density: exportSheetDensityForStrip(strip, sheet),
         item_count: strip.item_count,
-        material: sheet.material || '',
+        material: jobMaterial(),
+        ...(strip.stock_id ? { stock_id: strip.stock_id } : {}),
       })).filter((_, i) => !selectedOnly || selected.has(i));
     }
 
@@ -415,7 +427,7 @@
       if (single) {
         byId('exportSingleThumb').innerHTML = thumbnailMarkup(strips[0], 0);
         byId('exportSingleSize').textContent = sheetDimensions(strips[0], sheet, unitSystem);
-        byId('exportSingleMaterial').textContent = sheet.material || '—';
+        byId('exportSingleMaterial').textContent = jobMaterial() || '—';
       }
 
       dom.exportTableBody.innerHTML = '';
@@ -429,8 +441,9 @@
           <td><input type="checkbox" class="export-check" aria-label="${t('export.selectSheet', { number: i + 1 })}"></td>
           <td><span class="export-sheet-num">${i + 1}</span></td>
           <td><div class="export-thumb">${thumbnailMarkup(strip, i)}</div></td>
-          <td style="font-variant-numeric:tabular-nums">${sheetDimensions(strip, sheet, unitSystem)}</td>
-          <td style="color:var(--text-dim)">${globalScope.NestHelpers.escapeHtml(sheet.material || '—')}</td>
+          <td style="font-variant-numeric:tabular-nums">${sheetDimensions(strip, sheet, unitSystem)}${strip.stock_kind === 'dxf' && strip.stock_name
+            ? `<div class="export-sheet-name">${globalScope.NestHelpers.escapeHtml(strip.stock_name)}</div>` : ''}</td>
+          <td style="color:var(--text-dim)">${globalScope.NestHelpers.escapeHtml(jobMaterial() || '—')}</td>
           <td style="font-variant-numeric:tabular-nums">${strip.item_count || 0}</td>
           <td>
             <div class="export-util-bar-wrap">
@@ -510,7 +523,7 @@
         const result = await window.electronAPI.printSheetsReport({
           report: estimate ? 'estimate' : 'sheets',
           jobName: state.nestResult.name || 'nesting-job',
-          sheetMaterial: sheet.material || '',
+          sheetMaterial: jobMaterial(),
           measurementSystem: measurementSystem(),
           cutCost: { cutSpeed, pierceTime, ...(estimate ? { includeCost: true, machineRate, costCurrency } : {}) },
           strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i], estimatedPierces: pierces[i] })),
@@ -541,7 +554,8 @@
     function bind() {
       dom.openExportBtn?.addEventListener('click', openExportModal);
       dom.exportClose?.addEventListener('click', () => dom.exportModal.classList.remove('open'));
-      dom.exportModal?.addEventListener('click', e => { if (e.target === dom.exportModal) dom.exportModal.classList.remove('open'); });
+      // helpers.js is loaded first in the app; some tests run this file without it.
+      globalScope.NestHelpers?.onBackdropClick?.(dom.exportModal, () => dom.exportModal.classList.remove('open'));
 
       dom.exportChooseFolder?.addEventListener('click', async () => {
         await chooseExportFolder();
@@ -613,11 +627,12 @@
         setActionButtonLabel(dom.exportSheetsBtn, t('export.exporting'), DOWNLOAD_ICON);
         showStatus(null);
         try {
+          const geometry = exportGeometry({ selectedOnly: true });
           const result = await window.electronAPI.exportSheetsDXF({
             outputDir: exportFolderPath,
             outputDirBookmark: exportFolderBookmark || null,
             jobName: state.nestResult.name || 'nesting-job',
-            ...exportGeometry({ selectedOnly: true }),
+            ...geometry,
           });
           if (!result?.success) {
             const error = new Error(result?.error || t('export.exportFailed'));
@@ -629,10 +644,12 @@
           setActionButtonLabel(dom.exportSheetsBtn, t('export.exported'), DOWNLOAD_ICON);
           // The folder is already named in the footer ("Export to …").
           // Parts whose label didn't fit are exported without one; say so.
-          const exported = t('export.filesExported', { count: result.fileCount });
-          showStatus('success', result.unlabeledCount > 0
-            ? `${exported} · ${t('export.tooSmallToEngrave', { count: result.unlabeledCount })}`
-            : exported);
+          const stockNote = await Promise.resolve(onExported(geometry)).catch(() => '');
+          showStatus('success', [
+            t('export.filesExported', { count: result.fileCount }),
+            result.unlabeledCount > 0 && t('export.tooSmallToEngrave', { count: result.unlabeledCount }),
+            stockNote,
+          ].filter(Boolean).join(' · '));
 
           setTimeout(() => {
             refreshActionButtons();

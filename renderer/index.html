@@ -34,6 +34,12 @@
         <stop offset="0" class="ob-glow-stop-a"/>
         <stop offset="1" class="ob-glow-stop-b"/>
       </radialGradient>
+      <!-- The same glow in green, for the Add Sheet dialog's sheets added as
+           needed (gradient stops take their colour here, not where used). -->
+      <radialGradient id="obHeadGlowSuccess" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" class="ob-glow-stop-a ob-glow-success"/>
+        <stop offset="1" class="ob-glow-stop-b ob-glow-success"/>
+      </radialGradient>
     </defs>
   </svg>
 
@@ -804,7 +810,7 @@
               <label class="ob-switch-row">
                 <span class="ob-switch-text">
                   <span class="ob-switch-title" data-i18n="onboarding.allowLengthOpt">Optimize sheet length</span>
-                  <span class="ob-switch-hint" data-i18n="onboarding.allowLengthOptHint">Use only the sheet length needed to fit your parts.</span>
+                  <span class="ob-switch-hint" data-i18n="onboarding.allowLengthOptHint">Each sheet ends after its last part and is exported shorter, so the rest of the sheet stays usable.</span>
                 </span>
                 <input type="checkbox" id="onboardingAllowLengthOpt" class="ob-switch-input" />
                 <span class="ob-switch" aria-hidden="true"></span>
@@ -912,16 +918,14 @@
 <div class="modal-overlay" id="sheetModal">
   <div class="modal modal-sheet">
     <div class="modal-header">
-      <span class="modal-title"> 
-        <div class="app-logo">
-          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-            <rect x="1" y="1" width="9" height="6" rx="1.5" fill="#4f8ef7"/>
-            <rect x="12" y="1" width="9" height="9" rx="1.5" fill="#4f8ef7" opacity="0.7"/>
-            <rect x="1" y="9" width="5" height="12" rx="1.5" fill="#4f8ef7" opacity="0.5"/>
-            <rect x="8" y="12" width="13" height="9" rx="1.5" fill="#4f8ef7" opacity="0.85"/>
-          </svg>
-          <span class="app-name" id="sheetModalTitle" data-i18n="sheet.add">Add Sheet</span>
-        </div>
+      <!-- The title, after the icon its row gets in the Sheets list: the green
+           tile while sheets are added as needed, a plain one with a quantity
+           (sheet-modal.js keeps it in step with the switch). -->
+      <span class="modal-title-group">
+        <span class="sheet-kind-icon" id="sheetKindIcon" data-kind="auto" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="2" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+        </span>
+        <span class="modal-title" id="sheetModalTitle" data-i18n="stock.bySize">Sheet by size</span>
       </span>
       <button class="modal-close" id="closeSheet" type="button" aria-label="Close sheet settings" data-i18n-aria-label="sheet.close">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -995,12 +999,37 @@
           </label>
         </div>
 
+        <!-- How many sheets (sheet-modal.js): as needed is the automatic sheet;
+             a limit saves it as a sheet on hand with that quantity. -->
+        <div class="ob-collapse ob-collapse-count">
+          <div class="ob-collapse-inner sheet-count">
+            <label class="ob-switch-row">
+              <span class="ob-switch-text">
+                <span class="ob-switch-title" data-i18n="sheet.asNeeded">Add sheets as needed</span>
+                <span class="ob-switch-hint" id="sheetAsNeededHint" data-i18n="sheet.asNeededHint">A new sheet opens whenever the parts need one.</span>
+              </span>
+              <input type="checkbox" id="sheetAsNeeded" class="ob-switch-input" checked />
+              <span class="ob-switch" aria-hidden="true"></span>
+            </label>
+            <div class="ob-collapse ob-collapse-qty">
+              <div class="ob-collapse-inner">
+                <label class="ob-num">
+                  <span class="ob-num-label" data-i18n="stock.quantity">Quantity</span>
+                  <span class="ob-num-row">
+                    <input type="number" id="sheetQuantity" value="1" min="1" max="999" step="1" inputmode="numeric" />
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="ob-collapse ob-collapse-opt">
           <div class="ob-collapse-inner">
             <label class="ob-switch-row">
               <span class="ob-switch-text">
                 <span class="ob-switch-title" data-i18n="onboarding.allowLengthOpt">Allow length optimization</span>
-                <span class="ob-switch-hint" data-i18n="onboarding.allowLengthOptHint">Trim unused length while parts still fit.</span>
+                <span class="ob-switch-hint" data-i18n="onboarding.allowLengthOptHint">Each sheet ends after its last part and is exported shorter, so the rest of the sheet stays usable.</span>
               </span>
               <input type="checkbox" id="sheetAllowLengthOpt" class="ob-switch-input" />
               <span class="ob-switch" aria-hidden="true"></span>
@@ -1018,8 +1047,74 @@
       </div>
     </div>
     <div class="modal-footer">
+      <button type="button" class="btn-remove-sheet" id="removeSheet" data-i18n="sheet.remove" hidden>Remove sheet</button>
       <button class="btn-secondary" id="cancelSheet" data-i18n="common.cancel">Cancel</button>
       <button class="btn-primary" id="confirmSheet" data-i18n="sheet.add">Add Sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     STOCK SHEET DIALOG — a sheet on hand, used before the
+     automatic sheet (views/sheet-stock.js)
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="stockSheetModal">
+  <div class="modal modal-stock" role="dialog" aria-labelledby="stockSheetTitle">
+    <div class="modal-header">
+      <!-- Grey tile: a sheet on hand, as in the Sheets list and the "+" menu
+           (sheet-stock.js picks the DXF or by-size outline). -->
+      <span class="modal-title-group">
+        <span class="sheet-kind-icon" id="stockSheetKindIcon" data-kind="count" aria-hidden="true"></span>
+        <span class="modal-title" id="stockSheetTitle" data-i18n="stock.addTitle">Add sheet</span>
+      </span>
+      <button class="modal-close" id="closeStockSheet" type="button" aria-label="Close" data-i18n-aria-label="common.close">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body stock-body">
+      <div class="stock-preview">
+        <div class="stock-preview-figure" id="stockSheetPreview"></div>
+        <div class="stock-preview-meta" id="stockSheetMeta"></div>
+      </div>
+      <div class="ob-dims" id="stockSheetDims">
+        <label class="ob-num">
+          <span class="ob-num-label" data-i18n="sheet.width">Width</span>
+          <span class="ob-num-row">
+            <input type="number" id="stockSheetWidth" min="1" step="any" inputmode="decimal" />
+            <span class="ob-num-unit" data-stock-unit>mm</span>
+          </span>
+        </label>
+        <span class="ob-dims-x" aria-hidden="true">×</span>
+        <label class="ob-num">
+          <span class="ob-num-label" data-i18n="sheet.length">Length</span>
+          <span class="ob-num-row">
+            <input type="number" id="stockSheetLength" min="1" step="any" inputmode="decimal" />
+            <span class="ob-num-unit" data-stock-unit>mm</span>
+          </span>
+        </label>
+      </div>
+      <div class="stock-fields">
+        <label class="ob-num">
+          <span class="ob-num-label" data-i18n="stock.quantity">Quantity</span>
+          <span class="ob-num-row">
+            <input type="number" id="stockSheetQuantity" min="1" max="999" step="1" inputmode="numeric" />
+          </span>
+        </label>
+        <label class="ob-num ob-num-text">
+          <span class="ob-num-label" data-i18n="sheet.material">Material</span>
+          <span class="ob-num-row">
+            <input type="text" id="stockSheetMaterial" maxlength="80" placeholder="e.g. Mild Steel 3mm" data-i18n-placeholder="sheet.materialPlaceholder" />
+          </span>
+        </label>
+      </div>
+      <p class="ob-footnote" data-i18n="stock.help">Used before the automatic sheet, in list order. The quantity counts down when you export.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-remove-sheet" id="removeStockSheet" data-i18n="sheet.remove" hidden>Remove sheet</button>
+      <button type="button" class="btn-secondary" id="cancelStockSheet" data-i18n="common.cancel">Cancel</button>
+      <button type="button" class="btn-primary" id="confirmStockSheet" data-i18n="stock.add">Add</button>
     </div>
   </div>
 </div>
@@ -1139,15 +1234,48 @@
         </div>
       </div>
 
-      <div class="sidebar-section">
+      <div class="sidebar-section sheets-section">
         <div class="sidebar-section-header">
-          <span class="sidebar-section-title" data-i18n="canvas.sheets">Sheets</span>
-          <button class="icon-btn-sm" id="addSheetBtn" title="Add sheet" data-i18n-title="canvas.addSheet">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
+          <span class="sidebar-section-title"><span data-i18n="canvas.sheets">Sheets</span><button type="button" class="stock-material-btn" id="stockMaterialBtn" aria-haspopup="menu" aria-controls="stockMaterialMenu" aria-expanded="false" hidden></button></span>
+          <div class="sidebar-actions">
+            <button class="icon-btn-sm" id="clearSheetsBtn" title="Remove all sheets" data-i18n-title="canvas.removeAllSheets">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2.5 3.5h9M5.5 3.5V2.4c0-.5.4-.9.9-.9h1.2c.5 0 .9.4.9.9v1.1M4 5.2v5.1c0 .7.6 1.2 1.2 1.2h3.6c.7 0 1.2-.5 1.2-1.2V5.2M5.8 5.8v4M8.2 5.8v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button class="icon-btn-sm" id="addSheetBtn" title="Add sheet" data-i18n-title="canvas.addSheet" aria-controls="sheetAddMenu" aria-expanded="false">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <!-- Sheets on hand (sheet-stock.js), added from the header "+". -->
+        <div class="sheet-menu sheet-add-menu" id="sheetAddMenu" role="menu" hidden>
+          <!-- Grouped by colour. Grey, a sheet with a count: "Sheet by size"
+               opens with a quantity, and next to an automatic sheet it can only
+               add sheets with a count, which are used first (hence the heading,
+               shown then). Green, added as needed: "Unlimited sheet", which
+               next to an automatic sheet turns that one into a strip
+               (sheet-modal.js).
+               Icons share one grid: a 12 × 10 sheet in 14 × 14, 1.5 line,
+               1.5 corners. -->
+          <div class="sheet-menu-heading" id="sheetAddMenuHeading" data-i18n="stock.useFirst">Use first</div>
+          <button type="button" class="sheet-menu-item" role="menuitem" data-sheet-mode="predefined">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1" y="2" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span data-i18n="stock.bySize">Sheet by size</span>
+          </button>
+          <button type="button" class="sheet-menu-item" role="menuitem" data-stock-add="dxf">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2.5 2h9A1.5 1.5 0 0 1 13 3.5V7H7v5H2.5A1.5 1.5 0 0 1 1 10.5v-7A1.5 1.5 0 0 1 2.5 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span data-i18n="stock.fromDxf">Sheet from DXF</span>
+          </button>
+          <div class="sheet-menu-sep" id="sheetAddStockSep" role="separator"></div>
+          <button type="button" class="sheet-menu-item" role="menuitem" data-sheet-mode="unlimited">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#4fcf8e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2H2.5A1.5 1.5 0 0 0 1 3.5v7A1.5 1.5 0 0 0 2.5 12H9"/><path d="M6 7h7M10.5 4.5 13 7l-2.5 2.5"/></svg>
+            <span data-i18n="stock.unlimited">Unlimited sheet</span>
           </button>
         </div>
+        <div class="sheet-menu stock-material-menu" id="stockMaterialMenu" role="menu" hidden></div>
         <ul class="sheet-list" id="sheetList"></ul>
       </div>
     </aside>
@@ -1370,6 +1498,7 @@
 
 <script src="../shared/constants.js"></script>
 <script src="../shared/settings.js"></script>
+<script src="../shared/sheet-stock.js"></script>
 <script src="../shared/units.js"></script>
 <script src="../shared/engraving-layout.js"></script>
 <script src="../shared/material-presets.js"></script>
@@ -1417,6 +1546,7 @@
 <script src="views/files-pane.js"></script>
 <script src="views/stale-result-banner.js"></script>
 <script src="views/run-countdown.js"></script>
+<script src="views/sheet-stock.js"></script>
 <script src="views/sheets-pane.js"></script>
 <script src="views/canvas-view.js"></script>
 <script src="../shared/placement-editor.js"></script>

@@ -317,9 +317,7 @@
     // same closeDXFPreview so behaviour is consistent.
     dom.close.addEventListener('click', closeDXFPreview);
     dom.cancel.addEventListener('click', closeDXFPreview);
-    dom.modal.addEventListener('click', event => {
-      if (event.target === dom.modal) closeDXFPreview();
-    });
+    window.NestHelpers.onBackdropClick(dom.modal, closeDXFPreview);
 
     // Apply commits the edited shapes back to the file in app state, triggers a
     // persist, re-renders the file list, then closes the modal.

@@ -76,7 +76,9 @@ function processSheets({
         try {
           const inputData = JSON.parse(fs.readFileSync(inputPath, 'utf-8'));
           Object.assign(exportSettings, normalizeSettings(inputData.settings || {}));
-          (inputData.items || []).forEach(item => { globalItemsById[item.id] = item; });
+          // stock_items: every part as it was before some went onto stock
+          // sheets (main/ipc/sheet-stock.js), for those sheets of the same job.
+          [...(inputData.stock_items || []), ...(inputData.items || [])].forEach(item => { globalItemsById[item.id] = item; });
           exportItems = { ...(inputData.cutout_exports || {}), ...exportItems };
         } catch (e) {
           // Fall through — will export what it can.

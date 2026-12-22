@@ -331,7 +331,23 @@
       .replace(/'/g, '&#39;');
   }
 
+  // Calls `close` on a click on a dialog's backdrop (`overlay` itself), but
+  // only when the press also started there. A press inside the dialog that
+  // ends on the backdrop (selecting a field's text and letting go outside)
+  // is a click on the backdrop too, and closed the dialog by surprise.
+  function onBackdropClick(overlay, close) {
+    if (!overlay) return;
+    let pressedOnBackdrop = false;
+    overlay.addEventListener('pointerdown', event => { pressedOnBackdrop = event.target === overlay; });
+    overlay.addEventListener('click', event => {
+      const fromBackdrop = pressedOnBackdrop;
+      pressedOnBackdrop = false;
+      if (event.target === overlay && fromBackdrop) close(event);
+    });
+  }
+
   globalScope.NestHelpers = {
+    onBackdropClick,
     escapeHtml,
     uid,
     formatBytes,
