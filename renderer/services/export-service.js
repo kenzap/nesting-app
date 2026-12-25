@@ -73,6 +73,11 @@
       return Math.max(0, Number(strip?.sheet_margin) || 0);
     }
 
+    // The first displayed dimension is the strip height, not the length along it.
+    function exportSheetHeightForStrip(strip, sheet) {
+      return Number(strip?.strip_height) || Number(sheet?.height) || 0;
+    }
+
     // Sparrow reports the usable width. Fixed sheets keep their configured outer
     // width; dynamically sized sheets restore both margin bands around that width.
     function exportSheetWidthForStrip(strip, sheet) {
@@ -92,7 +97,7 @@
       if (!Number.isFinite(rawDensity)) return 0;
 
       const rawWidth = Number(strip?.strip_width);
-      const outerHeight = Number(strip?.strip_height) || Number(sheet?.height);
+      const outerHeight = exportSheetHeightForStrip(strip, sheet);
       const margin = sheetMarginForStrip(strip);
       const rawHeight = outerHeight - (margin * 2);
       const targetWidth = exportSheetWidthForStrip(strip, sheet);
@@ -273,7 +278,7 @@
         manual_edits: strip.manual_edits,
         manual_edits_version: strip.manual_edits_version,
         strip_width: strip.strip_width,
-        strip_height: strip.strip_height || sheet.height || 0,
+        strip_height: exportSheetHeightForStrip(strip, sheet),
         sheet_width: exportSheetWidthForStrip(strip, sheet),
         sheet_width_mode: sheetModeForStrip(strip, sheet),
         sheet_margin: sheetMarginForStrip(strip),
@@ -346,21 +351,22 @@
     }
 
     function sheetDimensions(strip, sheet, unitSystem) {
-      return `${formatExportDimension(sheet.height || 0, unitSystem)} × ${formatExportDimension(exportSheetWidthForStrip(strip, sheet), unitSystem)} ${unitLabel(unitSystem)}`;
+      return `${formatExportDimension(exportSheetHeightForStrip(strip, sheet), unitSystem)} × ${formatExportDimension(exportSheetWidthForStrip(strip, sheet), unitSystem)} ${unitLabel(unitSystem)}`;
     }
 
     // The sheet as drawn on the canvas, isolated in an <img> so its ids
     // (part definitions, patterns, filters) cannot clash with the canvas.
     function thumbnailMarkup(strip, index) {
-      let url = thumbnails.get(strip);
-      if (url === undefined) {
+      const cached = thumbnails.get(strip);
+      if (!cached || cached.edits !== strip.manual_edits) {
         // The canvas draws 1-screen-pixel outlines (and a glow in dark mode),
         // which swamp parts shrunk to thumbnail size: use hairlines, no glow.
         const svg = (getStripPreviewSvg(index) || '').replace(/(<svg\b[^>]*>)/,
           '$1<style>*{stroke-width:.5px!important;filter:none!important}</style>');
-        url = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : '';
-        thumbnails.set(strip, url);
+        const url = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : '';
+        thumbnails.set(strip, { edits: strip.manual_edits, url });
       }
+      const { url } = thumbnails.get(strip);
       return url ? `<img src="${url}" alt="" draggable="false">` : '';
     }
 

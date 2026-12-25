@@ -43,6 +43,7 @@
       status: 'idle',
       zoom: 1,
       nestResult: null,
+      nestStockItems: null,
       lastExportPath: null,
       settings: {},
       editingSheetId: null,

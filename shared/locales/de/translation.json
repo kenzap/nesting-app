@@ -587,7 +587,7 @@
     "editTitle": "Tafel bearbeiten",
     "add": "Hinzufügen",
     "quantity": "Anzahl",
-    "help": "Wird vor der automatischen Tafel verwendet, in Listenreihenfolge. Die Anzahl sinkt beim Exportieren.",
+    "help": "Vorhandene Tafeln werden vor der automatischen Tafel verwendet. Beim Export werden nur genutzte Tafeln abgezogen.",
     "first_one": "Zuerst {{count}} Tafel",
     "first_other": "Zuerst {{count}} Tafeln",
     "materialLabel": "Material: {{material}}",

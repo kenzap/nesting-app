@@ -8,7 +8,7 @@ const { execFile } = require('child_process');
 const { removeTempPath } = require('../utils/safe-file-operations');
 let capability = null;
 
-async function supportsCutouts(executable) {
+async function engineHelp(executable) {
   try {
     const key = `${executable}:${fs.statSync(executable).mtimeMs}`;
     if (capability?.key === key) return capability.promise;
@@ -17,12 +17,20 @@ async function supportsCutouts(executable) {
       try {
         return await new Promise(resolve => execFile(executable, ['--help'], {
           cwd: directory, timeout: 3000, windowsHide: true, maxBuffer: 128 * 1024,
-        }, (error, stdout) => resolve(!error && /--cutout\b/.test(stdout))));
+        }, (error, stdout) => resolve(error ? '' : stdout)));
       } finally { await removeTempPath(directory); }
     })();
     capability = { key, promise };
     return promise;
-  } catch { return false; }
+  } catch { return ''; }
+}
+
+async function supportsCutouts(executable) {
+  return /--cutout\b/.test(await engineHelp(executable));
+}
+
+async function supportsStockBarriers(executable) {
+  return /--stock-barriers\b/.test(await engineHelp(executable));
 }
 
 function registerCutoutIpc(ipcMain, resolveExecutable, app) {
@@ -68,4 +76,4 @@ function registerCutoutIpc(ipcMain, resolveExecutable, app) {
   });
 }
 
-module.exports = { registerCutoutIpc, supportsCutouts };
+module.exports = { registerCutoutIpc, supportsCutouts, supportsStockBarriers };

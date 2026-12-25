@@ -600,7 +600,7 @@
     "editTitle": "Editar hoja",
     "add": "Añadir",
     "quantity": "Cantidad",
-    "help": "Se usan antes de la hoja automática, en el orden de la lista. La cantidad baja al exportar.",
+    "help": "Las hojas disponibles se usan antes que la hoja automática. Solo se descuentan las hojas que exportas.",
     "first_one": "Primero {{count}} hoja",
     "first_other": "Primero {{count}} hojas",
     "materialLabel": "Material: {{material}}",

@@ -600,7 +600,7 @@
     "editTitle": "Modifier la tôle",
     "add": "Ajouter",
     "quantity": "Quantité",
-    "help": "Utilisées avant la tôle automatique, dans l’ordre de la liste. La quantité diminue à l’export.",
+    "help": "Les tôles en stock sont utilisées avant la tôle automatique. Seules les tôles exportées sont déduites du stock.",
     "first_one": "D’abord {{count}} tôle",
     "first_other": "D’abord {{count}} tôles",
     "materialLabel": "Matériau : {{material}}",

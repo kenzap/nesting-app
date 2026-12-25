@@ -1,0 +1,102 @@
+'use strict';
+
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const readline = require('readline');
+const { allows, transform } = require('../../shared/cutout-packages');
+
+// Each occurrence is a distinct physical copy. The engine may reorder slots,
+// skip empty sheets or replace the entire plan, so never infer IDs from output order.
+function stockSlots(sheets, margin, demand, limit) {
+  if (!sheets.every(s => s.kind === 'size' && s.height === sheets[0].height
+      && s.material.toLowerCase() === sheets[0].material.toLowerCase())) return [];
+  const slots = [];
+  for (const sheet of sheets) {
+    if (sheet.width <= 2 * margin || sheet.height <= 2 * margin) continue;
+    for (let i = 0; i < Math.min(sheet.quantity, demand) && slots.length < limit; i++) slots.push(sheet);
+  }
+  return slots;
+}
+
+function decodePlan(sheets, slots, items, margin) {
+  const seen = new Set();
+  const left = items.map(item => item.demand);
+  return sheets.map(({ slot, placements }) => {
+    const sheet = slots[slot];
+    if (!Number.isInteger(slot) || !sheet || seen.has(slot) || !placements.length) throw new Error('Invalid stock slot');
+    seen.add(slot);
+    for (const { item_id: id, transformation: t } of placements) {
+      const item = items[id];
+      if (!item || --left[id] < 0 || !Number.isFinite(t.rotation) || !allows(item.allowed_orientations, t.rotation)
+          || t.translation.length !== 2 || !t.translation.every(Number.isFinite)) throw new Error('Invalid stock placement');
+      // The native job runs inside the usable rectangle. Restore both margins
+      // exactly once, with the same translation precision used for DXF export.
+      t.translation = t.translation.map(v => Math.round((v + margin) * 10000) / 10000);
+      for (const [x, y] of transform(item.shape.data, t)) {
+        if (x < margin - 1e-6 || x > sheet.width - margin + 1e-6 ||
+            y < margin - 1e-6 || y > sheet.height - margin + 1e-6) throw new Error('Placement outside stock');
+      }
+    }
+    return { sheet, placements };
+  });
+}
+
+async function runStockBarriers({ directory, executable, slots, items, margin, spacing, seconds, settings, isCancelled, onStarted, preview }) {
+  const input = path.join(directory, 'stock-barriers.json');
+  fs.writeFileSync(input, JSON.stringify({
+    name: 'stock', items, strip_height: slots[0].height - 2 * margin,
+    stock_margin: margin, stock_lengths: slots.map(s => s.width - 2 * margin),
+  }));
+  const args = ['--stock-barriers', '-i', input, '--global-time', String(seconds),
+    '--min-item-separation', String(spacing), '--workers', String(Math.max(1, Math.trunc(Number(settings.workers) || 3))),
+    '--rng-seed', String(Number.isFinite(settings.rngSeed) ? Math.trunc(settings.rngSeed) : 42)];
+  if (settings.earlyStopping) args.push('--early-termination');
+  if (!spacing && settings.exactFitAssist) args.push('--exact-fit-assist');
+  if (!spacing && settings.favorSharedEdges) args.push('--favor-shared-edges');
+  const align = settings.preferredAlignment || 'bottom-left';
+  if (align !== 'none') args.push('--align-' + (align === 'auto' ? 'top-left'
+    : align.replace(/^(top|bottom)/, y => y === 'top' ? 'bottom' : 'top')));
+  const child = spawn(executable, args, { cwd: directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  child.once('spawn', () => {
+    if (!isCancelled()) onStarted?.({ seconds, earlyStop: !!settings.earlyStopping });
+  });
+  let final, failure, stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
+  const lines = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+  lines.on('line', line => {
+    if (!line.startsWith('STOCK ') || failure || isCancelled()) return;
+    let frame;
+    try {
+      frame = JSON.parse(line.slice(6));
+      const plan = decodePlan(frame.sheets, slots, items, margin);
+      if (frame.final) final = plan;
+      else preview?.(plan);
+    } catch (error) {
+      // Discard a trial that fails the original-coordinate checks without
+      // interrupting the solver. Never relax validation of the final result.
+      if (frame?.final === false) return;
+      failure = error;
+      child.kill();
+    }
+  });
+  const cancel = setInterval(() => { if (isCancelled()) child.kill(); }, 100);
+  const timeout = setTimeout(() => child.kill('SIGKILL'), (seconds + 15) * 1000);
+  try {
+    const code = await new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('close', resolve);
+    });
+    if (isCancelled()) return [];
+    if (failure) throw failure;
+    if (code !== 0 || !final) throw new Error(stderr || 'Stock barrier optimization failed');
+    return final;
+  } finally {
+    clearInterval(cancel);
+    clearTimeout(timeout);
+    lines.close();
+  }
+}
+
+module.exports = { stockSlots, runStockBarriers };

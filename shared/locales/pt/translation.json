@@ -600,7 +600,7 @@
     "editTitle": "Editar folha",
     "add": "Adicionar",
     "quantity": "Quantidade",
-    "help": "Usadas antes da folha automática, na ordem da lista. A quantidade diminui ao exportar.",
+    "help": "As folhas em estoque são usadas antes da folha automática. Apenas as folhas exportadas são descontadas do estoque.",
     "first_one": "Primeiro {{count}} folha",
     "first_other": "Primeiro {{count}} folhas",
     "materialLabel": "Material: {{material}}",

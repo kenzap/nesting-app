@@ -600,7 +600,7 @@
     "editTitle": "Modifica foglio",
     "add": "Aggiungi",
     "quantity": "Quantità",
-    "help": "Usati prima del foglio automatico, nell’ordine dell’elenco. La quantità cala quando esporti.",
+    "help": "I fogli in magazzino vengono usati prima del foglio automatico. Solo i fogli esportati vengono sottratti dalle scorte.",
     "first_one": "Prima {{count}} foglio",
     "first_other": "Prima {{count}} fogli",
     "materialLabel": "Materiale: {{material}}",

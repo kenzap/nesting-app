@@ -24,12 +24,15 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
     lastPlacementExportItems: { 0: { name: 'a' }, 1: { name: 'b' } },
   };
   const dom = { startBtn: button(), stopBtn: button(), nestStats: {} };
-  const calls = { runs: [], fills: [], tones: [], shown: [] };
+  const calls = { runs: [], fills: [], tones: [], shown: [], events: [] };
   const window = {
     NestI18n: { t: (key, vars) => (vars?.count !== undefined ? `${key}:${vars.count}` : key) },
     setInterval: fn => fn,
     setTimeout: fn => fn,
-    dispatchEvent() {},
+    dispatchEvent(event) {
+      calls.events.push(event.type);
+      if (event.type === 'nest-run-started') calls.budget = event.detail;
+    },
     electronAPI: {
       async runSparrow(payload) { calls.runs.push(payload); return { success: true, runId: 'run-1' }; },
       async pollSparrow() {
@@ -63,10 +66,77 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
     renderTabs() {}, syncExportButton() {},
     sheetStock,
   }).bind();
-  return { state, dom, calls };
+  return { state, dom, calls, sheetStock, window };
 }
 
 (async () => {
+  for (const end of ['done', 'stop', 'error', 'automatic', 'stopHandoff']) {
+    const { state, dom, calls, sheetStock, window } = setup({ automatic: end === 'automatic' || end === 'stopHandoff' });
+    let finish, progress;
+    sheetStock.fill = (_, options) => new Promise(resolve => {
+      finish = resolve;
+      progress = options.onProgress;
+    });
+    const run = dom.startBtn.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls.events, ['nest-run-started', 'nest-run-optimizing']);
+    const budget = { seconds: 30, earlyStop: true };
+    progress({ phase: 'stock-started', budget });
+    assert.equal(calls.budget, budget);
+    assert.equal(state.nestResult, null, 'the clock starts before the first sheet');
+    assert.deepEqual(calls.events.slice(-2), ['nest-run-started', 'nest-run-optimizing']);
+    const frame = (index, count) => ({ index, stock_id: 's1', item_count: count, is_preview: true });
+    progress(frame(0, 1));
+    progress(frame(0, 2));
+    progress(frame(1, 1));
+    assert.equal(state.status, 'running');
+    assert.equal(state.nestResult.is_preview, true);
+    assert.equal(state.lastPlacementExportItems[2].name, 'a');
+    assert.equal(state.nestResult.strips[0].item_count, 2);
+    assert.deepEqual(calls.shown, [0, 0, 1]);
+    state.activeStripIndex = 0;
+    progress(frame(1, 2));
+    assert.equal(calls.shown.at(-1), 0, 'stay on a manually selected tab');
+    state.activeStripIndex = 1;
+    progress({ is_preview: true, strips: [frame(0, 4)] });
+    assert.equal(state.nestResult.strips.length, 1, 'a global plan can retire a sheet');
+    assert.equal(state.activeStripIndex, 0);
+    progress({ is_preview: true, strips: [frame(0, 2), frame(1, 2)] });
+    assert.equal(calls.events.length, 4, 'preview updates never restart the clock');
+    if (end === 'stop') {
+      await dom.stopBtn.click();
+      progress({ phase: 'stock-started', budget });
+      assert.equal(calls.events.at(-1), 'nest-run-stopping');
+      progress(frame(1, 3));
+      assert.equal(state.nestResult.strips[1].item_count, 2);
+    }
+    const strips = [0, 1].map(index => ({ index, stock_id: 's1', item_count: 2 }));
+    if (end === 'stopHandoff') window.electronAPI.pollSparrow = async () => ({ success: true, status: 'running' });
+    finish(end === 'error' ? Promise.reject(new Error('fill failed')) : { strips, used: { 0: 4 } });
+    await run;
+    if (end === 'stopHandoff') {
+      assert.equal(state.nestResult.is_preview, true);
+      window.setTimeout = setImmediate;
+      window.electronAPI.pollSparrow = async () => ({ success: true, status: 'stopped' });
+      await dom.stopBtn.click();
+      assert.equal(state.nestResult, null);
+      assert.equal(state.status, 'idle');
+    } else if (end === 'stop' || end === 'error') {
+      assert.equal(state.nestResult, null);
+      assert.deepEqual(Object.keys(state.lastPlacementExportItems), ['0', '1']);
+      assert.equal(state.status, end === 'stop' ? 'idle' : 'error');
+    } else {
+      assert.ok(!state.nestResult.strips[0].is_preview);
+      assert.equal(state.nestResult.strips.length, end === 'automatic' ? 3 : 2);
+      if (end === 'automatic') {
+        assert.equal(state.lastPlacementExportItems[0].name, 'b');
+        assert.equal(state.activeStripIndex, 2);
+      } else {
+        assert.equal(state.status, 'done');
+        assert.ok(!state.nestResult.is_preview);
+      }
+    }
+  }
   {
     // Three of part 0 went onto a sheet on hand; the engine nests the rest.
     const { state, dom, calls } = setup({ used: { 0: 3 }, settings: { partSpacing: 2, sheetMargin: 5, timeLimit: 30 } });
@@ -88,7 +158,8 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
     assert.equal(calls.runs.length, 0);
     assert.equal(state.status, 'done');
     assert.equal(state.nestInputPath, '/tmp/stock/input.json', 'the export reads the stock input');
-    assert.equal(state.nestRunId, null, 'no engine run to edit');
+    assert.equal(state.nestRunId, null, 'no automatic engine run');
+    assert.deepEqual(state.nestStockItems.map(item => item.id), [2, 3], 'editor uses stock placement IDs');
     assert.deepEqual(calls.shown, [0]);
   }
   {

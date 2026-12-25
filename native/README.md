@@ -27,6 +27,29 @@ are unchanged. Rebuild it on Linux to pick up recent engine changes.
 `npm run test:native-engine-name` checks launch paths for all platforms in
 development and packaged layouts, compatibility fields and packaging names.
 
+## Variable-length rectangular stock
+
+The macOS and Windows helpers support `--stock-barriers`. For rectangular
+inventory with the same width (native Y) and material label, the app sends
+usable `stock_lengths` (native X) per physical copy, `stock_margin` and a
+common usable `strip_height`. The finite canvas grows by activating more
+available slots, never extending the final sheet. Each candidate is ranked
+by placed count, physical stock length, sheet count and occupied length.
+Global exploration and compression can move parts between active slots.
+The exact-contact candidate is validated separately at zero spacing.
+
+The stock process starts its own countdown. Each `STOCK` preview replaces
+the entire layout, since assignments can change. Live trials omit conflicting
+parts and do not enter final scoring. The final plan names the original zero-based slots, including when
+earlier slots went unused. The app restores margins, maps stock IDs and
+passes remaining demand to automatic nesting. Mixed widths, different
+material labels, DXF remnants and older helpers use sequential filling.
+The existing limit of 200 stock copies per run still applies.
+
+Source: sibling `nesting/src/optimizer/stock.rs`. Run
+`node scripts/test-sheet-stock-native.js` with the bundled helper or pass
+an explicit path to a rebuilt executable.
+
 ## Geometry Engine Backports
 
 The macOS arm64 and Windows x64 helpers include selected upstream jagua-rs

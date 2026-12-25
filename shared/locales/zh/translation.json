@@ -587,7 +587,7 @@
     "editTitle": "编辑板材",
     "add": "添加",
     "quantity": "数量",
-    "help": "按列表顺序，在自动板材之前使用。导出后数量会减少。",
+    "help": "优先使用库存板材，再使用自动板材。仅从库存中扣除已导出的板材。",
     "first_other": "优先 {{count}} 张",
     "materialLabel": "材料：{{material}}",
     "materialFromMain": "与主板材相同",

@@ -587,7 +587,7 @@
     "editTitle": "Edit lembar",
     "add": "Tambah",
     "quantity": "Jumlah",
-    "help": "Dipakai sebelum lembar otomatis, sesuai urutan daftar. Jumlahnya berkurang saat Anda mengekspor.",
+    "help": "Lembar stok digunakan sebelum lembar otomatis. Hanya lembar yang diekspor yang dikurangi dari stok.",
     "first_other": "{{count}} lembar dulu",
     "materialLabel": "Material: {{material}}",
     "materialFromMain": "Sama dengan lembar utama",

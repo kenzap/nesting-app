@@ -188,6 +188,24 @@ async function testPrinting() {
   state.settings.cutSpeed = 0;
   await open();
   assert.equal(dom.exportSummaryTimeItem.hidden, true);
+
+  state.settings.measurementSystem = 'metric';
+  state.sheets = [];
+  const rows = [];
+  dom.exportTableBody.appendChild = row => rows.push(row.innerHTML);
+  state.nestResult = { strips: [2000, 2000, 2000, 1000, 6000].map((length, index) => ({
+    stock_id: 's' + index, sheet_width: length, strip_width: length, strip_height: 1250, item_count: 1,
+  })) };
+  await open();
+  assert.equal(rows.length, 5);
+  state.nestResult.strips.forEach((strip, i) => assert.ok(rows[i].includes(`1250 × ${strip.sheet_width} mm`)));
+  state.sheets = [{ height: 900 }];
+  state.nestResult = { strips: [state.nestResult.strips[0]] };
+  await open();
+  assert.equal(dom.exportSingleSize.textContent, '1250 × 2000 mm', 'stock size overrides the automatic sheet');
+  delete state.nestResult.strips[0].strip_height;
+  await open();
+  assert.equal(dom.exportSingleSize.textContent, '900 × 2000 mm', 'legacy results use the configured height');
 }
 
 testSettings().then(testPrinting).then(() => console.log('cut estimate settings and print flow passed'));

@@ -613,7 +613,7 @@
     "editTitle": "Edytuj arkusz",
     "add": "Dodaj",
     "quantity": "Ilość",
-    "help": "Używane przed arkuszem automatycznym, w kolejności listy. Ilość maleje przy eksporcie.",
+    "help": "Arkusze z magazynu są używane przed arkuszem automatycznym. Stan magazynowy zmniejsza się tylko o wyeksportowane arkusze.",
     "first_one": "Najpierw {{count}} arkusz",
     "first_few": "Najpierw {{count}} arkusze",
     "first_many": "Najpierw {{count}} arkuszy",

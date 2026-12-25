@@ -7,6 +7,7 @@ const SUPPORT_URL = 'https://kenzap.com/nesting-support/';
 const RELEASES_URL = 'https://github.com/kenzap/nesting-app/releases';
 const REDDIT_URL = 'https://www.reddit.com/r/kenzap/';
 const LINKEDIN_URL = 'https://www.linkedin.com/company/kenzap';
+let stockFillId = 0;
 
 contextBridge.exposeInMainWorld('electronAPI', {
   getLocalization: () => ipcRenderer.invoke('get-localization'),
@@ -92,7 +93,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sheetStock: {
     list: () => ipcRenderer.invoke('sheet-stock-list'),
     save: sheets => ipcRenderer.invoke('sheet-stock-save', { sheets }),
-    fill: request => ipcRenderer.invoke('sheet-stock-fill', request),
+    fill: async (request, onProgress) => {
+      if (typeof onProgress !== 'function') return ipcRenderer.invoke('sheet-stock-fill', request);
+      const id = ++stockFillId;
+      const listener = (_event, requestId, strip) => {
+        if (requestId === id) onProgress(strip);
+      };
+      ipcRenderer.on('sheet-stock-progress', listener);
+      try {
+        return await ipcRenderer.invoke('sheet-stock-fill', request, id);
+      } finally {
+        ipcRenderer.removeListener('sheet-stock-progress', listener);
+      }
+    },
     cancel: () => ipcRenderer.invoke('sheet-stock-cancel'),
   },
   writeDebugSVG: (payload) => ipcRenderer.invoke('write-debug-svg', payload),

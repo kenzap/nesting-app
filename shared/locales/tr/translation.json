@@ -587,7 +587,7 @@
     "editTitle": "Levhayı düzenle",
     "add": "Ekle",
     "quantity": "Adet",
-    "help": "Otomatik levhadan önce, liste sırasıyla kullanılır. Adet, dışa aktarınca azalır.",
+    "help": "Stoktaki levhalar otomatik levhadan önce kullanılır. Yalnızca dışa aktarılan levhalar stoktan düşülür.",
     "first_one": "Önce {{count}} levha",
     "first_other": "Önce {{count}} levha",
     "materialLabel": "Malzeme: {{material}}",

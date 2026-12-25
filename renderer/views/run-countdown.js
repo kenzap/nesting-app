@@ -9,6 +9,7 @@
   //                  exports the parts, then the engine sets up (big jobs can
   //                  spend many seconds choosing the sheet count and laying
   //                  out a first placement before nesting really begins)
+  //   "Running…"     while filling stock sequentially, without a solver clock
   //   "◔ 0:42 left"  while it optimizes; the pie fills as the limit is used
   //   "Finishing…"   once the limit is spent and the result is being written
   //   "Stopping…"    after Stop
@@ -103,7 +104,7 @@
     function tick() {
       stopTicking();
       render();
-      if (run?.optimizing && !run.stopping && state.status === 'running') timer = setInterval(render, TICK_MS);
+      if (run?.optimizing && run.seconds > 0 && !run.stopping && state.status === 'running') timer = setInterval(render, TICK_MS);
     }
 
     // The engine process started: its time limit is running from now.

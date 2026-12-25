@@ -624,6 +624,42 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('layoutEditorApi.isActive()'), false);
   assert.equal(await evaluate('document.getElementById("editLayout").disabled'), true);
   assert.deepEqual(await evaluate('editMenuStates.at(-1)'), {canEdit:false, active:false}, 'Edit Layout is disabled while nesting runs');
+  await evaluate(`
+    state.status='done'; state.nestRunId=null; state.activeStripIndex=0;
+    state.nestStockItems=[{id:1,shape:{data:[[0,0],[40,0],[40,20],[0,20]]}}];
+    window.stockSheet={stock_id:'s1',stock_kind:'size',json_path:'stock',sheet_width_mode:'fixed',
+      sheet_width:300,strip_width:300,strip_height:200,sheet_margin:0,stock_margin:10,item_count:1,
+      stock_placements:[{item_id:1,transformation:{translation:[10,20],rotation:0}}]};
+    state.nestResult={is_preview:true,strips:[stockSheet]};
+    layoutEditorApi.sync();
+  `);
+  assert.equal(await evaluate('document.getElementById("editLayout").disabled'),true,'stock previews stay locked');
+  await evaluate('state.nestResult.is_preview=false;layoutEditorApi.sync();layoutEditorApi.toggle()');
+  await settle();
+  assert.equal(await evaluate('layoutEditorApi.isActive()'),true,'stock-only jobs need no automatic run');
+  assert.match(await evaluate('document.querySelector("#items use").getAttribute("transform")'), /translate\(10 20\)/);
+  await clickSheet(15,20);
+  await key('ArrowLeft');
+  assert.deepEqual(await translations(),[],'stock margin blocks movement past the usable edge');
+  await key('ArrowRight');
+  assert.deepEqual(await translations(),[[11,20]],'stock placement moves in physical coordinates');
+  await evaluate(`
+    layoutEditorApi.exit();
+    state.nestRunId='mixed';
+    fixture.items={0:state.nestStockItems[0]};
+    fixture.strips=[{json_path:'auto',placements:[{item_id:0,transformation:{translation:[20,20],rotation:0}}]}];
+    state.nestResult={strips:[stockSheet,{json_path:'auto',sheet_width_mode:'fixed',sheet_width:400,
+      strip_height:200,sheet_margin:10,item_count:1},{stock_id:'remnant',stock_kind:'dxf'}]};
+    layoutEditorApi.sync();layoutEditorApi.toggle();
+  `);
+  await settle();
+  assert.equal(await evaluate('document.querySelector("#items use").getAttribute("href")'),'#item_1');
+  await evaluate('state.activeStripIndex=1;canvasView.showNestResult()');
+  assert.equal(await evaluate('document.querySelector("#items use").getAttribute("href")'),'#item_0');
+  await evaluate('state.activeStripIndex=2;canvasView.showNestResult()');
+  assert.deepEqual(await evaluate('editMenuStates.at(-1)'),{canEdit:false,active:false},'DXF remnants stay locked');
+  await evaluate('state.activeStripIndex=0;canvasView.showNestResult()');
+  assert.equal(await evaluate('document.getElementById("editLayout").disabled'),false);
   console.log('Editor UI: movement, multi-selection, deselection, free rotation, snapping, exact angles, cancellation, bounds, undo/redo, zoom, and running-state guard passed.');
   app.quit();
 }).catch(error => { console.error(error); app.exit(1); });

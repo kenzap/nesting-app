@@ -73,6 +73,18 @@ assert.equal(label.textContent, 'Preparing holes… 2', 'redrawing the chip pres
 window.fire('nest-run-cutouts', { opening: 0 });
 assert.equal(label.textContent, 'Preparing…', 'the hole message ends before solver setup');
 
+window.fire('nest-run-started');
+window.fire('nest-run-optimizing');
+assert.equal(label.textContent, 'Running…', 'stock filling is visible before automatic nesting');
+assert.equal(intervals, 0, 'sequential stock fills have no solver clock');
+window.fire('nest-run-started', { seconds: 30, earlyStop: true });
+window.fire('nest-run-optimizing');
+assert.equal(label.textContent, '0:30 left');
+clock += 3_000;
+countdown.render();
+assert.equal(label.textContent, '0:27 left', 'timed stock ticks independently of preview updates');
+assert.equal(chip.title, 'Time limit 0:30 · may finish sooner');
+
 // The engine starts, but sets up before it optimizes: still preparing, and
 // its time limit is already running.
 window.fire('nest-run-started', { seconds: 60, earlyStop: false });
@@ -80,7 +92,7 @@ window.fire('nest-run-cutouts', { opening: 3 });
 assert.equal(label.textContent, 'Preparing…');
 assert.ok(!chip.classList.contains('counting'));
 assert.equal(chip.title, 'Time limit 1:00');
-assert.equal(intervals, 0, 'nothing ticks during setup');
+assert.equal(intervals, 1, 'automatic setup does not start an extra timer');
 
 // A 10 s setup: counting starts at what is really left.
 clock += 10_000;
@@ -88,7 +100,7 @@ window.fire('nest-run-optimizing');
 assert.equal(label.textContent, '0:50 left');
 assert.ok(chip.classList.contains('counting') && dot.classList.contains('timed'));
 assert.equal(style['--run-progress'], '0.167turn', 'the pie already shows the setup time used');
-assert.equal(intervals, 1, 'ticks while counting');
+assert.equal(intervals, 2, 'automatic nesting starts its own countdown');
 
 clock += 8_400;
 countdown.render();

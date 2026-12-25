@@ -194,6 +194,17 @@ async function testExport() {
       assert.equal(response.success,false,'export rejects mixed-winding parent/child wall crossings');
       assert.match(response.error,/collision/);
     }
+    mixed.stock_items=[{...childItem,id:2}];
+    mixed.cutout_exports[2]=childExport;
+    fs.writeFileSync(inputPath,JSON.stringify(mixed));
+    fs.writeFileSync(jsonPath,JSON.stringify({stock_margin:5,solution:{layout:{placed_items:[placed(2,20,20)]}}}));
+    const stockMove=x=>exportDxf(null,{inputPath,outputDir:dir,includeSheetOutline:false,joinConnectedLinework:false,
+      strips:[{stock_id:'s1',json_path:jsonPath,sheet_width:450,strip_height:250,sheet_margin:0,
+        manual_edits_version:2,manual_edits:editor.editsFor([placed(2,x,20)])}]});
+    response=await stockMove(5);
+    assert.equal(response.success,true,response.error);
+    assert.ok(hasChildAt(read(),5,20),'stock margin is not added twice');
+    assert.equal((await stockMove(4)).success,false,'stock edits must respect the physical margin');
     assert.equal(JSON.stringify({items,original}),source,'editing and export never rewrite nesting packages');
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }

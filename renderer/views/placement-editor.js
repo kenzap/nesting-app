@@ -87,10 +87,12 @@
       rotationHandle.style.left = `${Math.max(viewport.left + 20, Math.min(viewport.right - 20, box.x + box.width / 2))}px`;
       rotationHandle.style.top = `${Math.max(viewport.top + 20, Math.min(viewport.bottom - 20, box.top - 26))}px`;
     }
-    // Not for jobs with sheets on hand: their placements aren't in the engine's run.
-    const eligible = () => state.status === 'done' && state.nestRunId
-      && state.nestResult?.strips?.length && !state.nestResult.is_preview
-      && !state.nestResult.strips.some(strip => strip.stock_id);
+    // The editor enforces rectangular bounds, not DXF remnant outlines or voids.
+    const editableStrip = strip => strip && !strip.is_preview && (strip.stock_id
+      ? strip.stock_kind === 'size' && Array.isArray(strip.stock_placements) && !!state.nestStockItems
+      : !!state.nestRunId);
+    const eligible = () => state.status === 'done' && !state.nestResult?.is_preview
+      && editableStrip(currentStrip());
 
     function sync() {
       if (result && result !== state.nestResult) {
@@ -177,21 +179,26 @@
       const snapshot = state.nestResult;
       try {
         if (result !== snapshot) {
-          const data = await root.electronAPI.loadPlacementEditor(state.nestRunId);
+          const strips = snapshot.strips.filter(editableStrip);
+          const data = strips.some(strip => !strip.stock_id)
+            ? await root.electronAPI.loadPlacementEditor(state.nestRunId)
+            : { success: true, items: {}, strips: [] };
           if (state.nestResult !== snapshot || !eligible()) return;
           if (!data.success) throw new Error(data.error);
           const pending = [];
-          for (const strip of snapshot.strips) {
-            const source = data.strips.find(s => s.json_path === strip.json_path);
-            if (!source) throw new Error(label('unavailable'));
+          const stockItems = Object.fromEntries((state.nestStockItems || []).map(item => [item.id, item]));
+          const sourceItems = Object.fromEntries(Object.entries({ ...stockItems, ...data.items }).map(([id, item]) =>
+            [id, { ...item, export: state.lastPlacementExportItems?.[id] || data.exportItems?.[id] }]));
+          for (const strip of strips) {
+            const placements = strip.stock_id ? strip.stock_placements
+              : data.strips.find(s => s.json_path === strip.json_path)?.placements;
+            if (!placements) throw new Error(label('unavailable'));
             const margin = Number(strip.sheet_margin) || 0;
             const width = strip.sheet_width_mode === 'fixed' ? Number(strip.sheet_width)
               : Number(strip.strip_width) + margin * 2;
-            const frame = { width, height: Number(strip.strip_height), margin };
+            const frame = { width, height: Number(strip.strip_height), margin, stockMargin: strip.stock_margin };
             if (!(width > margin * 2 && frame.height > margin * 2)) throw new Error(label('unavailable'));
-            const sourceItems = Object.fromEntries(Object.entries(data.items).map(([id, item]) =>
-              [id, { ...item, export: state.lastPlacementExportItems?.[id] || data.exportItems?.[id] }]));
-            const editable = core.editableLayout(source.placements, sourceItems, strip.manual_edits, strip.manual_edits_version);
+            const editable = core.editableLayout(placements, sourceItems, strip.manual_edits, strip.manual_edits_version);
             editable.original.forEach(p => core.outline(editable.items[p.item_id]));
             pending.push([strip, { strip, frame, ...editable,
               placements: core.applyEdits(editable.original, editable.edits),

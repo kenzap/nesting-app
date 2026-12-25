@@ -11,7 +11,7 @@ const Flatten = require('@flatten-js/core');
 const root = path.resolve(__dirname, '..');
 const stock = require(path.join(root, 'shared/sheet-stock.js'));
 const { fillStock } = require(path.join(root, 'main/ipc/sheet-stock.js'));
-const { supportsCutouts } = require(path.join(root, 'main/ipc/cutouts.js'));
+const { supportsCutouts, supportsStockBarriers } = require(path.join(root, 'main/ipc/cutouts.js'));
 const { transform } = require(path.join(root, 'shared/cutout-packages.js'));
 const platform = { darwin: 'macos', win32: 'windows' }[process.platform] || process.platform;
 const binary = process.argv[2] || path.join(root, 'native', platform, 'bin', process.platform === 'win32' ? 'packing.exe' : 'packing');
@@ -32,8 +32,9 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
 
   for (const [sheets, label] of [[[sized], 'by size'], [[lShape], 'DXF']]) {
     const payload = { settings: {}, items: items.map(item => ({ ...item })) };
-    const result = await fillStock({ sheets, payload, spacing: 5, margin: 10, timeLimitSeconds: 60 },
-      { executable: binary, supportsCutouts, isCancelled: () => false });
+    const previews = [];
+    const result = await fillStock({ sheets, payload, spacing: 5, margin: 10, timeLimitSeconds: 1 },
+      { executable: binary, supportsCutouts, isCancelled: () => false, onProgress: strip => previews.push(strip) });
     assert.ok(result.strips.length >= 1, `${label}: at least one sheet filled`);
     assert.ok(Object.values(result.used).reduce((a, b) => a + b, 0) >= 8, `${label}: parts placed`);
     const input = JSON.parse(fs.readFileSync(result.inputPath, 'utf8'));
@@ -43,8 +44,19 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
       ? sheet.voids.reduce((poly, ring) => Flatten.BooleanOperations.subtract(poly, polygon(ring)), polygon(sheet.outline))
       : polygon(rect(sheet.width - 20, sheet.height - 20, 10, 10));
     for (const strip of result.strips) {
+      const updates = previews.flatMap(frame => frame.strips || [frame]).filter(frame => frame.index === strip.index);
+      assert.ok(updates.length > 0);
+      assert.ok(updates.every(frame => frame.is_preview && !frame.json_path && !frame.stock_placements));
+      if (!previews[0].strips) assert.equal(updates.at(-1).svg, strip.svg, 'sequential preview matches the finished sheet');
+      assert.ok(!strip.is_preview);
       assert.equal(strip.stock_id, sheet.id);
-      const placed = JSON.parse(fs.readFileSync(strip.json_path, 'utf8')).solution.layout.placed_items;
+      const saved = JSON.parse(fs.readFileSync(strip.json_path, 'utf8'));
+      const placed = saved.solution.layout.placed_items;
+      if (sheet.kind === 'size') {
+        assert.deepEqual(strip.stock_placements, placed);
+        assert.equal(strip.stock_margin, 10);
+        assert.equal(saved.stock_margin, 10);
+      } else assert.equal(strip.stock_placements, undefined);
       assert.equal(placed.length, strip.item_count);
       for (const placement of placed) {
         const item = input.stock_items.find(entry => entry.id === placement.item_id);
@@ -53,6 +65,76 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
         assert.ok(Flatten.BooleanOperations.subtract(shape, material).area() < 1e-6, `${label}: part on the material`);
       }
     }
+  }
+  if (await supportsStockBarriers(binary)) {
+    const part = (w, h, demand, id = 0) => ({
+      id, demand, allowed_orientations: [0], shape: { type: 'simple_polygon', data: rect(w, h) },
+    });
+    const run = async (lengths, parts, margin = 0, spacing = 0) => {
+      const sheets = lengths.map((width, i) => ({ ...stock.sheetBySize({ width, height: 100 }), id: 's' + i }));
+      const payload = { items: parts, settings: { exactFitAssist: true, workers: 1, rngSeed: 42 } };
+      const frames = [];
+      const result = await fillStock({ sheets, payload, margin, spacing, timeLimitSeconds: 1 },
+        { executable: binary, supportsCutouts, isCancelled: () => false, onProgress: frame => frames.push(frame) });
+      assert.ok(frames.length && frames.every(frame => frame.is_preview && frame.strips?.length));
+      const usedSlots = new Set();
+      for (const strip of result.strips) {
+        const sheet = sheets.find(s => s.id === strip.stock_id);
+        assert.ok(sheet && !usedSlots.has(sheet.id), 'only available stock may be used');
+        usedSlots.add(sheet.id);
+        assert.equal(strip.sheet_width, sheet.width);
+        const shapes = [];
+        for (const p of JSON.parse(fs.readFileSync(strip.json_path)).solution.layout.placed_items) {
+          const item = parts[p.item_id - parts.length];
+          const points = transform(item.shape.data, p.transformation);
+          for (const [x, y] of points) {
+            assert.ok(x >= margin && x <= sheet.width - margin && y >= margin && y <= sheet.height - margin);
+          }
+          const shape = polygon(points);
+          for (const previous of shapes) {
+            assert.ok(Flatten.BooleanOperations.intersect(shape, previous).area() < 1e-7);
+            assert.ok(shape.distanceTo(previous)[0] >= spacing - 0.001);
+          }
+          shapes.push(shape);
+        }
+      }
+      return result;
+    };
+    const tight = await run([110, 210], [part(100, 90, 4)], 5);
+    assert.deepEqual(tight.used, { 0: 3 }, 'exact contacts fill available copies without inventing a fourth slot');
+    assert.deepEqual(tight.strips.map(s => s.item_count), [1, 2]);
+    const skipped = await run([100, 200], [part(180, 90, 1)]);
+    assert.deepEqual(skipped.strips.map(s => s.stock_id), ['s1'], 'empty slot does not consume stock');
+    const smaller = await run([200, 100, 100], [part(85, 80, 2)], 3, 2);
+    assert.equal(smaller.strips.length, 1, 'prefer one sheet when total stock length ties');
+    assert.equal(smaller.strips[0].stock_id, 's0');
+    const partial = await run([100, 200], [part(250, 30, 1), part(175, 70, 2, 1), part(80, 75, 4, 2)], 4, 2);
+    assert.deepEqual(partial.used, { 1: 1, 2: 1 });
+    // The contact plan wins almost immediately. Independent trial previews
+    // must keep arriving without replacing the complete, validated result.
+    const stockSheets = [1250, 1700, 2000].map(width => stock.sheetBySize({ width, height: 1250 }));
+    const demand = [part(1050, 250, 6), part(610, 315, 10, 1)];
+    for (const item of demand) item.allowed_orientations = [0, 90];
+    let launched;
+    const updates = [];
+    const timed = await fillStock({ sheets: stockSheets, timeLimitSeconds: 3,
+      payload: { items: demand, settings: { exactFitAssist: true, workers: 3 } } }, {
+      executable: binary, supportsCutouts, isCancelled: () => false,
+      onStarted: budget => {
+        assert.deepEqual(budget, { seconds: 3, earlyStop: false });
+        launched = Date.now();
+      },
+      onProgress: frame => updates.push({ time: Date.now() - launched, svg: frame.strips.map(s => s.svg).join('') }),
+    });
+    assert.ok(updates.some(u => u.time >= 500 && u.svg !== updates[0].svg), 'live geometry after initial construction');
+    assert.deepEqual(timed.used, { 0: 6, 1: 10 });
+    let cancelled = false;
+    const stopped = await fillStock({ sheets: [sized], payload: { items, settings: {} }, timeLimitSeconds: 10 },
+      { executable: binary, supportsCutouts, isCancelled: () => cancelled, onProgress: () => { cancelled = true; } });
+    assert.ok(cancelled, 'the native solver published a live plan before stopping');
+    assert.deepEqual(stopped.strips, [], 'cancelling never commits preview sheets');
+    assert.deepEqual(stopped.used, {});
+    console.log('Variable stock barriers: exact fits, margins, spacing, skipped slots, quantity and partial plans passed.');
   }
   console.log('Sheet stock native: sheets by size and from DXF filled on the material.');
 })().catch(error => { console.error(error); process.exit(1); });

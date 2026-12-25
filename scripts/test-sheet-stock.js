@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, '..');
 const stock = require(path.join(root, 'shared/sheet-stock.js'));
 const { fillSheet, stockStrip, outlineOf } = require(path.join(root, 'main/utils/stock-fill.js'));
 const { fillStock } = require(path.join(root, 'main/ipc/sheet-stock.js'));
+const { stockSlots } = require('../main/utils/stock-barriers');
 
 const rect = (w, h, x = 0, y = 0) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 
@@ -86,9 +87,17 @@ function fakeCutout(requests) {
     { id: 1, demand: 1, allowed_orientations: [0], shape: { type: 'simple_polygon', data: rect(5000, 50) } },
   ];
   const requests = [];
+  const short = { ...bySize, width: 500, quantity: 2 };
+  assert.deepEqual(stockSlots([short, { ...short, width: 800, quantity: 1 }], 5, 5, 200).map(s => s.width), [500, 500, 800]);
+  assert.deepEqual(stockSlots([short, dxf], 0, 5, 200), []);
+  assert.deepEqual(stockSlots([short, { ...short, material: short.material + 'B' }], 0, 5, 200), []);
+  assert.deepEqual(stockSlots([short, { ...short, height: short.height + 1 }], 0, 5, 200), []);
+  const counts = [];
   const placements = await fillSheet(stock.sheetBySize({ width: 400, height: 200 }), items, {
     spacing: 5, margin: 10, runCutout: fakeCutout(requests),
+    onProgress: placed => counts.push(placed.length),
   });
+  assert.deepEqual(counts, [2, 3], 'accepted batches update the same sheet cumulatively');
   assert.equal(placements.filter(p => p.item_id === 0).length, 3, 'every copy that fits goes on');
   assert.equal(placements.some(p => p.item_id === 1), false, 'a part larger than the sheet is never sent');
   assert.ok(requests.every(request => request.items.length === 1 && request.spacing === 5));
@@ -98,6 +107,7 @@ function fakeCutout(requests) {
   let cancelled = false;
   const stopped = await fillSheet(stock.sheetBySize({ width: 400, height: 200 }), items, {
     runCutout: async request => { cancelled = true; return fakeCutout([])(request); }, isCancelled: () => cancelled,
+    onProgress: () => assert.fail('an in-flight result after cancellation must not be previewed'),
   });
   assert.ok(stopped.length <= 2, 'a cancelled fill stops after the request in flight');
 

@@ -209,15 +209,19 @@
   // rearranged or rejected just because another pair uses a different tolerance.
   function validateMove(placements, index, items, frame, spacing = 0) {
     try {
-      if (![frame.width, frame.height, frame.margin, spacing].every(Number.isFinite)
-          || frame.margin < 0 || spacing < 0 || frame.width <= frame.margin * 2 || frame.height <= frame.margin * 2
+      // Automatic placements start at the usable origin; stock starts at the physical sheet origin.
+      const inset = frame.stockMargin ?? 0;
+      const maxX = frame.width - 2 * frame.margin - inset;
+      const maxY = frame.height - 2 * frame.margin - inset;
+      if (![frame.width, frame.height, frame.margin, inset, spacing].every(Number.isFinite)
+          || frame.margin < 0 || inset < 0 || spacing < 0 || maxX <= inset || maxY <= inset
           || !Number.isFinite(Number(placements[index]?.transformation?.rotation))) return 'geometry';
       const item = items[placements[index].item_id];
       if (item.export?.cutout_children?.length && !cutouts.allows(item.allowed_orientations,
         Number(placements[index].transformation.rotation))) return 'geometry';
       const points = transform(outline(item), placements[index]);
-      if (points.some(([x, y]) => x < -EPS || y < -EPS
-          || x > frame.width - 2 * frame.margin + EPS || y > frame.height - 2 * frame.margin + EPS)) return 'bounds';
+      if (points.some(([x, y]) => x < inset - EPS || y < inset - EPS
+          || x > maxX + EPS || y > maxY + EPS)) return 'bounds';
       const moved = materialPolygon(item, placements[index]);
       for (let i = 0; i < placements.length; i++) {
         if (i === index) continue;

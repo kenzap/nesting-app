@@ -4,7 +4,7 @@
  * Sheets on hand (shared/sheet-stock.js): an offcut, a sheet left from
  * another job or a smaller size bought in, added by size or from a DXF
  * outline with a quantity. They are saved between jobs and every nest
- * fills those in the job's material first, in list order, before the
+ * fills those in the job's material first, before the
  * automatic sheet (state.sheets[0]); without one, they are the only stock.
  *
  * This file keeps the list (state.stockSheets), the Add / Edit dialog
@@ -328,10 +328,10 @@
     // Before a run (nesting-service.js): fills the sheets in use with the
     // engine's parts. Answers null at once when there are none, so a run
     // without sheets on hand waits on nothing.
-    function fill(payload, { spacing = 0, margin = 0, timeLimitSeconds = 60 } = {}) {
+    function fill(payload, { spacing = 0, margin = 0, timeLimitSeconds = 60, onProgress } = {}) {
       const sheets = sheetsInUse();
       if (!sheets.length || !api()?.fill) return null;
-      return api().fill({ sheets, payload, spacing, margin, timeLimitSeconds }).then(result => {
+      return api().fill({ sheets, payload, spacing, margin, timeLimitSeconds }, onProgress).then(result => {
         if (!result?.success) {
           const error = new Error(result?.errorCode === 'CUTOUT_UNSUPPORTED'
             ? t('stock.engineMissing') : t('stock.fillFailed', { message: result?.error || '' }));

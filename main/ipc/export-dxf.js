@@ -1449,6 +1449,7 @@ function processSheets({
         const editorItems = Object.fromEntries(Object.entries(globalItemsById).map(([id, item]) =>
           [id, { ...item, export: exportItems[id] }]));
         const editFrame = { width: Number(strip.sheet_width), height: Number(strip.strip_height),
+          stockMargin: stripData.stock_margin,
           margin: Math.max(0, Number(strip.sheet_margin ?? exportSettings.sheetMargin) || 0) };
         const editSpacing = Math.max(0, Number(exportSettings.partSpacing) || 0);
         let placedItems, parts;

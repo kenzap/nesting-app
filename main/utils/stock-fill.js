@@ -138,7 +138,7 @@ function shapeKey(item) {
 // allowed_orientations, shape }); runCutout(request) → { success, placements }.
 // Answers the placements (item ids as given). A shape that didn't fit is
 // not tried again: the material only shrinks.
-async function fillSheet(sheet, items, { spacing = 0, margin = 0, runCutout, isCancelled = () => false, timeLimitMs = 20000 } = {}) {
+async function fillSheet(sheet, items, { spacing = 0, margin = 0, runCutout, isCancelled = () => false, timeLimitMs = 20000, onProgress } = {}) {
   const started = Date.now();
   const outline = outlineOf(sheet, margin);
   const box = bounds(outline);
@@ -167,13 +167,15 @@ async function fillSheet(sheet, items, { spacing = 0, margin = 0, runCutout, isC
           allowed_orientations: item.allowed_orientations, shape: { type: 'simple_polygon', data: item.shape.data },
         }],
       });
+      if (isCancelled()) return false;
       if (!result?.success || !result.placements?.length) continue;
+      placements.push(...result.placements);
+      onProgress?.(placements);
       // Cut away a spacing wider, so the next parts keep their distance.
       for (const placement of result.placements) {
         material = cutAway(material, transform(item.shape.data, placement.transformation), spacing + 0.1, box);
       }
       regions = regionsOf(material, box);
-      placements.push(...result.placements);
       left.set(item.id, left.get(item.id) - result.placements.length);
       return true;
     }

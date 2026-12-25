@@ -245,6 +245,7 @@
     // message with a tooltip containing the full solver details for debugging.
     function showRunError(message, details = '') {
       setStatus('error');
+      discardStockPreview();
       setNestStatsTone('error');
       const summary = message || t('nesting.failed');
       dom.nestStats.textContent = summary;
@@ -418,6 +419,7 @@
         nestInterval = null;
         activeSparrowRunId = null;
         setStatus(finalSummaryReady ? 'done' : 'idle');
+        if (!finalSummaryReady) discardStockPreview();
         setNestStatsTone(finalSummaryReady ? '' : 'warning');
         if (!finalSummaryReady) dom.nestStats.textContent = t('nesting.stoppedEarly');
         dom.nestStats.title = finalSummaryReady
@@ -431,6 +433,44 @@
       }
 
       return result;
+    }
+
+    function showStockPreview(strip, source) {
+      const strips = state.nestResult?.strips.slice() || [];
+      if (!strips.length) {
+        // Stock uses offset IDs even in previews. Keep the source IDs too
+        // until we know which parts need renumbering for the automatic sheet.
+        state.lastPlacementExportItems = { ...originalExports };
+        for (const item of source) {
+          state.lastPlacementExportItems[source.length + item.id] = originalExports?.[item.id];
+        }
+      }
+      if (strip.strips) {
+        // A global barrier trial may move items between sheets or retire a tab.
+        state.nestResult = globalScope.NestCutoutPackages?.decorateSummary(strip, state.lastPlacementExportItems) || strip;
+        state.activeStripIndex = Math.min(state.activeStripIndex, strip.strips.length - 1);
+      } else {
+        if (strip.index === strips.length && state.activeStripIndex >= strips.length - 1) {
+          state.activeStripIndex = strip.index;
+        }
+        const summary = { is_preview: true, strips: [strip] };
+        const decorated = globalScope.NestCutoutPackages?.decorateSummary(summary, state.lastPlacementExportItems);
+        strips[strip.index] = decorated?.strips[0] || strip;
+        state.nestResult = { is_preview: true, strips };
+      }
+      renderTabs();
+      showNestResult(state.activeStripIndex);
+    }
+
+    function discardStockPreview() {
+      const first = state.nestResult?.strips?.[0];
+      if (!first?.stock_id || !first.is_preview) return;
+      state.nestResult = null;
+      state.lastPlacementExportItems = originalExports;
+      state.activeStripIndex = 0;
+      renderTabs();
+      showNestResult(0);
+      syncExportButton();
     }
 
     // Everything went onto sheets on hand, or there is no automatic sheet:
@@ -461,6 +501,7 @@
     function finishStartupCancellation() {
       activeSparrowRunId = null;
       setStatus('idle');
+      discardStockPreview();
       setNestStatsTone('warning');
       dom.nestStats.textContent = t('nesting.stoppedEarly');
       dom.nestStats.title = '';
@@ -572,6 +613,7 @@
         dom.stopBtn.disabled = false;
         dom.stopBtn.classList.add('active');
         state.nestResult = null;
+        state.nestStockItems = null;
         state.activeStripIndex = 0;
         stockStrips = [];
         completedFinalizationPolls = 0;
@@ -629,8 +671,21 @@
             spacing: partSpacing,
             margin: Math.max(0, Number(settings.sheetMargin) || 0),
             timeLimitSeconds: Number(settings.timeLimit) || 60,
+            onProgress: progress => {
+              if (sparrowRunAborted || state.status !== 'running') return;
+              if (progress.phase === 'stock-started') {
+                globalScope.dispatchEvent(new CustomEvent('nest-run-started', { detail: progress.budget }));
+                globalScope.dispatchEvent(new CustomEvent('nest-run-optimizing'));
+                return;
+              }
+              showStockPreview(progress, exported.payload.items);
+            },
           });
           if (filling) {
+            // Sequential fills stay untimed. Barrier runs announce their actual
+            // budget once the native process has launched.
+            globalScope.dispatchEvent(new CustomEvent('nest-run-started'));
+            globalScope.dispatchEvent(new CustomEvent('nest-run-optimizing'));
             setNestStatsTone('');
             dom.nestStats.textContent = t('stock.filling');
           }
@@ -648,7 +703,8 @@
               // What is left, numbered again from 0 for the engine; the stock
               // sheets name part n as offset + n (main/ipc/sheet-stock.js).
               const offset = source.length;
-              const exportsById = state.lastPlacementExportItems || {};
+              state.nestStockItems = source.map(item => ({ ...item, id: offset + item.id }));
+              const exportsById = originalExports || {};
               state.lastPlacementExportItems = Object.fromEntries([
                 ...rest.map(({ item }, id) => [id, exportsById[item.id]]),
                 ...source.map(item => [offset + item.id, exportsById[item.id]]),
@@ -662,7 +718,7 @@
             if (stockStrips.length) {
               exported = { ...exported, payload: { ...exported.payload,
                 items: rest.map(({ item, demand }, id) => ({ ...item, id, demand })),
-                stock_items: source.map(item => ({ ...item, id: source.length + item.id })),
+                stock_items: state.nestStockItems,
                 ...(exported.payload.cutout_exports ? { cutout_exports: state.lastPlacementExportItems } : {}) } };
             }
           }

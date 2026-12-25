@@ -587,7 +587,7 @@
     "editTitle": "シートを編集",
     "add": "追加",
     "quantity": "数量",
-    "help": "自動シートより先に、リストの順で使われます。数量はエクスポート時に減ります。",
+    "help": "在庫のシートは自動シートより先に使われます。エクスポートした分だけ在庫から差し引かれます。",
     "first_other": "先に {{count}} 枚",
     "materialLabel": "材質: {{material}}",
     "materialFromMain": "メインシートと同じ",
