@@ -44,7 +44,7 @@ const summaries = helpers.map((helper) => {
   }
 
   const probe = spawnSync(helper.file, ['--help'], {
-    stdio: 'ignore',
+    encoding: 'utf8',
     timeout: 10000,
   });
   if (probe.error) {
@@ -55,6 +55,13 @@ const summaries = helpers.map((helper) => {
   }
   if (probe.status !== 0) {
     fail(`${path.basename(helper.file)} executable check exited with code ${probe.status ?? 'unknown'}`);
+  }
+  // Older binaries start successfully but silently fall back to per-sheet packing.
+  if (helper.label === 'packing') {
+    const missing = ['--stock-barriers', 'stock_heights', 'stock_masks'].filter(flag => !probe.stdout.includes(flag));
+    if (missing.length) {
+      fail(`Outdated Linux packing helper: missing ${missing.join(', ')}. Rebuild it as described in native/README.md.`);
+    }
   }
 
   const repairedNote = restoredExecutable ? ' (restored executable permission)' : '';

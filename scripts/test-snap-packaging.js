@@ -79,6 +79,24 @@ async function main() {
     const core = helper.getSnapCore();
     const snap = await core.createDescriptor(Arch.x64);
     assert.deepEqual(snap, useGeneratedDesktopFiles(original));
+
+    // Snapcraft's GitHub service reads the recipe before electron-builder runs.
+    const snapDir = path.join(__dirname, '../snap');
+    const recipe = yaml.load(await fs.readFile(path.join(snapDir, 'snapcraft.yaml'), 'utf8'));
+    for (const key of ['name', 'base', 'grade', 'confinement', 'environment', 'plugs']) {
+      assert.deepEqual(recipe[key], snap[key], key);
+    }
+    assert.deepEqual(Object.keys(recipe.platforms), ['amd64']);
+    assert.equal(recipe['adopt-info'], name);
+    assert.match(recipe.parts[name]['override-build'], /craftctl set version=.*package\.json/);
+    assert.equal(recipe.icon, metadata.build.linux.icon);
+    assert.equal(recipe.apps[name].command, snap.apps[name].command);
+    assert.deepEqual(recipe.apps[name].extensions, snap.apps[name].extensions);
+    assert.deepEqual(new Set(recipe.apps[name].plugs), new Set(snap.apps[name].plugs));
+    const launcher = await fs.readFile(path.join(snapDir, 'gui', `${name}.desktop`), 'utf8');
+    assert.match(launcher, new RegExp(`^Exec=${name} %U$`, 'm'));
+    assert.ok(launcher.includes('Icon=${SNAP}/meta/gui/icon.png'));
+
     await core.buildSnap({
       snap,
       appOutDir,

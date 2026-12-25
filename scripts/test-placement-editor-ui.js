@@ -46,10 +46,13 @@ app.whenReady().then(async () => {
         {colors:{background:'white',sheetStroke:'gray',partFill:'lightblue',partStroke:'blue'}}) || '';
       window.dispatchEvent(new CustomEvent('nest-canvas-rendered'));
     }};
-    window.measurements = [];
+    // Earlier edits may outlast the debounce on slow runners. Only defer replies in the race test.
+    window.measurements = null;
     canvasView.refreshStats = () => { window.lastShared = state.nestResult.total_shared_edge_length_mm; };
     window.layoutEditorApi = NestPlacementEditorView.createPlacementEditorView({state,dom,canvasView,
-      measureSharedEdges: indices => new Promise(resolve => measurements.push({indices,resolve}))});
+      measureSharedEdges: indices => measurements
+        ? new Promise(resolve => measurements.push({indices,resolve}))
+        : Promise.resolve(indices.map(() => 0))});
     layoutEditorApi.bind(); document.getElementById('editLayout').click();
   `);
   await settle();
@@ -684,7 +687,7 @@ app.whenReady().then(async () => {
       ...stockSheet, json_path:'stock'+i, manual_edits:undefined, shared_edge_length_mm:i ? 12 : 0,
       item_count:2, stock_placements:[10,52].map(x=>({item_id:1,transformation:{translation:[x,20],rotation:0}}))
     }))};
-    layoutEditorApi.sync(); measurements.length=0; layoutEditorApi.toggle();
+    layoutEditorApi.sync(); measurements=[]; layoutEditorApi.toggle();
   `);
   const waitForWorker = async () => {
     for (let i=0; i<100; i++) {

@@ -1,8 +1,10 @@
 # Native Engine Integration
 
-This app now includes macOS-native Rust binaries copied from the `nesting` workspace:
+This app includes native Rust binaries built from the sibling `nesting` workspace:
 
 - `native/macos/bin/packing`
+- `native/linux/bin/packing`
+- `native/windows/bin/packing.exe`
 
 This is the recommended local approach for Electron:
 
@@ -22,14 +24,12 @@ Existing `run-sparrow`/`poll-sparrow`/`stop-sparrow` IPC channels and the live
 preview manifest key remain compatible. Engine info exposes `packingPath` and
 `exists.packing`, with the old field names retained as aliases.
 
-The checked-in Linux helper was renamed without rebuilding it; its capabilities
-are unchanged. Rebuild it on Linux to pick up recent engine changes.
 `npm run test:native-engine-name` checks launch paths for all platforms in
 development and packaged layouts, compatibility fields and packaging names.
 
 ## Mixed-size and DXF stock
 
-The macOS and Windows helpers support `--stock-barriers`. For rectangular
+The macOS, Windows and Linux helpers support `--stock-barriers`. For rectangular
 inventory with the same material label, the app sends usable `stock_lengths`
 (native X) and `stock_heights` (native Y, the width shown in the UI) per
 physical copy, plus `stock_margin`. The maximum usable height defines the
@@ -67,7 +67,7 @@ an explicit path to a rebuilt executable.
 
 ## Geometry Engine Backports
 
-The macOS arm64 and Windows x64 helpers include selected upstream jagua-rs
+The macOS arm64, Windows x64 and Linux x64 helpers include selected upstream jagua-rs
 improvements while retaining our existing input format and custom optimizer:
 
 - Native per-hazard early rejection, a faster collision collector, and cached
@@ -88,7 +88,7 @@ three inputs; this is not a prediction of total nesting time or layout quality.
 Verification included 66 native tests, the app's shared-edge suite (17 native
 scenarios), cutout nesting in all three sheet modes, previews, layout editing,
 and DXF export. The Windows helper was cross-compiled, not runtime-tested on
-Windows. Linux still needs rebuilding. The older Rust integration suite has
+Windows. The older Rust integration suite has
 pre-existing API drift, documented in `BACKPORTS.md`; it is not counted as a pass.
 
 ## Allow Exact Fits
@@ -122,14 +122,13 @@ Repeated copies reuse failed contact searches on unchanged sheets. The cache
 is per item type, resets when a part is added (new edges create new candidate
 positions), and never records interrupted searches. This prevents full sheets
 from consuming the budget repeatedly on multi-sheet jobs. Trial diagnostics
-report search counts, skipped repeats and deadline expiry. The macOS arm64 and
-Windows x64 helpers include this fix; Linux still needs rebuilding.
+report search counts, skipped repeats and deadline expiry.
 
 Rebuild the helper on each platform when shipping this feature. The app checks
 for the CLI capability before launching; older helpers use normal nesting,
 with the control disabled and an explanatory hint in Settings, rather than
-receiving an unknown flag or preventing a run. The Linux helper still
-needs rebuilding. Sources are in the sibling `nesting` repository.
+receiving an unknown flag or preventing a run. Sources are in the sibling
+`nesting` repository.
 
 Checks: `npm run test:exact-fit-assist` and
 `npm run test:exact-fit-assist:native`. The native test also accepts a helper
@@ -159,8 +158,7 @@ does not have to start constructing more sheets. Failed stop requests remain
 retryable in the UI, with polling restored.
 
 Checks: `npm run test:nesting-stop`, `npm run test:native-engine-name` and
-`npm run test:nesting-stop:native`. The macOS arm64 and Windows x64 helpers
-include the native changes; Linux needs a rebuild to interrupt initial planning.
+`npm run test:nesting-stop:native`.
 
 ## Experimental Cutout Nesting
 
@@ -216,7 +214,7 @@ its own source entities and layers. `npm run test:cutout-editing` covers this pa
 
 Rebuild the platform's existing packing helper with `--features live_svg` after
 updating the native source. The app probes `--help` and disables the setting on
-older helpers, including Linux builds that have not yet been rebuilt.
+older helpers.
 
 Verification: `npm run test:cutout-nesting` exercises the worker, native search,
 all sheet modes, inventory, transforms and DXF export. It also accepts an
@@ -407,8 +405,7 @@ line for runs with spacing (it could only ever read 0). Input
 DXF segments so sampled curve chords do not earn contact credit; only segments
 that also belong to the outer nesting contour are eligible. The log reports
 accepted moves and gained shared-edge length. This metric is not a machine
-cut-time estimate. macOS and Windows helpers include the new flag; Linux
-must be rebuilt before using it. The app checks support before requesting it.
+cut-time estimate. The app checks support before requesting it.
 
 From the Rust workspace:
 
@@ -431,9 +428,18 @@ cargo xwin build --release --target x86_64-pc-windows-msvc --bin packing --featu
 cp target/x86_64-pc-windows-msvc/release/packing.exe ../nesting-app/native/windows/bin/
 ```
 
-Rebuild the Linux helper on Linux with the same `cargo build` command, then
-copy `target/release/packing` into `native/linux/bin/`. Helpers for other
-platforms do not receive an engine fix until they are rebuilt too.
+Build the static Linux x64 helper from the Rust workspace on macOS or Linux:
+
+```bash
+rustup target add x86_64-unknown-linux-musl
+CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld cargo build --locked --release --target x86_64-unknown-linux-musl --bin packing --features live_svg
+install -m 755 target/x86_64-unknown-linux-musl/release/packing ../nesting-app/native/linux/bin/packing
+```
+
+Run `npm run preflight:linux-helpers` and `node scripts/test-sheet-stock-native.js`
+from the app repository on Linux x64. Both Snap builds package the checked-in
+helper, not the Rust source. Rebuild and commit each platform's binary when
+changing the engine.
 
 ## Running locally
 

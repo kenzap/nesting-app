@@ -207,6 +207,14 @@ sideloading without separate test signing.
 
 ### Ubuntu Snap build from GitHub
 
+For **automatic builds in Snapcraft**, connect the repository and select the
+branch containing `snap/snapcraft.yaml` and `snap/gui/kenzap-nesting.desktop`.
+The recipe builds the unpacked Electron app with Node 24, reads the version
+from `package.json`, and packages the checked-in Linux helper for amd64 only.
+Run `npm run test:snap-packaging` to check both Snap build configurations.
+
+### Manual Ubuntu Snap build in GitHub Actions
+
 The **Ubuntu Snap Build** workflow packages the app as an x64 Snap on a
 GitHub-hosted Ubuntu 24.04 runner. Like the Windows workflow, it is
 **manual-only** and does not publish to the Snap Store or GitHub Releases.
