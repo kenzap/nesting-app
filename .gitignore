@@ -70,4 +70,9 @@ input-samples
 
 package.json
 
-snap/
+# Snapcraft build output. The recipe and desktop launcher live in snap/.
+*.snap
+/parts/
+/stage/
+/prime/
+/.snapcraft/

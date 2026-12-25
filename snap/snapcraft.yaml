@@ -1,0 +1,62 @@
+name: kenzap-nesting
+title: Kenzap Nesting
+summary: Arrange DXF parts on sheets for cutting
+description: |
+  Optimize sheet layouts, adjust part positions and rotations, and export
+  the finished layouts as DXF or SVG files.
+adopt-info: kenzap-nesting
+license: Apache-2.0
+icon: assets/icon-square.png
+base: core24
+grade: stable
+confinement: strict
+
+# The bundled Linux packing helper is x86-64 only.
+platforms:
+  amd64:
+
+environment:
+  TMPDIR: $XDG_RUNTIME_DIR
+
+plugs:
+  shared-memory:
+    interface: shared-memory
+    private: true
+
+apps:
+  kenzap-nesting:
+    command: app/kenzap-nesting --no-sandbox
+    extensions: [gnome]
+    plugs:
+      - desktop
+      - desktop-legacy
+      - home
+      - x11
+      - wayland
+      - unity7
+      - network
+      - gsettings
+      - audio-playback
+      - pulseaudio
+      - opengl
+      - removable-media
+      - shared-memory
+
+parts:
+  kenzap-nesting:
+    plugin: nil
+    source: .
+    build-snaps: [node/24/stable]
+    build-packages: [ca-certificates, git, unzip]
+    override-build: |
+      set -eu
+      craftctl set version="$(node -p 'require("./package.json").version')"
+      ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --include=dev --no-audit --no-fund
+      npm run preflight:linux-helpers
+      # Only assemble the app here. Snapcraft creates the final snap.
+      ./node_modules/.bin/electron-builder --linux dir --x64 --publish never
+      test -x dist/linux-unpacked/kenzap-nesting
+      test -s dist/linux-unpacked/resources/app.asar
+      dist/linux-unpacked/resources/native/linux/bin/packing --help >/dev/null
+      mkdir -p "$CRAFT_PART_INSTALL/app"
+      cp -a dist/linux-unpacked/. "$CRAFT_PART_INSTALL/app/"

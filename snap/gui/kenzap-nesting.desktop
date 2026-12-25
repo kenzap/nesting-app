@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kenzap Nesting
+Comment=Arrange DXF parts on sheets for cutting
+Exec=kenzap-nesting %U
+Icon=${SNAP}/meta/gui/icon.png
+Terminal=false
+Categories=Utility;Engineering;
+StartupWMClass=kenzap-nesting
