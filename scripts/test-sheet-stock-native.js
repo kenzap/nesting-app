@@ -56,7 +56,11 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
         assert.deepEqual(strip.stock_placements, placed);
         assert.equal(strip.stock_margin, 10);
         assert.equal(saved.stock_margin, 10);
-      } else assert.equal(strip.stock_placements, undefined);
+      } else {
+        assert.deepEqual(strip.stock_placements, placed);
+        assert.deepEqual(strip.stock_shape, { outline: sheet.outline, voids: sheet.voids });
+        assert.deepEqual(saved.stock_shape, strip.stock_shape);
+      }
       assert.equal(placed.length, strip.item_count);
       for (const placement of placed) {
         const item = input.stock_items.find(entry => entry.id === placement.item_id);
@@ -70,8 +74,8 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
     const part = (w, h, demand, id = 0) => ({
       id, demand, allowed_orientations: [0], shape: { type: 'simple_polygon', data: rect(w, h) },
     });
-    const run = async (lengths, parts, margin = 0, spacing = 0) => {
-      const sheets = lengths.map((width, i) => ({ ...stock.sheetBySize({ width, height: 100 }), id: 's' + i }));
+    const run = async (lengths, parts, margin = 0, spacing = 0, heights = []) => {
+      const sheets = lengths.map((width, i) => ({ ...stock.sheetBySize({ width, height: heights[i] ?? 100 }), id: 's' + i }));
       const payload = { items: parts, settings: { exactFitAssist: true, workers: 1, rngSeed: 42 } };
       const frames = [];
       const result = await fillStock({ sheets, payload, margin, spacing, timeLimitSeconds: 1 },
@@ -83,6 +87,7 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
         assert.ok(sheet && !usedSlots.has(sheet.id), 'only available stock may be used');
         usedSlots.add(sheet.id);
         assert.equal(strip.sheet_width, sheet.width);
+        assert.equal(strip.strip_height, sheet.height);
         const shapes = [];
         for (const p of JSON.parse(fs.readFileSync(strip.json_path)).solution.layout.placed_items) {
           const item = parts[p.item_id - parts.length];
@@ -110,9 +115,74 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
     assert.equal(smaller.strips[0].stock_id, 's0');
     const partial = await run([100, 200], [part(250, 30, 1), part(175, 70, 2, 1), part(80, 75, 4, 2)], 4, 2);
     assert.deepEqual(partial.used, { 1: 1, 2: 1 });
+    const mixedWidths = await supportsStockBarriers(binary, true);
+    if (!process.argv[2] && ['darwin', 'win32'].includes(process.platform)) {
+      assert.ok(mixedWidths, 'the bundled helper must advertise mixed-width stock');
+    }
+    if (mixedWidths) {
+      const area = await run([160, 100], [part(80, 45, 1)], 3, 2, [60, 140]);
+      assert.deepEqual(area.strips.map(s => s.stock_id), ['s0'], 'prefer 9600 over 14000 mm2 despite extra length');
+      const stepped = await run([110, 110], [part(100, 90, 2), part(100, 50, 1, 1)], 5, 0, [60, 100]);
+      assert.deepEqual(stepped.used, { 0: 1, 1: 1 }, 'exact fits respect the blocked cap and margins');
+      const spaced = await run([170, 100], [part(85, 110, 2), part(75, 45, 2, 1)], 4, 3, [60, 125]);
+      assert.deepEqual(spaced.used, { 0: 1, 1: 2 }, 'tall parts cannot enter the narrow sheet');
+    }
+    const masks = await supportsStockBarriers(binary, true, true);
+    if (!process.argv[2] && ['darwin', 'win32'].includes(process.platform)) assert.ok(masks);
+    if (masks) {
+      const remnant = stock.sheetFromContours({ name:'two arms', quantity:2, contours:[{
+        outline:[[0,0],[150,0],[150,60],[60,60],[60,140],[0,140]],
+        holes:[rect(20,20,20,20)],
+      }] });
+      const full = stock.sheetBySize({ width: 110, height: 110 });
+      const pieces = [part(100,100,1), part(90,60,2,1), part(60,80,2,2)];
+      const budgets = [], previews = [];
+      const mixed = await fillStock({ sheets:[full,remnant], margin:5, timeLimitSeconds:2,
+        payload:{items:pieces, settings:{exactFitAssist:true,preferredAlignment:'top-right'}} }, {
+        executable:binary, supportsCutouts, isCancelled:()=>false, onStarted:b=>budgets.push(b),
+        onProgress:frame=>previews.push(frame),
+      });
+      assert.equal(budgets.length,1);
+      assert.ok(previews.length && previews.every(p=>p.is_preview && p.strips?.length));
+      assert.deepEqual(mixed.used,{0:1,1:2,2:2});
+      assert.deepEqual(mixed.strips.map(s=>s.stock_id),[full.id,remnant.id,remnant.id]);
+      const job = JSON.parse(fs.readFileSync(path.join(path.dirname(mixed.inputPath),'stock-barriers.json')));
+      assert.deepEqual(job.stock_masks,[null,0,0]);
+      assert.equal(job.stock_shapes.length,1);
+      for (const s of mixed.strips.slice(1)) {
+        assert.equal(s.stock_margin,0);
+        const material = Flatten.BooleanOperations.subtract(polygon(remnant.outline),polygon(remnant.voids[0]));
+        for (const p of s.stock_placements) {
+          const poly = polygon(transform(pieces[p.item_id-pieces.length].shape.data,p.transformation));
+          assert.ok(Flatten.BooleanOperations.subtract(poly,material).area()<1e-6);
+        }
+        assert.ok(Math.abs(s.density-10200/13400)<1e-9);
+      }
+      const donut = stock.sheetFromContours({contours:[{outline:rect(100,100),holes:[rect(8,8,46,46)]}]});
+      const blocked = await fillStock({sheets:[donut],timeLimitSeconds:1,
+        payload:{items:[part(95,95,1)],settings:{exactFitAssist:true}}}, {
+        executable:binary,supportsCutouts,isCancelled:()=>false,
+      });
+      assert.equal(blocked.strips.length,0,'a part cannot completely cover a void');
+      const angled = stock.sheetFromContours({contours:[{
+        outline:[[0,0],[400,0],[400,80],[180,300],[0,300]],
+        holes:[[[100,60],[160,90],[100,120],[40,90]],rect(50,40,220,40)],
+      }]});
+      const sloped = await fillStock({sheets:[angled],spacing:2,timeLimitSeconds:2,
+        payload:{items:[part(60,40,15)],settings:{preferredAlignment:'top-right'}}}, {
+        executable:binary,supportsCutouts,isCancelled:()=>false,
+      });
+      assert.ok(sloped.used[0]>=6,'non-contact solver fills a sloping remnant');
+      const usable = angled.voids.reduce((p,v)=>Flatten.BooleanOperations.subtract(p,polygon(v)),polygon(angled.outline));
+      for (const p of sloped.strips[0].stock_placements) {
+        const placed = polygon(transform(rect(60,40),p.transformation));
+        assert.ok(Flatten.BooleanOperations.subtract(placed,usable).area()<1e-6);
+      }
+    }
     // The contact plan wins almost immediately. Independent trial previews
     // must keep arriving without replacing the complete, validated result.
-    const stockSheets = [1250, 1700, 2000].map(width => stock.sheetBySize({ width, height: 1250 }));
+    const stockSheets = [1250, 1700, 2000].map((width, i) =>
+      stock.sheetBySize({ width, height: mixedWidths && i === 0 ? 1110 : 1250 }));
     const demand = [part(1050, 250, 6), part(610, 315, 10, 1)];
     for (const item of demand) item.allowed_orientations = [0, 90];
     let launched;

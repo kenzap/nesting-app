@@ -205,6 +205,15 @@ async function testExport() {
     assert.equal(response.success,true,response.error);
     assert.ok(hasChildAt(read(),5,20),'stock margin is not added twice');
     assert.equal((await stockMove(4)).success,false,'stock edits must respect the physical margin');
+    const stock_shape={outline:[[0,0],[450,0],[450,10],[80,10],[80,250],[0,250]],voids:[rect(42,22,3,3)]};
+    fs.writeFileSync(jsonPath,JSON.stringify({stock_shape,stock_margin:0,solution:{layout:{placed_items:[placed(2,20,20)]}}}));
+    assert.equal((await stockMove(40)).success,false,'export rejects a move completely covering a stock hole');
+    assert.equal((await stockMove(90)).success,false,'export rejects a move into a missing corner');
+    response=await exportDxf(null,{inputPath,outputDir:dir,includeSheetOutline:true,
+      strips:[{stock_id:'s1',json_path:jsonPath,sheet_width:450,strip_height:250,sheet_margin:0}]});
+    assert.equal(response.success,true,response.error);
+    const edges=read().entities.filter(e=>e.layer==='SHEET_BOUNDARY');
+    assert.deepEqual(edges.map(e=>e.vertices.length),[6,4],'export actual outline and void, not the bounding box');
     assert.equal(JSON.stringify({items,original}),source,'editing and export never rewrite nesting packages');
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }

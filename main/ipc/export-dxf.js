@@ -524,6 +524,10 @@ function processSheets({
 
       function buildSheetBoundaryEntities(frame) {
         if (!frame) return [];
+        if (frame.stock) return [frame.stock.outline, ...frame.stock.voids].map(ring => ({
+          type: 'LWPOLYLINE', layer: SHEET_BOUNDARY_LAYER.name, closed: true,
+          vertices: ring.map(([x, y]) => ({ x, y, z: 0 })),
+        }));
         return [{
           type: 'LWPOLYLINE',
           layer: SHEET_BOUNDARY_LAYER.name,
@@ -1450,6 +1454,7 @@ function processSheets({
           [id, { ...item, export: exportItems[id] }]));
         const editFrame = { width: Number(strip.sheet_width), height: Number(strip.strip_height),
           stockMargin: stripData.stock_margin,
+          stock: stripData.stock_shape,
           margin: Math.max(0, Number(strip.sheet_margin ?? exportSettings.sheetMargin) || 0) };
         const editSpacing = Math.max(0, Number(exportSettings.partSpacing) || 0);
         let placedItems, parts;
@@ -1479,6 +1484,7 @@ function processSheets({
               minY: 0,
               maxX: sheetWidth,
               maxY: sheetHeight,
+              stock: stripData.stock_shape,
             }
           : null;
 
@@ -1493,6 +1499,9 @@ function processSheets({
           const ty = rawTy + sheetMargin;
           const sourcePolygon = item.export?.polygon || item.shape.data;
           const transformed = applyTransform(sourcePolygon, rotation, tx, ty);
+          if (editFrame.stock && !placementEditor.onStock(transformed, editFrame.stock)) {
+            throw new Error('Placement outside DXF stock material');
+          }
           const pts = transformed[0] && transformed[transformed.length - 1] &&
             Math.abs(transformed[0][0] - transformed[transformed.length - 1][0]) < 0.01 &&
             Math.abs(transformed[0][1] - transformed[transformed.length - 1][1]) < 0.01

@@ -9,23 +9,24 @@ const { allows, transform } = require('../../shared/cutout-packages');
 // Each occurrence is a distinct physical copy. The engine may reorder slots,
 // skip empty sheets or replace the entire plan, so never infer IDs from output order.
 function stockSlots(sheets, margin, demand, limit) {
-  if (!sheets.every(s => s.kind === 'size' && s.height === sheets[0].height
+  if (!sheets.every(s => (s.kind === 'size' || s.kind === 'dxf' && s.outline)
       && s.material.toLowerCase() === sheets[0].material.toLowerCase())) return [];
   const slots = [];
   for (const sheet of sheets) {
-    if (sheet.width <= 2 * margin || sheet.height <= 2 * margin) continue;
+    if (!sheet.outline && (sheet.width <= 2 * margin || sheet.height <= 2 * margin)) continue;
     for (let i = 0; i < Math.min(sheet.quantity, demand) && slots.length < limit; i++) slots.push(sheet);
   }
   return slots;
 }
 
-function decodePlan(sheets, slots, items, margin) {
+function decodePlan(sheets, slots, items, sheetMargin) {
   const seen = new Set();
   const left = items.map(item => item.demand);
   return sheets.map(({ slot, placements }) => {
     const sheet = slots[slot];
     if (!Number.isInteger(slot) || !sheet || seen.has(slot) || !placements.length) throw new Error('Invalid stock slot');
     seen.add(slot);
+    const margin = sheet.outline ? 0 : sheetMargin;
     for (const { item_id: id, transformation: t } of placements) {
       const item = items[id];
       if (!item || --left[id] < 0 || !Number.isFinite(t.rotation) || !allows(item.allowed_orientations, t.rotation)
@@ -44,9 +45,21 @@ function decodePlan(sheets, slots, items, margin) {
 
 async function runStockBarriers({ directory, executable, slots, items, margin, spacing, seconds, settings, isCancelled, onStarted, preview }) {
   const input = path.join(directory, 'stock-barriers.json');
+  // DXF stock uses the material outline as drawn, not the rectangular inset.
+  const heights = slots.map(s => s.height - (s.outline ? 0 : 2 * margin));
+  const shapes = [], indexes = new Map();
+  const masks = slots.map(sheet => {
+    if (!sheet.outline) return null;
+    if (!indexes.has(sheet.id)) {
+      indexes.set(sheet.id, shapes.length);
+      shapes.push({ outline: sheet.outline, voids: sheet.voids });
+    }
+    return indexes.get(sheet.id);
+  });
   fs.writeFileSync(input, JSON.stringify({
-    name: 'stock', items, strip_height: slots[0].height - 2 * margin,
-    stock_margin: margin, stock_lengths: slots.map(s => s.width - 2 * margin),
+    name: 'stock', items, strip_height: Math.max(...heights), stock_heights: heights,
+    stock_margin: margin, stock_lengths: slots.map(s => s.width - (s.outline ? 0 : 2 * margin)),
+    ...(shapes.length ? { stock_masks: masks, stock_shapes: shapes } : {}),
   }));
   const args = ['--stock-barriers', '-i', input, '--global-time', String(seconds),
     '--min-item-separation', String(spacing), '--workers', String(Math.max(1, Math.trunc(Number(settings.workers) || 3))),

@@ -165,7 +165,7 @@
   // Test interiors directly instead of constructing a boolean intersection.
   // Boolean clipping repeatedly splits/relinks dense contours near contact;
   // the editor only needs to know whether any material would overlap.
-  function boundaryEntersMaterial(source, target) {
+  function boundaryEntersMaterial(source, target, outside = false) {
     const targetBox = target.box;
     for (const edge of source.edges) {
       const segment = edge.shape, { start, end } = segment;
@@ -183,8 +183,10 @@
         // Normalized rings keep material on the left, including hole walls.
         // Coincident edges with opposite directions are valid shared cuts;
         // the same direction means material on the same side (an overlap).
-        if (hits.length > 1 && hits[0].distanceTo(hits[1])[0] > EPS
-            && dx * (other.end.x - other.start.x) + dy * (other.end.y - other.start.y) > 0) return true;
+        if (hits.length > 1 && hits[0].distanceTo(hits[1])[0] > EPS) {
+          const sameSide = dx * (other.end.x - other.start.x) + dy * (other.end.y - other.start.y) > 0;
+          if (sameSide !== outside) return true;
+        }
         for (const point of hits) cuts.push(Math.max(0, Math.min(1,
           ((point.x - start.x) * dx + (point.y - start.y) * dy) / (length * length))));
       }
@@ -194,7 +196,8 @@
       for (let i = 1; i < cuts.length; i++) {
         if ((cuts[i] - cuts[i - 1]) * length <= EPS) continue;
         const t = (cuts[i] + cuts[i - 1]) / 2;
-        if (Flatten.ray_shoot(target, new Flatten.Point(start.x + dx * t, start.y + dy * t)) === Flatten.INSIDE) return true;
+        const side = Flatten.ray_shoot(target, new Flatten.Point(start.x + dx * t, start.y + dy * t));
+        if (side === (outside ? Flatten.OUTSIDE : Flatten.INSIDE)) return true;
       }
     }
     return false;
@@ -203,6 +206,31 @@
   function materialOverlaps(first, second) {
     if (first.edges.size > second.edges.size) [first, second] = [second, first];
     return boundaryEntersMaterial(first, second) || boundaryEntersMaterial(second, first);
+  }
+
+  const stockCache = new WeakMap();
+  function stockGeometry(stock) {
+    let geometry = stockCache.get(stock);
+    if (!geometry) {
+      const outer = polygon(stock.outline);
+      const voids = stock.voids.map(polygon);
+      const area = outer.area() - voids.reduce((sum, hole) => sum + hole.area(), 0);
+      if (!(area > 0)) throw new Error('Invalid stock geometry.');
+      geometry = { outer, voids, area };
+      stockCache.set(stock, geometry);
+    }
+    return geometry;
+  }
+
+  // Check full edges across concavities and both directions for enclosed voids.
+  function onStock(points, stock) {
+    const { outer, voids } = stockGeometry(stock);
+    const box = outer.box;
+    if (points.some(([x, y]) => x < box.xmin - EPS || x > box.xmax + EPS
+        || y < box.ymin - EPS || y > box.ymax + EPS)) return false;
+    const part = polygon(points);
+    if (boundaryEntersMaterial(part, outer, true)) return false;
+    return !voids.some(hole => !part.box.not_intersect(hole.box) && materialOverlaps(part, hole));
   }
 
   // Check only the moved copy. An existing solver result is never silently
@@ -222,6 +250,7 @@
       const points = transform(outline(item), placements[index]);
       if (points.some(([x, y]) => x < inset - EPS || y < inset - EPS
           || x > maxX + EPS || y > maxY + EPS)) return 'bounds';
+      if (frame.stock && !onStock(points, frame.stock)) return 'bounds';
       const moved = materialPolygon(item, placements[index]);
       for (let i = 0; i < placements.length; i++) {
         if (i === index) continue;
@@ -488,13 +517,14 @@
   function stats(placements, items, frame) {
     const hasPackages = Object.values(items).some(item => item.export?.cutout_children?.length);
     const area = placements.reduce((sum, placement) => sum + cutouts.materialArea(items[placement.item_id]), 0);
-    const usableArea = (frame.width - 2 * frame.margin) * (frame.height - 2 * frame.margin);
+    const usableArea = frame.stock ? stockGeometry(frame.stock).area
+      : (frame.width - 2 * frame.margin) * (frame.height - 2 * frame.margin);
     const itemCount = hasPackages ? placements.reduce((sum, p) => sum + cutouts.count(items[p.item_id].export), 0) : placements.length;
     return { item_count: itemCount, density: usableArea > 0 ? area / usableArea : 0 };
   }
 
   const api = { EDIT_VERSION, editableLayout, readPlacements, editsFor, applyEdits, transform, outline, rotationCenter, rotateEdit, validateMove, validateEdits,
-    prepareEdgeSnap, findEdgeSnap, stats };
+    prepareEdgeSnap, findEdgeSnap, stats, onStock };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NestPlacementEditor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

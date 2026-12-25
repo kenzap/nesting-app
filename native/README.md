@@ -27,23 +27,38 @@ are unchanged. Rebuild it on Linux to pick up recent engine changes.
 `npm run test:native-engine-name` checks launch paths for all platforms in
 development and packaged layouts, compatibility fields and packaging names.
 
-## Variable-length rectangular stock
+## Mixed-size and DXF stock
 
 The macOS and Windows helpers support `--stock-barriers`. For rectangular
-inventory with the same width (native Y) and material label, the app sends
-usable `stock_lengths` (native X) per physical copy, `stock_margin` and a
-common usable `strip_height`. The finite canvas grows by activating more
-available slots, never extending the final sheet. Each candidate is ranked
-by placed count, physical stock length, sheet count and occupied length.
-Global exploration and compression can move parts between active slots.
-The exact-contact candidate is validated separately at zero spacing.
+inventory with the same material label, the app sends usable `stock_lengths`
+(native X) and `stock_heights` (native Y, the width shown in the UI) per
+physical copy, plus `stock_margin`. The maximum usable height defines the
+canvas; static rectangular obstacles block the area above narrower sheets.
+Without `stock_heights`, all slots use `strip_height` as before.
+
+DXF remnants can share that canvas with rectangles. Each entry in
+`stock_masks` is null for a rectangle or indexes a reusable `stock_shapes`
+entry with an outer ring (`outline`) and holes (`voids`). DXF stock uses the
+outline as drawn, without a rectangular margin. The solver blocks both the
+missing area outside the outline and any holes. It counts only the actual
+material area for DXF stock. The saved `stock_shape` lets the layout editor
+and export recheck placements against the same boundaries.
+
+The solver tries small-area and large-area sheets first in separate passes.
+Global exploration and compression can move parts between active slots but
+cannot grow the inventory. Plans favor more placed parts, then less physical
+sheet area including margins, fewer sheets and shorter occupied length.
+Exact contacts at zero spacing, alignment and final validation all use
+each sheet's local dimensions.
 
 The stock process starts its own countdown. Each `STOCK` preview replaces
 the entire layout, since assignments can change. Live trials omit conflicting
 parts and do not enter final scoring. The final plan names the original zero-based slots, including when
 earlier slots went unused. The app restores margins, maps stock IDs and
-passes remaining demand to automatic nesting. Mixed widths, different
-material labels, DXF remnants and older helpers use sequential filling.
+passes remaining demand to automatic nesting. Different material labels
+still use sequential filling. Mixed widths require a helper advertising
+`stock_heights` in its help, and DXF stock requires `stock_masks`. Jobs
+without the corresponding helper support fall back to sequential filling.
 The existing limit of 200 stock copies per run still applies.
 
 Source: sibling `nesting/src/optimizer/stock.rs`. Run

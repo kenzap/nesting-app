@@ -12,6 +12,7 @@ const { fillSheet, stockStrip } = require('../utils/stock-fill');
 const { stockSlots, runStockBarriers } = require('../utils/stock-barriers');
 const { supportsStockBarriers } = require('./cutouts');
 const { normalizeList } = require('../../shared/sheet-stock');
+const { onStock, transform } = require('../../shared/placement-editor');
 
 const MAX_COPIES = 200;
 const PREVIEW_INTERVAL_MS = 200;
@@ -72,16 +73,24 @@ async function fillStock({ sheets, payload, spacing = 0, margin = 0, timeLimitSe
     return stockStrip(sheet, placed.map(p => ({ ...p, item_id: p.item_id + offset })), stockItems);
   }
   function saveStrip(sheet, placements, snapshot) {
+    if (sheet.outline) {
+      for (const p of placements) {
+        if (!onStock(transform(items[p.item_id].shape.data, p), sheet)) {
+          throw new Error('Placement outside DXF stock material');
+        }
+      }
+    }
     for (const { item_id: id } of placements) {
       items.find(item => item.id === id).demand -= 1;
       used[id] = (used[id] || 0) + 1;
     }
     const { json, strip } = snapshot || buildStrip(sheet, placements);
     const jsonPath = path.join(directory, `stock_${String(strips.length + 1).padStart(2, '0')}.json`);
-    if (sheet.kind === 'size') {
-      // Unlike automatic strips, stock coordinates already include the margin.
-      json.stock_margin = strip.stock_margin = margin;
-      strip.stock_placements = json.solution.layout.placed_items;
+    // Unlike automatic strips, stock coordinates already include the margin.
+    json.stock_margin = strip.stock_margin = sheet.outline ? 0 : margin;
+    strip.stock_placements = json.solution.layout.placed_items;
+    if (sheet.outline) {
+      json.stock_shape = strip.stock_shape = { outline: sheet.outline, voids: sheet.voids };
     }
     fs.writeFileSync(jsonPath, JSON.stringify(json));
     strips.push({ ...strip, index: strips.length, json_path: jsonPath });
@@ -89,7 +98,9 @@ async function fillStock({ sheets, payload, spacing = 0, margin = 0, timeLimitSe
   margin = Math.max(0, Number(margin) || 0);
   spacing = Math.max(0, Number(spacing) || 0);
   const slots = stockSlots(chosen, margin, items.reduce((n, item) => n + item.demand, 0), MAX_COPIES);
-  const barriers = slots.length && await supportsStockBarriers(executable);
+  const mixedWidths = slots.some(s => s.height !== slots[0].height);
+  const irregular = slots.some(s => s.kind === 'dxf');
+  const barriers = slots.length && await supportsStockBarriers(executable, mixedWidths, irregular);
   if (barriers && !isCancelled()) {
     const plan = await runStockBarriers({
       directory, executable, slots, items, margin, spacing, isCancelled, onStarted, settings: payload.settings || {},

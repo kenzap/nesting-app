@@ -46,6 +46,11 @@ assert.ok(dxf.voids.some(ring => ring.some(([x, y]) => x === 100 && y === 100)),
 assert.equal(stock.sheetFromContours({ contours: [{ outline: [[0, 0], [1, 1]] }] }), null);
 assert.equal(stock.materialArea(dxf), 1000 * 500 - 100 * 100 - 50 * 50);
 assert.match(stock.thumbnailSvg(dxf), /^<svg [^>]*viewBox=/);
+const withHole = hole => stock.sheetFromContours({ contours: [{ outline: rect(100, 100), holes: [hole] }] });
+assert.equal(withHole(rect(0.5, 0.5, 10, 10)).voids.length, 1, 'keep sub-mm holes');
+assert.equal(withHole([...rect(5, 5), [NaN, 0]]), null, 'invalid hole cannot become usable area');
+assert.equal(withHole(Array.from({ length: stock.MAX_RING_POINTS + 1 }, (_, i) => [i, i % 2])), null);
+assert.equal(stock.validSheet({ ...dxf, voids: Array(stock.MAX_VOIDS + 1).fill(rect(5, 5)) }), null);
 
 const list = [bySize, dxf, stock.sheetBySize({ width: 800, height: 600, material: 'AlMg3' })];
 assert.deepEqual(stock.sheetsFor(list, 's280gd').map(sheet => sheet.id), [bySize.id, dxf.id],
@@ -89,9 +94,23 @@ function fakeCutout(requests) {
   const requests = [];
   const short = { ...bySize, width: 500, quantity: 2 };
   assert.deepEqual(stockSlots([short, { ...short, width: 800, quantity: 1 }], 5, 5, 200).map(s => s.width), [500, 500, 800]);
-  assert.deepEqual(stockSlots([short, dxf], 0, 5, 200), []);
+  assert.deepEqual(stockSlots([short, dxf], 0, 5, 200), [short, short, dxf]);
+  const editor = require('../shared/placement-editor');
+  const notched = { outline: [[0,0],[100,0],[100,100],[55,100],[55,30],[45,30],[45,100],[0,100]],
+    voids: [rect(10, 10, 10, 10).reverse()] };
+  assert.equal(editor.onStock(rect(5, 5, 120, 10), notched), false, 'completely off the sheet');
+  assert.equal(editor.onStock(rect(80, 10, 5, 45), notched), false, 'all corners inside but edge crosses notch');
+  assert.equal(editor.onStock(rect(30, 30), notched), false, 'enclosed void');
+  assert.equal(editor.onStock(rect(25, 30, 20, 0), notched), true, 'contact on hole and outer edges');
+  const frame = { width: 100, height: 100, margin: 0, stock: notched };
+  const at = (x, y) => [{item_id:0, transformation:{translation:[x,y],rotation:0}}];
+  const parts = [{shape:{data:rect(30,30)}}];
+  assert.equal(editor.validateMove(at(0,0), 0, parts, frame), 'bounds');
+  assert.equal(editor.validateMove(at(60,0), 0, parts, frame), null);
+  assert.equal(editor.stats(at(60,0), parts, frame).density, 900/9200);
   assert.deepEqual(stockSlots([short, { ...short, material: short.material + 'B' }], 0, 5, 200), []);
-  assert.deepEqual(stockSlots([short, { ...short, height: short.height + 1 }], 0, 5, 200), []);
+  const wider = { ...short, height: short.height + 1, quantity: 1 };
+  assert.deepEqual(stockSlots([short, wider], 0, 5, 200), [short, short, wider]);
   const counts = [];
   const placements = await fillSheet(stock.sheetBySize({ width: 400, height: 200 }), items, {
     spacing: 5, margin: 10, runCutout: fakeCutout(requests),

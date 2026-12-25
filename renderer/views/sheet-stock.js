@@ -228,12 +228,13 @@
           holes: (shape.holes || []).map(hole => ring(hole.points)),
         }));
         const name = file.name.replace(/\.dxf$/i, '');
-        if (contours.some(contour => contour.outline.length > stock.MAX_RING_POINTS)
-            && !contours.some(contour => contour.outline.length >= 3 && contour.outline.length <= stock.MAX_RING_POINTS)) {
+        if (!contours.length) throw new Error(t('stock.noContour', { name: file.name }));
+        if (contours.some(c => c.holes.length > stock.MAX_VOIDS ||
+            [c.outline, ...c.holes].some(r => r.length > stock.MAX_RING_POINTS + 1))) {
           throw new Error(t('stock.tooDetailed', { name: file.name }));
         }
         const sheet = stock.sheetFromContours({ name, contours, quantity: 1, material: currentMaterial() });
-        if (!sheet) throw new Error(t('stock.noContour', { name: file.name }));
+        if (!sheet) throw new Error(t('nesting.invalidGeometry'));
         showDialog('add', sheet);
       } catch (error) {
         showMessage?.('warning', t('stock.failed', { message: error.message }));

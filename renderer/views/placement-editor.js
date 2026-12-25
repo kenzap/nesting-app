@@ -87,9 +87,10 @@
       rotationHandle.style.left = `${Math.max(viewport.left + 20, Math.min(viewport.right - 20, box.x + box.width / 2))}px`;
       rotationHandle.style.top = `${Math.max(viewport.top + 20, Math.min(viewport.bottom - 20, box.top - 26))}px`;
     }
-    // The editor enforces rectangular bounds, not DXF remnant outlines or voids.
+    // Never edit a legacy DXF result without its original material geometry.
     const editableStrip = strip => strip && !strip.is_preview && (strip.stock_id
-      ? strip.stock_kind === 'size' && Array.isArray(strip.stock_placements) && !!state.nestStockItems
+      ? (strip.stock_kind === 'size' || strip.stock_kind === 'dxf' && strip.stock_shape)
+        && Array.isArray(strip.stock_placements) && !!state.nestStockItems
       : !!state.nestRunId);
     const eligible = () => state.status === 'done' && !state.nestResult?.is_preview
       && editableStrip(currentStrip());
@@ -196,7 +197,8 @@
             const margin = Number(strip.sheet_margin) || 0;
             const width = strip.sheet_width_mode === 'fixed' ? Number(strip.sheet_width)
               : Number(strip.strip_width) + margin * 2;
-            const frame = { width, height: Number(strip.strip_height), margin, stockMargin: strip.stock_margin };
+            const frame = { width, height: Number(strip.strip_height), margin, stockMargin: strip.stock_margin,
+              stock: strip.stock_shape };
             if (!(width > margin * 2 && frame.height > margin * 2)) throw new Error(label('unavailable'));
             const editable = core.editableLayout(placements, sourceItems, strip.manual_edits, strip.manual_edits_version);
             editable.original.forEach(p => core.outline(editable.items[p.item_id]));
@@ -299,7 +301,11 @@
         const [x, y] = p.transformation.translation;
         return `<g data-placement-source-index="${id}" class="manual-placement${active && selection.has(id) ? ' selected' : ''}"><use href="#item_${Number(p.item_id)}" transform="translate(${x + margin} ${y + margin}) rotate(${p.transformation.rotation})" fill="${color?.fill || colors.partFill}" stroke="${color?.stroke || colors.partStroke}" color="${color?.stroke || colors.partStroke}" stroke-width="1"/></g>`;
       }).join('');
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -44 ${width + 160} ${height + 88}" width="${width + 160}" height="${height + 88}" data-sheet-width="${width}" data-sheet-height="${height}"><defs>${[...definitions.values()].join('')}<filter id="${GLOW_ID}" filterUnits="userSpaceOnUse" x="${-width}" y="${-height}" width="${width * 3}" height="${height * 3}"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="${width}" height="${height}" fill="${colors.background}" stroke="${colors.sheetStroke}" stroke-width="2" vector-effect="non-scaling-stroke"/><g transform="translate(0 ${height}) scale(1 -1)"><g id="items">${shapes}</g><g class="placement-selection-overlay" filter="url(#${GLOW_ID})" pointer-events="none"></g></g></svg>`;
+      const stock = model.frame.stock;
+      const missing = stock ? `<defs><pattern id="stockHatch" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0,0 L10,10" stroke="${colors.sheetStroke}"/></pattern></defs>
+        <path id="stock_voids" d="M0,0 H${width} V${height} H0 Z ${[stock.outline, ...stock.voids].map(path).join(' ')}"
+          fill="url(#stockHatch)" fill-rule="evenodd" stroke="${colors.sheetStroke}" vector-effect="non-scaling-stroke"/>` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -44 ${width + 160} ${height + 88}" width="${width + 160}" height="${height + 88}" data-sheet-width="${width}" data-sheet-height="${height}"><defs>${[...definitions.values()].join('')}<filter id="${GLOW_ID}" filterUnits="userSpaceOnUse" x="${-width}" y="${-height}" width="${width * 3}" height="${height * 3}"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="${width}" height="${height}" fill="${colors.background}" stroke="${colors.sheetStroke}" stroke-width="2" vector-effect="non-scaling-stroke"/><g transform="translate(0 ${height}) scale(1 -1)">${missing}<g id="items">${shapes}</g><g class="placement-selection-overlay" filter="url(#${GLOW_ID})" pointer-events="none"></g></g></svg>`;
     }
 
     function point(event, svg) {

@@ -657,9 +657,23 @@ app.whenReady().then(async () => {
   await evaluate('state.activeStripIndex=1;canvasView.showNestResult()');
   assert.equal(await evaluate('document.querySelector("#items use").getAttribute("href")'),'#item_0');
   await evaluate('state.activeStripIndex=2;canvasView.showNestResult()');
-  assert.deepEqual(await evaluate('editMenuStates.at(-1)'),{canEdit:false,active:false},'DXF remnants stay locked');
+  assert.deepEqual(await evaluate('editMenuStates.at(-1)'),{canEdit:false,active:false},'legacy DXF without geometry stays locked');
   await evaluate('state.activeStripIndex=0;canvasView.showNestResult()');
   assert.equal(await evaluate('document.getElementById("editLayout").disabled'),false);
+  await evaluate(`
+    state.nestRunId=null;
+    state.nestResult={strips:[{...stockSheet,stock_kind:'dxf',stock_margin:0,
+      manual_edits:undefined,stock_shape:{outline:[[0,0],[300,0],[300,80],[80,80],[80,200],[0,200]],
+        voids:[[[50,25],[60,25],[60,35],[50,35]]]}}]};
+    layoutEditorApi.sync();layoutEditorApi.toggle();
+  `);
+  await settle();
+  assert.equal(await evaluate('layoutEditorApi.isActive() && !!document.querySelector("#stock_voids")'), true);
+  await clickSheet(15,20);
+  await key('ArrowRight');
+  assert.deepEqual(await translations(),[],'arrow cannot push the part through a hole wall');
+  await key('ArrowLeft');
+  assert.deepEqual(await translations(),[[9,20]],'movement away from the void remains editable');
   console.log('Editor UI: movement, multi-selection, deselection, free rotation, snapping, exact angles, cancellation, bounds, undo/redo, zoom, and running-state guard passed.');
   app.quit();
 }).catch(error => { console.error(error); app.exit(1); });

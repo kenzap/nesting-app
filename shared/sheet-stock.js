@@ -45,15 +45,21 @@
 
   function cleanRing(ring) {
     if (!Array.isArray(ring)) return null;
-    const points = ring.map(point => [Number(point?.[0]), Number(point?.[1])])
-      .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
-      .map(([x, y]) => [round(x), round(y)]);
+    if (ring.some(p => !Number.isFinite(p?.[0]) || !Number.isFinite(p?.[1]))) return null;
+    const points = ring.map(([x, y]) => [round(x), round(y)]);
     // Drop repeats, including a closing point equal to the first.
     const unique = points.filter((p, i) => {
       const prev = points[(i + points.length - 1) % points.length];
       return i === 0 ? !(points.length > 1 && prev[0] === p[0] && prev[1] === p[1]) : !(prev[0] === p[0] && prev[1] === p[1]);
     });
-    return unique.length >= 3 && unique.length <= MAX_RING_POINTS && ringArea(unique) > 1 ? unique : null;
+    return unique.length >= 3 && unique.length <= MAX_RING_POINTS && ringArea(unique) > 1e-6 ? unique : null;
+  }
+
+  // Never turn a missing or unsupported cutout into usable material.
+  function cleanVoids(rings = []) {
+    if (!Array.isArray(rings) || rings.length > MAX_VOIDS) return null;
+    const cleaned = rings.map(cleanRing);
+    return cleaned.every(Boolean) ? cleaned : null;
   }
 
   const normalizeMaterial = value => String(value ?? '').trim().slice(0, 80);
@@ -85,9 +91,9 @@
       return { ...base, width, height, outline: null, voids: [] };
     }
     const outline = cleanRing(sheet.outline);
-    if (!outline) return null;
+    const voids = cleanVoids(sheet.voids);
+    if (!outline || ringArea(outline) <= 1 || !voids) return null;
     const box = bounds(outline);
-    const voids = (Array.isArray(sheet.voids) ? sheet.voids : []).map(cleanRing).filter(Boolean).slice(0, MAX_VOIDS);
     return { ...base, width: round(box.maxX), height: round(box.maxY), outline, voids };
   }
 
@@ -105,11 +111,10 @@
   // is the sheet, its holes and every other contour inside it are voids
   // (material already gone). The drawing is moved so its box starts at 0, 0.
   function sheetFromContours({ name = '', contours = [], quantity = 1, material = '', now = Date.now() }) {
-    const rings = (Array.isArray(contours) ? contours : [])
-      .map(contour => ({ outline: cleanRing(contour?.outline), holes: (contour?.holes || []).map(cleanRing).filter(Boolean) }))
-      .filter(contour => contour.outline)
-      .sort((a, b) => ringArea(b.outline) - ringArea(a.outline));
-    if (!rings.length) return null;
+    if (!Array.isArray(contours) || !contours.length) return null;
+    const rings = contours.map(c => ({ outline: cleanRing(c?.outline), holes: cleanVoids(c?.holes) }));
+    if (rings.some(c => !c.outline || !c.holes)) return null;
+    rings.sort((a, b) => ringArea(b.outline) - ringArea(a.outline));
     const [main, ...rest] = rings;
     const voids = [...main.holes, ...rest.map(contour => contour.outline).filter(ring => inside(ring[0], main.outline))];
     const box = bounds(main.outline);
@@ -163,7 +168,7 @@
   }
 
   const api = {
-    MAX_QUANTITY, MAX_RING_POINTS, validSheet, sheetBySize, sheetFromContours, sheetsFor, normalizeList,
+    MAX_QUANTITY, MAX_RING_POINTS, MAX_VOIDS, validSheet, sheetBySize, sheetFromContours, sheetsFor, normalizeList,
     consume, sameMaterial, normalizeMaterial, materialArea, thumbnailSvg, ringArea, inside, bounds,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
