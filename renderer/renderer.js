@@ -475,6 +475,7 @@ window.measureToolApi = measureToolApi;
 
 window.layoutEditorApi = window.NestPlacementEditorView.createPlacementEditorView({
   state, dom, canvasView: canvasViewApi,
+  measureSharedEdges: exportServiceApi.measureSharedEdges,
 });
 window.layoutEditorApi.bind();
 

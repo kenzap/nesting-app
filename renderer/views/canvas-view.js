@@ -763,6 +763,35 @@
       return sheetLabel;
     }
 
+    // Background measurements must not replace the SVG or cancel a live drag.
+    function refreshStats() {
+      const sheetIndex = state.activeStripIndex;
+      const strip = state.nestResult?.strips?.[sheetIndex];
+      if (!strip?.svg) return;
+      const t = globalScope.NestI18n.t;
+      const sheet = currentSheetConfig();
+      const placed = Number(strip.item_count) || 0;
+      const densityValue = displayStripDensity(strip, sheet);
+      const density = Number.isFinite(densityValue) ? `${(densityValue * 100).toFixed(1)}%` : null;
+      const usedWidth = formatLongLength(displayStripWidth(strip, sheet), measurementSystem());
+      const previewPrefix = strip.is_preview || state.nestResult.is_preview ? `${t('canvas.preview')} · ` : '';
+      const placementLabel = stripPlacementLabel(strip, sheetIndex);
+      setNestStatsTone('');
+      const partsText = placed > 0 || strip.manual_edits !== undefined ? ` · ${t('canvas.partsPlaced', { count: placed })}` : '';
+      const utilText = density ? ` · ${t('canvas.utilization', { value: density })}` : '';
+      const sharedLength = state.nestResult.total_shared_edge_length_mm;
+      // Parts can only share an edge when they may touch. With part spacing
+      // the total is always a meaningless 0, so leave it off the stats line.
+      const sharedStatApplies = !(Number(state.nestRunPartSpacing) > 0);
+      const sharedText = previewPrefix || !sharedStatApplies ? '' : ` · ${t('canvas.sharedEdgesTotal', {
+        value: state.nestResult.sharedEdgesPending ? '…' : Number.isFinite(sharedLength) && sharedLength >= 0
+          ? formatLength(sharedLength, { system: measurementSystem() })
+          : t('canvas.sharedEdgesUnavailable'),
+      })}`;
+      dom.nestStats.textContent = `${previewPrefix}${placementLabel}${partsText}${utilText} · ${t('canvas.widthValue', { value: usedWidth })}${sharedText}`;
+      dom.nestStats.title = dom.nestStats.textContent;
+    }
+
     // Central display function for a given sheet index.
     // Displays real solver geometry only. Missing results show a run/wait prompt,
     // never fabricated placements or statistics.
@@ -777,7 +806,6 @@
       if (state.nestResult?.strips?.length && !state.nestResult.strips[sheetIndex]) sheetIndex = 0;
       const strip = state.nestResult?.strips?.[sheetIndex] || null;
       if (strip?.svg) {
-        const sheet = currentSheetConfig();
         state.activeStripIndex = sheetIndex;
         const styled = styleStripSVG(strip.svg, strip);
         const previousIndex = dom.svgContainer.dataset.activeIndex;
@@ -816,26 +844,7 @@
         dom.svgContainer.style.display = 'grid';
         dom.emptyState.style.display = 'none';
         syncViewportEmptyState(false);
-        const placed = Number(strip.item_count) || 0;
-        const densityValue = displayStripDensity(strip, sheet);
-        const density = Number.isFinite(densityValue) ? `${(densityValue * 100).toFixed(1)}%` : null;
-        const usedWidth = formatLongLength(displayStripWidth(strip, sheet), measurementSystem());
-        const previewPrefix = strip.is_preview || state.nestResult.is_preview ? `${t('canvas.preview')} · ` : '';
-        const placementLabel = stripPlacementLabel(strip, sheetIndex);
-        setNestStatsTone('');
-        const partsText = placed > 0 || strip.manual_edits !== undefined ? ` · ${t('canvas.partsPlaced', { count: placed })}` : '';
-        const utilText = density ? ` · ${t('canvas.utilization', { value: density })}` : '';
-        const sharedLength = state.nestResult.total_shared_edge_length_mm;
-        // Parts can only share an edge when they may touch. With part spacing
-        // the total is always a meaningless 0, so leave it off the stats line.
-        const sharedStatApplies = !(Number(state.nestRunPartSpacing) > 0);
-        const sharedText = previewPrefix || !sharedStatApplies ? '' : ` · ${t('canvas.sharedEdgesTotal', {
-          value: Number.isFinite(sharedLength) && sharedLength >= 0
-            ? formatLength(sharedLength, { system: measurementSystem() })
-            : t('canvas.sharedEdgesUnavailable'),
-        })}`;
-        dom.nestStats.textContent = `${previewPrefix}${placementLabel}${partsText}${utilText} · ${t('canvas.widthValue', { value: usedWidth })}${sharedText}`;
-        dom.nestStats.title = dom.nestStats.textContent;
+        refreshStats();
         // Only touch the view when the SVG actually got swapped; see `recenter`.
         if (didSwap) applyZoom(recenter);
         else scheduleSheetDimensionBadgeSync();
@@ -1050,6 +1059,7 @@
     return {
       renderTabs,
       showNestResult,
+      refreshStats,
       stripPreviewSvg,
       applyZoom,
       zoomIn,

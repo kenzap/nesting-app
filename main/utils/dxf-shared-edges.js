@@ -73,7 +73,7 @@ function onOuterContour(edge, contour, tolerance) {
 }
 
 /** Remove only redundant straight outer edges; never union whole part polygons. */
-function removeSharedEdges(records, { transformPoint, signature, tolerance = CONTACT_TOLERANCE }) {
+function removeSharedEdges(records, { transformPoint, signature, tolerance = CONTACT_TOLERANCE, measureOnly = false }) {
   const byEntity = new Map();
   const groups = new Map();
   records.forEach((record, recordIndex) => {
@@ -91,7 +91,7 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
         minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y),
         remaining: [[0, length]], recordIndex };
     });
-    byEntity.set(recordIndex, edges);
+    if (!measureOnly) byEntity.set(recordIndex, edges);
     const key = JSON.stringify([signature(entity), entity.lineType || entity.lineTypeName || null]);
     if (!groups.has(key)) groups.set(key, []);
     for (const edge of edges) {
@@ -133,6 +133,7 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
     }
   }
 
+  if (measureOnly) return { removedLengthMm };
   const output = records.flatMap((record, index) => {
     if (!affectedEntities.has(index)) return [record];
     // Only affected polylines are split; all other entities pass through intact.

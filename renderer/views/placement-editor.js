@@ -1,7 +1,7 @@
 'use strict';
 
 (function definePlacementEditorView(root) {
-  function createPlacementEditorView({ state, dom, canvasView }) {
+  function createPlacementEditorView({ state, dom, canvasView, measureSharedEdges }) {
     const core = root.NestPlacementEditor;
     const label = (key, options = {}) => root.NestI18n.t(`layoutEditor.${key}`, { key: isMac ? 'Option' : 'Alt', ...options });
     const clone = value => JSON.parse(JSON.stringify(value));
@@ -13,6 +13,7 @@
     // the angle field and the rotation handle act on a single part only.
     const selection = new Set();
     let nudgeGroup = null;
+    let sharedTimer = null, measuring = false, sharedRevision = 0;
     let displayedStrip = null;
     let reportedResetAvailability = null;
     let reportedEditState = '';
@@ -97,6 +98,8 @@
 
     function sync() {
       if (result && result !== state.nestResult) {
+        clearTimeout(sharedTimer);
+        sharedTimer = null;
         cancelDrag();
         active = false; result = null; models.clear(); undo = []; redo = []; clearSelection(); drag = null;
       }
@@ -146,6 +149,65 @@
       sync();
     }
 
+    const knownLength = length => Number.isFinite(length) && length >= 0;
+
+    function sumSharedEdges() {
+      let total = 0;
+      for (const strip of result.strips) {
+        if (!knownLength(strip.shared_edge_length_mm)) return null;
+        total += strip.shared_edge_length_mm;
+      }
+      return total;
+    }
+
+    async function measureMissingSheets() {
+      sharedTimer = null;
+      if (measuring || !result?.sharedEdgesPending || result !== state.nestResult) return;
+      const snapshot = result;
+      const revision = sharedRevision;
+      const missing = snapshot.strips.flatMap((strip, index) => knownLength(strip.shared_edge_length_mm)
+        ? [] : [{ strip, index, edits: strip.manual_edits }]);
+      measuring = true;
+      try {
+        const lengths = await measureSharedEdges(missing.map(entry => entry.index));
+        if (snapshot !== result || snapshot !== state.nestResult || !snapshot.sharedEdgesPending) return;
+        missing.forEach(({ strip, edits }, i) => {
+          // A newer commit replaces the edits array. Keep other sheets' results.
+          if (strip.manual_edits !== edits || !knownLength(lengths[i])) return;
+          strip.shared_edge_length_mm = lengths[i];
+          if (!edits && models.has(strip)) models.get(strip).originalSharedLength = lengths[i];
+        });
+      } catch (error) {
+        console.warn('[Shared edges]', error.message);
+      } finally {
+        measuring = false;
+        if (result?.sharedEdgesPending && result === state.nestResult && sharedTimer === null) {
+          if (revision !== sharedRevision) {
+            void measureMissingSheets();
+          } else {
+            result.sharedEdgesPending = false;
+            result.total_shared_edge_length_mm = sumSharedEdges();
+            if (!result.strips.some(strip => strip.manual_edits !== undefined)) {
+              result.originalSharedLength = result.total_shared_edge_length_mm;
+            }
+            canvasView.refreshStats();
+          }
+        }
+      }
+    }
+
+    function scheduleSharedEdges(initial = false) {
+      sharedRevision++;
+      clearTimeout(sharedTimer);
+      sharedTimer = null;
+      const modified = result.strips.some(strip => strip.manual_edits !== undefined);
+      result.total_shared_edge_length_mm = !modified && knownLength(result.originalSharedLength)
+        ? result.originalSharedLength : sumSharedEdges();
+      result.sharedEdgesPending = (!initial || modified) && !knownLength(result.total_shared_edge_length_mm)
+        && spacing() === 0 && !!measureSharedEdges;
+      if (result.sharedEdgesPending) sharedTimer = setTimeout(measureMissingSheets, 150);
+    }
+
     function update(model) {
       model.placements = core.applyEdits(model.original, model.edits);
       const changed = JSON.stringify(model.edits) !== JSON.stringify(core.editsFor(model.original));
@@ -159,9 +221,7 @@
         model.strip.item_count = model.originalStats.item_count;
         model.strip.density = model.originalStats.density;
       }
-      const modified = [...models.values()].some(m => m.strip.manual_edits !== undefined);
-      // Solver shared-edge totals no longer describe an edited layout.
-      state.nestResult.total_shared_edge_length_mm = modified ? null : result.originalSharedLength;
+      model.strip.shared_edge_length_mm = changed ? null : model.originalSharedLength;
     }
 
     function commit(model, edits, group = null) {
@@ -171,7 +231,7 @@
       else undo.push({ model, before: clone(model.edits), after: clone(edits), group });
       if (undo.length > 100) undo.shift();
       redo = [];
-      model.edits = edits; update(model); draw();
+      model.edits = edits; update(model); scheduleSharedEdges(); draw();
     }
 
     async function enter() {
@@ -203,14 +263,20 @@
             const editable = core.editableLayout(placements, sourceItems, strip.manual_edits, strip.manual_edits_version);
             editable.original.forEach(p => core.outline(editable.items[p.item_id]));
             pending.push([strip, { strip, frame, ...editable,
+              originalSharedLength: strip.manual_edits === undefined ? strip.shared_edge_length_mm : null,
               placements: core.applyEdits(editable.original, editable.edits),
               originalStats: strip.manual_edits === undefined ? { density: strip.density, item_count: strip.item_count }
                 : core.stats(editable.original, editable.items, frame) }]);
           }
           pending.forEach(([strip, model]) => models.set(strip, model));
           result = snapshot;
-          if (!Object.hasOwn(result, 'originalSharedLength')) result.originalSharedLength = result.total_shared_edge_length_mm;
+          // A mixed job's solver total covers only the automatic sheets.
+          if (!Object.hasOwn(result, 'originalSharedLength')) {
+            result.originalSharedLength = result.strips.some(s => s.stock_id && !knownLength(s.shared_edge_length_mm))
+              ? null : result.total_shared_edge_length_mm;
+          }
           models.forEach(update);
+          scheduleSharedEdges(true);
         }
         if (root.measureToolApi?.isActive()) root.measureToolApi.toggle();
         active = true; clearSelection(); say('hint'); draw();
@@ -226,6 +292,7 @@
       if (!canReset() || !root.confirm(label('confirmReset'))) return false;
       cancelDrag();
       models.forEach(model => { model.edits = core.editsFor(model.original); update(model); });
+      scheduleSharedEdges();
       undo = []; redo = []; clearSelection(); draw(); say('hint');
       return true;
     }
@@ -489,6 +556,7 @@
       const entry = from.pop();
       if (!entry) return;
       to.push(entry); entry.model.edits = clone(entry[key]); update(entry.model);
+      scheduleSharedEdges();
       state.activeStripIndex = state.nestResult.strips.indexOf(entry.model.strip);
       clearSelection(); canvasView.renderTabs(); draw(); say('hint');
     }

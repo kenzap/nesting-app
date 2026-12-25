@@ -46,7 +46,10 @@ app.whenReady().then(async () => {
         {colors:{background:'white',sheetStroke:'gray',partFill:'lightblue',partStroke:'blue'}}) || '';
       window.dispatchEvent(new CustomEvent('nest-canvas-rendered'));
     }};
-    window.layoutEditorApi = NestPlacementEditorView.createPlacementEditorView({state,dom,canvasView});
+    window.measurements = [];
+    canvasView.refreshStats = () => { window.lastShared = state.nestResult.total_shared_edge_length_mm; };
+    window.layoutEditorApi = NestPlacementEditorView.createPlacementEditorView({state,dom,canvasView,
+      measureSharedEdges: indices => new Promise(resolve => measurements.push({indices,resolve}))});
     layoutEditorApi.bind(); document.getElementById('editLayout').click();
   `);
   await settle();
@@ -674,6 +677,45 @@ app.whenReady().then(async () => {
   assert.deepEqual(await translations(),[],'arrow cannot push the part through a hole wall');
   await key('ArrowLeft');
   assert.deepEqual(await translations(),[[9,20]],'movement away from the void remains editable');
+  // Hold worker results until the next edit to force stale replies and cross-sheet races.
+  await evaluate(`
+    layoutEditorApi.exit();
+    state.nestResult = {total_shared_edge_length_mm: 12, strips: [0,1].map(i=>({
+      ...stockSheet, json_path:'stock'+i, manual_edits:undefined, shared_edge_length_mm:i ? 12 : 0,
+      item_count:2, stock_placements:[10,52].map(x=>({item_id:1,transformation:{translation:[x,20],rotation:0}}))
+    }))};
+    layoutEditorApi.sync(); measurements.length=0; layoutEditorApi.toggle();
+  `);
+  const waitForWorker = async () => {
+    for (let i=0; i<100; i++) {
+      if (await evaluate('measurements.length')) return evaluate('measurements[0].indices');
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    throw new Error('Shared-edge worker was not called');
+  };
+  await clickSheet(15,20);
+  await key('ArrowRight'); await key('ArrowRight',{repeat:true});
+  assert.deepEqual(await waitForWorker(), [0], 'only the changed sheet needs measurement');
+  await evaluate('window.beforeMeasure=document.querySelector("svg");measurements.shift().resolve([20])');
+  assert.equal(await evaluate('lastShared'),32,'sum includes the untouched sheet');
+  assert.equal(await evaluate('beforeMeasure===document.querySelector("svg")'),true,'no canvas redraw on measurement');
+  await key('ArrowLeft');
+  assert.deepEqual(await waitForWorker(), [0]);
+  await evaluate('state.activeStripIndex=1;canvasView.showNestResult()');
+  await clickSheet(15,20); await key('Delete');
+  await new Promise(resolve => setTimeout(resolve, 220));
+  assert.equal(await evaluate('measurements.length'),1,'one worker at a time');
+  await evaluate('measurements.shift().resolve([0])');
+  assert.deepEqual(await waitForWorker(),[1],'the second sheet is not missed while measuring the first');
+  await evaluate('measurements.shift().resolve([0])');
+  assert.equal(await evaluate('lastShared'),0,'a zero total is valid');
+  await evaluate('document.getElementById("layoutEdit-undo").click()');
+  assert.equal(await evaluate('state.nestResult.total_shared_edge_length_mm'),12,'undo restores cached original sheet');
+  await evaluate('document.getElementById("layoutEdit-redo").click()');
+  assert.deepEqual(await waitForWorker(),[1]);
+  await resetLayout();
+  await evaluate('measurements.shift().resolve([99])');
+  assert.equal(await evaluate('state.nestResult.total_shared_edge_length_mm'),12,'late measurement cannot replace reset total');
   console.log('Editor UI: movement, multi-selection, deselection, free rotation, snapping, exact angles, cancellation, bounds, undo/redo, zoom, and running-state guard passed.');
   app.quit();
 }).catch(error => { console.error(error); app.exit(1); });

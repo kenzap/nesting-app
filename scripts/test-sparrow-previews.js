@@ -339,6 +339,13 @@ try {
   final.total_shared_edge_length_mm = null;
   view.showNestResult(0);
   assert.match(dom.nestStats.textContent, /canvas.sharedEdgesUnavailable/);
+  final.sharedEdgesPending = true;
+  view.refreshStats();
+  assert.match(dom.nestStats.textContent, /Shared edges \(total\): …/);
+  final.sharedEdgesPending = false;
+  final.total_shared_edge_length_mm = 17;
+  view.refreshStats();
+  assert.match(dom.nestStats.textContent, /Shared edges \(total\): 17 mm/);
   final.total_shared_edge_length_mm = 254;
   window.NestUnits.resolveMeasurementSystem = () => 'imperial';
   // The view captures the resolver, so instantiate another view for imperial units.

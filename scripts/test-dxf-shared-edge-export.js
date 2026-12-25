@@ -152,6 +152,28 @@ mod.exports.registerExportDxfIpc();
       assert.equal(parsed.entities.filter(e => e.layer === 'SHEET_BOUNDARY').length, 1);
       if (!removeSharedEdges) assert.ok(entities.every(e => e.shape), 'disabled leaves closed part contours intact');
     }
+    const changed = manual_edits => ({ json_path: jsonPath, sheet_width: 30, strip_height: 20,
+      manual_edits, manual_edits_version: 2, item_count: manual_edits.length });
+    const first = { sourceIndex: 0, translation: [0, 0], rotation: 0 };
+    const contacts = await estimate(null, { inputPath, sharedEdgesOnly: true, removeSharedEdges: false, strips: [
+      changed([first, { sourceIndex: 1, translation: [10, 3], rotation: 0 }]),
+      changed([first, { sourceIndex: 1, translation: [20, 0], rotation: 90 }]),
+      changed([first, { sourceIndex: 1, translation: [10.01, 0], rotation: 0 }]),
+      changed([first]), changed([]), {},
+    ] });
+    assert.ok(contacts.success, contacts.error);
+    assert.deepEqual(contacts.sharedLengths, [7, 10, 0, 0, 0, null], 'partial, rotated, separated, deleted and missing layouts');
+    const window = {
+      NestI18n: { t: key => key }, NestUnits: require('../shared/units'),
+      electronAPI: { estimateCutLength: payload => estimate(null, payload) },
+    };
+    vm.runInNewContext(fs.readFileSync(require.resolve('../renderer/services/export-service'), 'utf8'), { window });
+    const service = window.NestExportService.createExportService({
+      state: { nestInputPath: inputPath, sheets: [], nestResult: { strips: [
+        changed([first]), changed([first, { sourceIndex: 1, translation: [10, 4], rotation: 0 }]),
+      ] } },
+    });
+    assert.deepEqual(await service.measureSharedEdges([1]), [6], 'renderer sends just the requested edited sheet to the worker');
     // Exporting a subset keeps each sheet's number in its file name.
     const subset = await exportDxf(null, { outputDir: dir, inputPath, strips: [{ sheet_number: 3, index: 3,
       json_path: jsonPath, sheet_width: 20, strip_width: 20, strip_height: 10 }] });

@@ -66,6 +66,7 @@ function processSheets({
     includeSheetOutline,
     joinConnectedLinework,
     removeSharedEdges,
+    sharedEdgesOnly = false,
     exportFormat = 'dxf',
   }, estimateOnly) {
     try {
@@ -1436,6 +1437,7 @@ function processSheets({
       let fileCount = 0;
       const lengths = estimateOnly ? Array(strips.length).fill(null) : null;
       const pierces = estimateOnly ? Array(strips.length).fill(null) : null;
+      const sharedLengths = estimateOnly && sharedEdgesOnly ? Array(strips.length).fill(null) : null;
 
       for (let exportIndex = 0; exportIndex < strips.length; exportIndex++) {
         const strip = strips[exportIndex];
@@ -1562,6 +1564,7 @@ function processSheets({
             });
           }
 
+          if (sharedLengths) return;
           debugRows.push({
             item_id: placement.item_id,
             has_global_item: !!globalItemsById[placement.item_id],
@@ -1584,8 +1587,17 @@ function processSheets({
         });
 
         let removedSharedLengthMm = 0;
-        if (exportSettings.removeSharedEdges) {
-          const cleanup = removeDuplicateSharedEdges(sheetEntities, { transformPoint, signature: lineworkJoinSignature });
+        if (sharedLengths || exportSettings.removeSharedEdges) {
+          const cleanup = removeDuplicateSharedEdges(sheetEntities, {
+            transformPoint, signature: lineworkJoinSignature, measureOnly: !!sharedLengths,
+          });
+          // Measure potential savings even if the user's actual export keeps duplicates.
+          if (sharedLengths) {
+            if (parts.every(({ item }) => item?.shape?.data) && (parts.length || Number(strip.item_count) === 0)) {
+              sharedLengths[exportIndex] = cleanup.removedLengthMm;
+            }
+            continue;
+          }
           sheetEntities = cleanup.records;
           removedSharedLengthMm = cleanup.removedLengthMm;
           if (exportSettings.joinConnectedLinework && cleanup.affectedOwners.size) {
@@ -1654,6 +1666,7 @@ function processSheets({
         fileCount++;
       }
 
+      if (sharedLengths) return { success: true, sharedLengths };
       return estimateOnly ? { success: true, lengths, pierces } : { success: true, fileCount, outputDir, unlabeledCount };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code };

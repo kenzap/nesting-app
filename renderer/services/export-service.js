@@ -302,6 +302,15 @@
       };
     }
 
+    async function measureSharedEdges(indices) {
+      const geometry = exportGeometry();
+      const result = await globalScope.electronAPI.estimateCutLength({
+        ...geometry, strips: indices.map(i => geometry.strips[i]), sharedEdgesOnly: true,
+      });
+      if (!result.success) throw new Error(result.error);
+      return result.sharedLengths;
+    }
+
     // A cost estimate needs both a cutting speed and a machine rate.
     function hasPricing() {
       const { cutSpeed, machineRate } = getCurrentNestingSettings() || {};
@@ -670,6 +679,7 @@
 
     return {
       loadLastExportFolder,
+      measureSharedEdges,
       refreshUnits() {
         if (dom.exportModal?.classList.contains('open')) populateExportModal();
       },
