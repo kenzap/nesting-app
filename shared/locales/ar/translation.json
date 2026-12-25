@@ -330,6 +330,8 @@
     "emptyBeforeRun": "أضف قطع DXF وصفائح، ثم اضغط على تشغيل",
     "runToView": "اضغط على تشغيل لإنشاء تخطيط التعشيق",
     "sheetNumber": "الصفيحة {{number}}",
+    "previousSheet": "الصفيحة السابقة",
+    "nextSheet": "الصفيحة التالية",
     "sheetOf": "الصفيحة {{number}} من {{total}}",
     "preview": "معاينة",
     "testingSingleSheet": "التحقق من استيعاب جميع القطع في لوح واحد",

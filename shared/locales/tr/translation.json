@@ -306,6 +306,8 @@
     "emptyBeforeRun": "DXF parçaları ve levhaları ekleyip Çalıştır düğmesine basın",
     "runToView": "Yerleşim oluşturmak için Çalıştır düğmesine basın",
     "sheetNumber": "Levha {{number}}",
+    "previousSheet": "Önceki levha",
+    "nextSheet": "Sonraki levha",
     "sheetOf": "Levha {{number}} / {{total}}",
     "preview": "Önizleme",
     "testingSingleSheet": "Tek levhaya sığma kontrolü",

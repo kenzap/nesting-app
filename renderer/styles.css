@@ -1573,6 +1573,7 @@ body.platform-linux .linux-menubar {
 }
 
 .canvas-viewport {
+  anchor-name: --sheet-viewport;
   flex: 1;
   overflow: auto;
   position: relative;
@@ -1593,6 +1594,49 @@ body.platform-linux .linux-menubar {
 
 .canvas-viewport.dragging {
   cursor: grabbing;
+}
+
+/* Anchor outside the scroller so panning never moves the controls. */
+.sheet-arrow {
+  position: absolute;
+  position-anchor: --sheet-viewport;
+  top: anchor(center);
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 24px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--text-dim);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, background .15s, color .15s;
+}
+.sheet-arrow[hidden] { display: none; }
+.sheet-arrow-prev { inset-inline-start: 8px; }
+.sheet-arrow-next { inset-inline-end: 8px; }
+[dir="rtl"] .sheet-arrow svg { transform: scaleX(-1); }
+.sheet-arrows-visible .sheet-arrow, .sheet-arrow:focus-visible, .sheet-arrow:hover {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet-arrow:hover { background: var(--surface3); color: var(--text); }
+/* Light --surface3 equals the canvas background, which would hide the handle. */
+[data-theme="light"] .sheet-arrow:hover { background: var(--border); }
+.sheet-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.canvas-viewport:is(.dragging, .layout-dragging) ~ .sheet-arrow {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: none) {
+  .sheet-arrow { opacity: 1; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-arrow { transition: none; }
 }
 
 /* grid pattern */

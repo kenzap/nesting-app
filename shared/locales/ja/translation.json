@@ -306,6 +306,8 @@
     "emptyBeforeRun": "DXF パーツとシートを追加して、［実行］を押してください",
     "runToView": "［実行］を押してネスティングレイアウトを作成してください",
     "sheetNumber": "シート {{number}}",
+    "previousSheet": "前のシート",
+    "nextSheet": "次のシート",
     "sheetOf": "シート {{number}} / {{total}}",
     "preview": "プレビュー",
     "testingSingleSheet": "1枚の材料に収まるか確認中",

@@ -312,6 +312,8 @@
     "emptyBeforeRun": "Ajoutez des pièces DXF et des tôles, puis cliquez sur Lancer",
     "runToView": "Cliquez sur Lancer pour créer une imbrication",
     "sheetNumber": "Tôle {{number}}",
+    "previousSheet": "Tôle précédente",
+    "nextSheet": "Tôle suivante",
     "sheetOf": "Tôle {{number}} sur {{total}}",
     "preview": "Aperçu",
     "testingSingleSheet": "Vérification du placement sur une seule tôle",

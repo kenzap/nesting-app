@@ -306,6 +306,8 @@
     "emptyBeforeRun": "DXF-Teile und Tafeln hinzufügen und anschließend auf Starten klicken",
     "runToView": "Klicken Sie auf Starten, um eine Verschachtelung zu erstellen",
     "sheetNumber": "Tafel {{number}}",
+    "previousSheet": "Vorherige Tafel",
+    "nextSheet": "Nächste Tafel",
     "sheetOf": "Tafel {{number}} von {{total}}",
     "preview": "Vorschau",
     "testingSingleSheet": "Prüfung der Platzierung auf einem Blech",

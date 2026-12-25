@@ -41,6 +41,8 @@ const dom = {
   viewport: document.getElementById('viewport'),
   svgContainer: document.getElementById('svgContainer'),
   canvasTabs: document.getElementById('canvasTabs'),
+  previousSheet: document.getElementById('previousSheet'),
+  nextSheet: document.getElementById('nextSheet'),
   canvasZoom: document.getElementById('canvasZoom'),
   zoomLabel: document.getElementById('zoomLabel'),
   sheetDimensionBadge: document.getElementById('sheetDimensionBadge'),

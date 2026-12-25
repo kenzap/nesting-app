@@ -306,6 +306,8 @@
     "emptyBeforeRun": "Tambahkan komponen DXF dan lembar, lalu tekan Jalankan",
     "runToView": "Tekan Jalankan untuk membuat tata letak nesting",
     "sheetNumber": "Lembar {{number}}",
+    "previousSheet": "Lembar sebelumnya",
+    "nextSheet": "Lembar berikutnya",
     "sheetOf": "Lembar {{number}} dari {{total}}",
     "preview": "Pratinjau",
     "testingSingleSheet": "Memeriksa penempatan pada satu lembar",

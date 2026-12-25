@@ -312,6 +312,8 @@
     "emptyBeforeRun": "Añada piezas DXF y hojas, y pulse Ejecutar",
     "runToView": "Pulse Ejecutar para crear una distribución de piezas",
     "sheetNumber": "Hoja {{number}}",
+    "previousSheet": "Hoja anterior",
+    "nextSheet": "Hoja siguiente",
     "sheetOf": "Hoja {{number}} de {{total}}",
     "preview": "Vista previa",
     "testingSingleSheet": "Comprobando si las piezas caben en una hoja",

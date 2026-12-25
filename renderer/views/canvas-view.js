@@ -670,6 +670,32 @@
       sheetBadgeFrame = requestAnimationFrame(syncSheetDimensionBadge);
     }
 
+    let arrowTimer;
+    function revealSheetArrows() {
+      if (!dom.canvasArea || !(state.nestResult?.strips?.length > 1)) return;
+      dom.canvasArea.classList.add('sheet-arrows-visible');
+      clearTimeout(arrowTimer);
+      arrowTimer = setTimeout(() => dom.canvasArea.classList.remove('sheet-arrows-visible'), 1800);
+    }
+
+    function syncSheetArrows(index, count) {
+      if (dom.previousSheet) dom.previousSheet.hidden = index <= 0 || count < 2;
+      if (dom.nextSheet) dom.nextSheet.hidden = index >= count - 1;
+    }
+
+    function selectSheet(index) {
+      if (!state.nestResult?.strips?.[index]) return;
+      state.activeStripIndex = index;
+      renderTabs();
+      dom.canvasTabs.querySelectorAll('.canvas-tab')[index]?.scrollIntoView({
+        behavior: 'smooth', inline: 'center', block: 'nearest',
+      });
+      showNestResult(index);
+      // Measurements belong to the previous sheet's coordinate system.
+      globalScope.measureToolApi?.resetMeasurement?.();
+      revealSheetArrows();
+    }
+
     // Reconciles the sheet tab row with the current solver result.
     //
     // Key invariant: we DO NOT recreate tab buttons unless the strip count
@@ -682,12 +708,14 @@
       const t = globalScope.NestI18n.t;
       if (!state.nestResult?.strips?.length) {
         dom.canvasTabs.innerHTML = '';
+        syncSheetArrows(0, 0);
         return;
       }
 
       const stripCount = state.nestResult.strips.length;
       const activeIndex = Math.min(state.activeStripIndex || 0, Math.max(0, stripCount - 1));
       state.activeStripIndex = activeIndex;
+      syncSheetArrows(activeIndex, stripCount);
 
       // Walk the existing buttons in-place. Add missing tail buttons, remove
       // extras if compress collapsed sheets, update the active class. The
@@ -695,22 +723,13 @@
       // count grew — never on a same-count re-poll.
       const existing = Array.from(dom.canvasTabs.querySelectorAll('.canvas-tab'));
       const initialCount = existing.length;
+      if (initialCount < 2 && stripCount > 1) revealSheetArrows();
 
       for (let i = initialCount; i < stripCount; i++) {
         const btn = document.createElement('button');
         btn.className = 'canvas-tab';
         btn.textContent = t('canvas.sheetNumber', { number: i + 1 });
-        btn.addEventListener('click', () => {
-          dom.canvasTabs.querySelectorAll('.canvas-tab').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          state.activeStripIndex = i;
-          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-          showNestResult(i);
-          // Ruler is placed in sheet-mm coords, which don't map meaningfully
-          // across different sheets — clear the current measurement so it
-          // doesn't hover on top of parts it wasn't drawn against.
-          window.measureToolApi?.resetMeasurement?.();
-        });
+        btn.addEventListener('click', () => selectSheet(i));
         dom.canvasTabs.appendChild(btn);
         existing.push(btn);
       }
@@ -982,6 +1001,9 @@
     // applyZoom, while mousedown/mousemove/mouseup on the viewport implement click-drag panning.
     // Also re-applies zoom on window resize so the fit scale stays accurate.
     function bind() {
+      dom.previousSheet.addEventListener('click', () => selectSheet(state.activeStripIndex - 1));
+      dom.nextSheet.addEventListener('click', () => selectSheet(state.activeStripIndex + 1));
+      dom.canvasArea.addEventListener('pointermove', revealSheetArrows);
       dom.zoomIn.addEventListener('click', zoomIn);
       dom.zoomOut.addEventListener('click', zoomOut);
       dom.fitView.addEventListener('click', fitView);

@@ -318,6 +318,8 @@
     "emptyBeforeRun": "Dodaj części DXF i arkusze, a następnie naciśnij Uruchom",
     "runToView": "Naciśnij Uruchom, aby utworzyć rozkład części",
     "sheetNumber": "Arkusz {{number}}",
+    "previousSheet": "Poprzedni arkusz",
+    "nextSheet": "Następny arkusz",
     "sheetOf": "Arkusz {{number}} z {{total}}",
     "preview": "Podgląd",
     "testingSingleSheet": "Sprawdzanie, czy detale zmieszczą się na jednym arkuszu",

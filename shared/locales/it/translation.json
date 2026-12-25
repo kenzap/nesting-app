@@ -312,6 +312,8 @@
     "emptyBeforeRun": "Aggiungi parti DXF e fogli, quindi premi Avvia",
     "runToView": "Premi Avvia per creare un layout di nesting",
     "sheetNumber": "Foglio {{number}}",
+    "previousSheet": "Foglio precedente",
+    "nextSheet": "Foglio successivo",
     "sheetOf": "Foglio {{number}} di {{total}}",
     "preview": "Anteprima",
     "testingSingleSheet": "Verifica del posizionamento su una sola lamiera",

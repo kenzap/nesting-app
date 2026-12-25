@@ -306,6 +306,8 @@
     "emptyBeforeRun": "DXF पार्ट्स और शीट जोड़ें, फिर चलाएँ दबाएँ",
     "runToView": "नेस्टिंग लेआउट बनाने के लिए चलाएँ दबाएँ",
     "sheetNumber": "शीट {{number}}",
+    "previousSheet": "पिछली शीट",
+    "nextSheet": "अगली शीट",
     "sheetOf": "शीट {{number}} / {{total}}",
     "preview": "पूर्वावलोकन",
     "testingSingleSheet": "एक शीट में सभी पुर्ज़े समाने की जाँच",

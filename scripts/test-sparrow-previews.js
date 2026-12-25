@@ -26,6 +26,7 @@ const canvasSource = fs.readFileSync(path.join(root, 'renderer/views/canvas-view
 assert.ok(canvasSource.includes('      renderTabs,\n'));
 const window = {
   dispatchEvent() {},
+  addEventListener() {},
   NestHelpers: {},
   NestCutoutPackages: require('../shared/cutout-packages'),
   NestPartColors: require('../renderer/utils/part-colors'),
@@ -63,10 +64,14 @@ const document = { documentElement: { getAttribute: () => 'dark' }, createElemen
 } };
 vm.runInNewContext(canvasSource.replace('      renderTabs,\n', '      sheetDimensionLabel,\n      displayStripWidth,\n      stripPlacementLabel,\n      styleStripSVG,\n      quickSvgHash,\n      renderTabs,\n'), {
   window, document, CustomEvent, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+  setTimeout: () => 1, clearTimeout() {},
   DOMParser: class { parseFromString() { return { querySelector: () => null }; } },
 });
 const state = { zoom: 1, sheets: [{ width: 2500, height: 1250, widthMode: 'fixed' }] };
 const dom = {
+  previousSheet: document.createElement(), nextSheet: document.createElement(),
+  zoomIn: document.createElement(), zoomOut: document.createElement(), fitView: document.createElement(),
+  canvasArea: document.createElement(),
   canvasTabs: { querySelectorAll: () => buttons, appendChild: button => buttons.push(button) },
   svgContainer: { innerHTML: '', style: {}, dataset: {}, querySelector: () => null },
   emptyState: { style: {} },
@@ -77,6 +82,7 @@ const view = window.NestCanvasView.createCanvasView({
   state, dom, setNestStatsTone() {}, syncViewportEmptyState() {},
   getCurrentNestingSettings: () => ({ sheetMargin: 10 }),
 });
+view.bind();
 
 const badge = view.sheetDimensionLabel({ getAttribute: name => ({
   'data-sheet-width': '3000', 'data-sheet-height': '1250',
@@ -143,6 +149,13 @@ try {
   state.nestResult = sharedTrial;
   view.renderTabs();
   assert.equal(buttons.length, 2, 'both tabs must exist before completion');
+  assert.ok(dom.previousSheet.hidden && !dom.nextSheet.hidden);
+  dom.nextSheet.click();
+  assert.equal(state.activeStripIndex, 1);
+  assert.ok(!dom.previousSheet.hidden && dom.nextSheet.hidden);
+  dom.previousSheet.click();
+  assert.equal(state.activeStripIndex, 0);
+  assert.ok(dom.previousSheet.hidden && !dom.nextSheet.hidden);
   assert.equal(buttons[1].textContent, 'Sheet 2');
   const secondTab = buttons[1];
   state.activeStripIndex = 1;
@@ -175,6 +188,7 @@ try {
   assert.equal(buttons.length, 3);
   assert.equal(buttons[2].textContent, 'Sheet 3');
   assert.equal(state.activeStripIndex, 1);
+  assert.ok(!dom.previousSheet.hidden && !dom.nextSheet.hidden);
 
   const thirdTab = buttons[2];
   state.activeStripIndex = 2;
