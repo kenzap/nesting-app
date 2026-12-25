@@ -851,6 +851,12 @@ body.platform-linux .linux-menubar {
   cursor: pointer;
   flex: 0 0 auto;
 }
+.drop-zone[hidden] { display: none; }
+.drop-zone[hidden].drag-over + .file-list {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -3px;
+  background: var(--accent-glow);
+}
 .drop-zone:hover, .drop-zone.drag-over {
   border-color: var(--accent);
   background: var(--accent-glow);

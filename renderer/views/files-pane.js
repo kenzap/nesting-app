@@ -133,6 +133,14 @@
       });
     }
 
+    function syncDropZone() {
+      // Measure with the prompt present, even when hiding it freed enough
+      // space for the last row. Otherwise the prompt can toggle on resize.
+      const { dropZone, fileList } = dom;
+      dropZone.hidden = false;
+      dropZone.hidden = !!fileList.childElementCount && fileList.scrollHeight > fileList.clientHeight;
+    }
+
     // Rebuilds the DXF files sidebar so it matches current state.
     // Shows each file's shape count, size, and total qty, wires up the ✕ remove buttons,
     // and disables the Clear button when the list is empty.
@@ -225,7 +233,7 @@
 
       syncFileColors();
       updateTotals();
-      dom.dropZone.style.display = 'flex';
+      syncDropZone();
       window.dispatchEvent(new CustomEvent('nest-parts-changed'));
       window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
     }
@@ -286,6 +294,7 @@
     // Wires the Clear-all button and the Add-file button to their respective actions.
     // In Electron the Add-file button opens the native file picker; in the browser it loads three demo files.
     function bind() {
+      new ResizeObserver(syncDropZone).observe(dom.fileList.parentElement);
       dom.clearFilesBtn?.addEventListener('click', () => {
         if (!state.files.length) return;
         state.files = [];
