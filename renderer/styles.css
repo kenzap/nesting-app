@@ -588,18 +588,8 @@ body.platform-linux .linux-menubar {
 .sidebar-actions { display: flex; gap: 4px; }
 
 /* ── Parts history — button + popover ──────────────────── */
-.parts-history-btn { position: relative; }
 .parts-history-btn:disabled { opacity: 0.35; pointer-events: none; }
 .parts-history-btn.active { background: var(--accent-glow); color: var(--accent); }
-.parts-history-btn .parts-history-dot {
-  position: absolute; top: 4px; right: 4px;
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent);
-  border: 1.5px solid var(--surface);
-  opacity: 0;
-  transition: opacity 120ms;
-}
-.parts-history-btn.has-history .parts-history-dot { opacity: 1; }
 
 .parts-history-popover {
   position: fixed;
@@ -862,7 +852,7 @@ body.platform-linux .linux-menubar {
   background: var(--accent-glow);
   color: var(--accent);
 }
-.drop-icon { opacity: .45; transition: opacity .15s; }
+.drop-icon { opacity: .8; transition: opacity .15s; }
 /* Files dragged over the Sheets section become sheets (renderer.js
    bindDragAndDrop): the section shows it as the parts drop zone does. */
 .sheets-section { position: relative; }
@@ -882,7 +872,7 @@ body.platform-linux .linux-menubar {
   pointer-events: none;
   z-index: 2;
 }
-.drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { opacity: .8; }
+.drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { opacity: 1; }
 
 /* File list */
 .file-list, .sheet-list {

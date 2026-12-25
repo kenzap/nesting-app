@@ -131,10 +131,8 @@
       btn.title = t('history.title');
       btn.innerHTML = `
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-          <path d="M2 7a5 5 0 1 0 1.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/>
-          <path d="M2 2v3h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span class="parts-history-dot" aria-hidden="true"></span>`;
+          <path d="M2 7a5 5 0 1 0 5-5 5.4 5.4 0 0 0-3.74 1.52L2 4.8M2 2v2.8h2.8M7 4.4V7l1.9 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
       btn.addEventListener('click', (event) => {
         event.stopPropagation();
         if (popoverOpen) closePopover();
@@ -154,7 +152,6 @@
       dom.partsHistoryBtn.title = disabled
         ? t('history.none')
         : t('history.withCount', { count });
-      dom.partsHistoryBtn.classList.toggle('has-history', !disabled);
       dom.partsHistoryBtn.classList.toggle('active', popoverOpen);
     }
 
