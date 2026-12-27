@@ -330,6 +330,7 @@
       }
       const measurementSystem = resolveMeasurementSystem(state.settings?.measurementSystem);
       document.documentElement.dataset.measurementSystem = measurementSystem;
+      document.documentElement.dataset.runStatus = state.settings?.runStatusStyle || SETTINGS_DEFAULTS.runStatusStyle;
       globalScope.dispatchEvent(new CustomEvent('nest-units-changed', {
         detail: { measurementSystem },
       }));

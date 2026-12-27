@@ -34,7 +34,7 @@ assert.equal(formatDuration(60), '1:00');
 assert.equal(formatDuration(3725), '1:02:05');
 assert.equal(formatDuration(-3), '0:00');
 
-// A fake status chip: the dot, the label, classes and the title.
+// A fake status chip: the label, classes, the progress line and the title.
 function classList() {
   const names = new Set();
   return {
@@ -46,13 +46,13 @@ function classList() {
   };
 }
 const style = {};
-const dot = { classList: classList(), style: { setProperty: (k, v) => { style[k] = v; }, removeProperty: k => { delete style[k]; } } };
 const label = { textContent: 'Running…' };
 const chip = {
+  style: { setProperty: (k, v) => { style[k] = v; }, removeProperty: k => { delete style[k]; } },
   classList: classList(),
   title: undefined,
   removeAttribute(name) { if (name === 'title') this.title = undefined; },
-  querySelector: selector => (selector === '.status-dot' ? dot : label),
+  querySelector: () => label,
 };
 const state = { status: 'running' };
 let clock = 1000;
@@ -98,14 +98,14 @@ assert.equal(intervals, 1, 'automatic setup does not start an extra timer');
 clock += 10_000;
 window.fire('nest-run-optimizing');
 assert.equal(label.textContent, '0:50 left');
-assert.ok(chip.classList.contains('counting') && dot.classList.contains('timed'));
-assert.equal(style['--run-progress'], '0.167turn', 'the pie already shows the setup time used');
+assert.ok(chip.classList.contains('counting'));
+assert.equal(style['--run-progress'], '0.167', 'the line already shows the setup time used');
 assert.equal(intervals, 2, 'automatic nesting starts its own countdown');
 
 clock += 8_400;
 countdown.render();
 assert.equal(label.textContent, '0:42 left');
-assert.equal(style['--run-progress'], '0.307turn', 'the pie fills with elapsed time');
+assert.equal(style['--run-progress'], '0.307', 'the line fills with elapsed time');
 
 // setStatus('running') rewrites the label (polls, language change); the
 // countdown draws over it again.
@@ -117,7 +117,7 @@ assert.equal(label.textContent, '0:42 left');
 clock += 42_000;
 countdown.render();
 assert.equal(label.textContent, 'Finishing…');
-assert.ok(!chip.classList.contains('counting') && !dot.classList.contains('timed'));
+assert.ok(!chip.classList.contains('counting'));
 assert.equal(style['--run-progress'], undefined);
 
 // The run ends: the chip is setStatus()'s again.
@@ -172,4 +172,4 @@ window.fire('nest-run-started', { seconds: 60 });
 window.fire('nest-run-optimizing');
 assert.equal(label.textContent, 'Idle');
 
-console.log('Run countdown: preparing, setup time counted, time left, pie progress, redraws, finishing, long setups, stopping, early-stop hint and cleanup passed.');
+console.log('Run countdown: preparing, setup time counted, time left, progress line, redraws, finishing, long setups, stopping, early-stop hint and cleanup passed.');

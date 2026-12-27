@@ -84,6 +84,14 @@ async function testSettings() {
   assert.equal(speed.dataset.stepperStep, '100');
   await modal.persistCurrentSettings();
   assert.equal(state.settings.cutSpeed, 254);
+
+  // The remembered lead has no field here; saving the dialog keeps it.
+  Object.assign(state.settings, { leadType: 'arc', leadLength: 4.5 });
+  await modal.persistCurrentSettings();
+  assert.deepEqual([state.settings.leadType, state.settings.leadLength], ['arc', 4.5]);
+  const lead = ({ leadType, leadLength, matchIdentical }) => [leadType, leadLength, matchIdentical];
+  assert.deepEqual(lead(NestSettings.normalizeSettings({})), ['', 3, false]);
+  assert.deepEqual(lead(NestSettings.normalizeSettings({ leadType: 'none', leadLength: 0 })), ['', 3, false]);
 }
 
 // Capture the HTML passed to Electron without opening the system print dialog.
@@ -206,6 +214,20 @@ async function testPrinting() {
   delete state.nestResult.strips[0].strip_height;
   await open();
   assert.equal(dom.exportSingleSize.textContent, '900 × 2000 mm', 'legacy results use the configured height');
+
+  // Matching comes from the Machine setting for every sheet with cut options.
+  const cam = { leadType: 'arc', leadLength: 3 };
+  state.nestResult = { strips: [{ strip_width: 50, strip_height: 80, item_count: 1, cam },
+    { strip_width: 50, strip_height: 80, item_count: 1 }] };
+  for (const matchIdentical of [true, false]) {
+    state.settings.matchIdentical = matchIdentical;
+    await open();
+    dom.printReportBtn.click();
+    await new Promise(setImmediate);
+    assert.equal(payload.strips[0].cam.matchIdentical, matchIdentical);
+    assert.equal(payload.strips[1].cam, undefined);
+  }
+  assert.deepEqual(cam, { leadType: 'arc', leadLength: 3 }, 'the sheet itself is unchanged');
 }
 
 testSettings().then(testPrinting).then(() => console.log('cut estimate settings and print flow passed'));

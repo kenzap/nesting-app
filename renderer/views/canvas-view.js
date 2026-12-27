@@ -8,7 +8,7 @@
     setNestStatsTone,
     syncViewportEmptyState,
   }) {
-    const { resolveMeasurementSystem, formatDimensions, formatLongLength, formatLength } = globalScope.NestUnits;
+    const { resolveMeasurementSystem, formatDimensions, formatLength } = globalScope.NestUnits;
     const FIT_INSET_X = 40;
     const FIT_INSET_Y = 28;
     const SVG_PREVIEW_MARGIN_X = 80;
@@ -171,7 +171,7 @@
     // Re-derive utilisation against the visible outer sheet whenever fixed
     // dimensions or sheet margins make it larger than Sparrow's usable area.
     function displayStripDensity(strip, sheet = currentSheetConfig()) {
-      if (!strip) return null;
+      if (strip?.density == null) return null; // unknown, not 0%
       const rawDensity = Number(strip?.density);
       if (!Number.isFinite(rawDensity)) return null;
 
@@ -191,6 +191,20 @@
       const outerArea = targetWidth * outerHeight;
       if (!Number.isFinite(outerArea) || outerArea <= 0) return rawDensity;
       return usedArea / outerArea;
+    }
+
+    // Share of all sheets' area the parts take up, or null while unknown.
+    function materialUse() {
+      let used = 0;
+      let total = 0;
+      for (const strip of state.nestResult?.strips || []) {
+        const area = displayStripWidth(strip) * Number(stripSheetConfig(strip).height);
+        const density = displayStripDensity(strip);
+        if (!(area > 0) || !Number.isFinite(density)) return null;
+        used += density * area;
+        total += area;
+      }
+      return total > 0 ? used / total : null;
     }
 
     // The Sparrow solver encodes sheet container frames as a strict 4-point path string.
@@ -748,14 +762,18 @@
           existing[activeIndex]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         });
       }
+      globalScope.sheetStripApi?.sync(); // draws the previews in the buttons
     }
 
-    function stripPlacementLabel(strip, sheetIndex) {
+    // withPosition: false leaves out "Sheet 3 of 4", which the sheet strip shows.
+    function stripPlacementLabel(strip, sheetIndex, { withPosition = true } = {}) {
       const t = globalScope.NestI18n.t;
-      const sheetOf = t('canvas.sheetOf', { number: sheetIndex + 1, total: state.nestResult.strips.length });
-      // A sheet on hand from a DXF is named, to find the right piece.
-      const sheetLabel = strip.stock_kind === 'dxf' && strip.stock_name ? `${sheetOf} · ${strip.stock_name}` : sheetOf;
-      if (strip.is_retained_preview) return `${t('canvas.lastCompleteLayout')} · ${sheetLabel}`;
+      const sheetLabel = [
+        withPosition ? t('canvas.sheetOf', { number: sheetIndex + 1, total: state.nestResult.strips.length }) : '',
+        // A sheet on hand from a DXF is named, to find the right piece.
+        strip.stock_kind === 'dxf' ? strip.stock_name : '',
+      ].filter(Boolean).join(' · ');
+      if (strip.is_retained_preview) return [t('canvas.lastCompleteLayout'), sheetLabel].filter(Boolean).join(' · ');
       if (strip.preview_stage === 'single_sheet_probe') return t('canvas.testingSingleSheet');
       if (strip.preview_stage === 'sheet_count_probe') {
         return t('canvas.testingSheetCount', { count: strip.preview_target_sheet_count });
@@ -773,23 +791,30 @@
       const placed = Number(strip.item_count) || 0;
       const densityValue = displayStripDensity(strip, sheet);
       const density = Number.isFinite(densityValue) ? `${(densityValue * 100).toFixed(1)}%` : null;
-      const usedWidth = formatLongLength(displayStripWidth(strip, sheet), measurementSystem());
-      const previewPrefix = strip.is_preview || state.nestResult.is_preview ? `${t('canvas.preview')} · ` : '';
-      const placementLabel = stripPlacementLabel(strip, sheetIndex);
+      const isPreview = !!(strip.is_preview || state.nestResult.is_preview);
       setNestStatsTone('');
-      const partsText = placed > 0 || strip.manual_edits !== undefined ? ` · ${t('canvas.partsPlaced', { count: placed })}` : '';
-      const utilText = density ? ` · ${t('canvas.utilization', { value: density })}` : '';
-      const sharedLength = state.nestResult.total_shared_edge_length_mm;
-      // Parts can only share an edge when they may touch. With part spacing
-      // the total is always a meaningless 0, so leave it off the stats line.
-      const sharedStatApplies = !(Number(state.nestRunPartSpacing) > 0);
-      const sharedText = previewPrefix || !sharedStatApplies ? '' : ` · ${t('canvas.sharedEdgesTotal', {
-        value: state.nestResult.sharedEdgesPending ? '…' : Number.isFinite(sharedLength) && sharedLength >= 0
-          ? formatLength(sharedLength, { system: measurementSystem() })
-          : t('canvas.sharedEdgesUnavailable'),
-      })}`;
-      dom.nestStats.textContent = `${previewPrefix}${placementLabel}${partsText}${utilText} · ${t('canvas.widthValue', { value: usedWidth })}${sharedText}`;
+      const partsText = placed > 0 || strip.manual_edits !== undefined ? t('canvas.partsPlaced', { count: placed }) : '';
+      const utilText = density ? t('canvas.utilization', { value: density }) : '';
+      dom.nestStats.textContent = [isPreview ? t('canvas.preview') : '',
+        stripPlacementLabel(strip, sheetIndex, { withPosition: false }), partsText, isPreview ? utilText : ''].filter(Boolean).join(' · ');
       dom.nestStats.title = dom.nestStats.textContent;
+      const { width, height } = sheetInfo(sheetIndex);
+      const rows = [
+        ...(density ? [[t('export.utilization'), density]] : []),
+        // Height first, like the size next to the sheet.
+        [t('export.sheetSizeLabel'), formatDimensions(height, width, { system: measurementSystem(), metricPrecision: 0, imperialPrecision: 2 })],
+        [t('export.totalParts'), String(state.nestResult.strips.reduce((sum, { item_count }) => sum + (Number(item_count) || 0), 0))],
+      ];
+      // Parts can only share an edge when they may touch. With part spacing
+      // the total is always a meaningless 0, so leave it out.
+      if (!isPreview && !(Number(state.nestRunPartSpacing) > 0)) {
+        const sharedLength = state.nestResult.total_shared_edge_length_mm;
+        rows.push([t('canvas.sharedEdgesTotal'), state.nestResult.sharedEdgesPending ? '…'
+          : Number.isFinite(sharedLength) && sharedLength >= 0 ? formatLength(sharedLength, { system: measurementSystem() })
+            : t('canvas.sharedEdgesUnavailable')]);
+      }
+      globalScope.statusInfoApi?.show(stripPlacementLabel(strip, sheetIndex), rows,
+        density && !isPreview ? { value: densityValue, text: utilText } : null);
     }
 
     // Central display function for a given sheet index.
@@ -868,10 +893,9 @@
 
       if (strip) {
         dom.emptyState.style.display = 'none';
-        const totalSheets = state.nestResult?.strips?.length || state.nestResult?.strip_count || 0;
         const waitingPrefix = strip.is_preview || state.nestResult?.is_preview ? `${t('canvas.preview')} · ` : '';
         setNestStatsTone('');
-        dom.nestStats.textContent = `${waitingPrefix}${t('canvas.sheetOf', { number: sheetIndex + 1, total: totalSheets })} · ${t('canvas.waitingGeometry')}`;
+        dom.nestStats.textContent = `${waitingPrefix}${t('canvas.waitingGeometry')}`;
         dom.nestStats.title = '';
         return;
       }
@@ -1056,11 +1080,24 @@
       return styleStripSVG(strip.svg, strip);
     }
 
+    // Outer size, part count and material use, as the status line shows them.
+    function sheetInfo(sheetIndex) {
+      const strip = state.nestResult?.strips?.[sheetIndex];
+      return {
+        width: displayStripWidth(strip),
+        height: Number(stripSheetConfig(strip).height) || 0,
+        count: Number(strip?.item_count) || 0,
+        density: displayStripDensity(strip) ?? NaN,
+      };
+    }
+
     return {
       renderTabs,
       showNestResult,
       refreshStats,
+      materialUse,
       stripPreviewSvg,
+      sheetInfo,
       applyZoom,
       zoomIn,
       zoomOut,

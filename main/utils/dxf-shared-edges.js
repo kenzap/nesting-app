@@ -13,7 +13,7 @@ function plain2d(entity) {
   return !Number(normal.x || 0) && !Number(normal.y || 0) && Number(normal.z ?? 1) === 1;
 }
 
-function straightSegments(entity) {
+function pathSegments(entity) {
   if (!plain2d(entity)) return null;
   let points;
   let closed = false;
@@ -24,8 +24,10 @@ function straightSegments(entity) {
     closed = !!(entity.closed || entity.shape);
   } else return null;
   if (!Array.isArray(points) || points.length < 2 || points.some(p => !p
+    || p.curveFittingVertex || p.splineVertex || p.splineControlPoint || p.threeDPolylineVertex
     || !Number.isFinite(p.x) || !Number.isFinite(p.y) || Number(p.z || 0) !== 0
-    || Number(p.bulge || 0) !== 0 || Number(p.startWidth || 0) !== 0 || Number(p.endWidth || 0) !== 0)) return null;
+    || !Number.isFinite(Number(p.bulge ?? 0)) || Number(p.startWidth || 0) !== 0 || Number(p.endWidth || 0) !== 0)) return null;
+  if (closed && points.length < 3) return null;
   return points.slice(0, closed ? points.length : -1).map((a, i) => ({ a, b: points[(i + 1) % points.length] }));
 }
 
@@ -43,11 +45,11 @@ function pointAt(edge, distance) {
   return { x: edge.a.x + edge.ux * distance, y: edge.a.y + edge.uy * distance };
 }
 
-function overlap(edge, a, b, tolerance) {
+function overlap(edge, a, b, tolerance, angularTolerance = 1e-6) {
   const vx = b.x - a.x;
   const vy = b.y - a.y;
   const length = Math.hypot(vx, vy);
-  if (length <= NUMERIC_EPSILON || Math.abs(edge.ux * vy - edge.uy * vx) > 1e-6 * length) return null;
+  if (length <= NUMERIC_EPSILON || Math.abs(edge.ux * vy - edge.uy * vx) > angularTolerance * length) return null;
   const distance = p => Math.abs(edge.ux * (p.y - edge.a.y) - edge.uy * (p.x - edge.a.x));
   if (distance(a) > tolerance || distance(b) > tolerance) return null;
   const project = p => edge.ux * (p.x - edge.a.x) + edge.uy * (p.y - edge.a.y);
@@ -58,18 +60,64 @@ function overlap(edge, a, b, tolerance) {
   return hi > lo + NUMERIC_EPSILON ? [lo, hi] : null;
 }
 
-function onOuterContour(edge, contour, tolerance) {
+function onOuterContour(edge, contour) {
+  // Only the solver outline is rounded. Never apply this allowance to cut-to-cut contact.
+  const tolerance = 0.005;
   if (!Array.isArray(contour) || contour.length < 3) return false;
   const intervals = [];
   for (let i = 0; i < contour.length; i++) {
     const a = contour[i];
     const b = contour[(i + 1) % contour.length];
-    const interval = overlap(edge, { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, tolerance);
+    const interval = overlap(edge, { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, tolerance, 0.01);
     if (interval) intervals.push(interval);
   }
   const merged = mergeIntervals(intervals);
-  return merged.length === 1 && merged[0][0] <= NUMERIC_EPSILON
-    && merged[0][1] >= edge.length - NUMERIC_EPSILON;
+  return merged.length === 1 && merged[0][0] <= tolerance && merged[0][1] >= edge.length - tolerance;
+}
+
+function recordEdges(record, transformPoint) {
+  const segments = pathSegments(record.entity);
+  return segments?.map(({ a: sourceA, b: sourceB }) => {
+    const a = transformPoint(sourceA, record.rotation, record.tx, record.ty);
+    const b = transformPoint(sourceB, record.rotation, record.tx, record.ty);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const edge = { sourceA, sourceB, a, b, length,
+      ux: (b.x - a.x) / length, uy: (b.y - a.y) / length,
+      minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
+      minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y),
+      remaining: [[0, length]] };
+    edge.outer = !Number(sourceA.bulge) && length > CONTACT_TOLERANCE && onOuterContour(edge, record.outerContour);
+    return edge;
+  });
+}
+
+function sourcePoint(edge, distance) {
+  const t = distance / edge.length;
+  return { x: edge.sourceA.x + (edge.sourceB.x - edge.sourceA.x) * t,
+    y: edge.sourceA.y + (edge.sourceB.y - edge.sourceA.y) * t, z: 0 };
+}
+
+// Keep contiguous runs together, including true bulge arcs, but never bridge a removed span.
+function splitRecord(record, edges) {
+  const runs = [];
+  const same = (a, b) => a && b && Math.hypot(a.x - b.x, a.y - b.y) < NUMERIC_EPSILON;
+  for (const edge of edges) {
+    if (edge.length <= NUMERIC_EPSILON) continue;
+    for (const [lo, hi] of edge.remaining) {
+      const start = sourcePoint(edge, lo);
+      if (edge.sourceA.bulge) start.bulge = edge.sourceA.bulge;
+      const end = sourcePoint(edge, hi);
+      const last = runs.at(-1);
+      if (same(last?.at(-1), start)) last.splice(-1, 1, start, end);
+      else runs.push([start, end]);
+    }
+  }
+  if (runs.length > 1 && (record.entity.closed || record.entity.shape) && same(runs.at(-1).at(-1), runs[0][0])) {
+    runs[0] = runs.pop().slice(0, -1).concat(runs[0]);
+  }
+  return runs.map(vertices => ({ ...record, entity: { ...record.entity,
+    type: vertices.length === 2 && !vertices[0].bulge ? 'LINE' : 'LWPOLYLINE',
+    start: vertices[0], end: vertices.at(-1), vertices, closed: false, shape: false } }));
 }
 
 /** Remove only redundant straight outer edges; never union whole part polygons. */
@@ -79,42 +127,52 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
   records.forEach((record, recordIndex) => {
     const entity = record.entity;
     if ((entity.layer || '0') === record.engravingLayer) return;
-    const segments = straightSegments(entity);
-    if (!segments) return;
-    const edges = segments.map(segment => {
-      const a = transformPoint(segment.a, record.rotation, record.tx, record.ty);
-      const b = transformPoint(segment.b, record.rotation, record.tx, record.ty);
-      const length = Math.hypot(b.x - a.x, b.y - a.y);
-      return { ...segment, sourceA: segment.a, sourceB: segment.b, a, b, length,
-        ux: (b.x - a.x) / length, uy: (b.y - a.y) / length,
-        minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
-        minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y),
-        remaining: [[0, length]], recordIndex };
-    });
+    const edges = recordEdges(record, transformPoint);
+    if (!edges) return;
     if (!measureOnly) byEntity.set(recordIndex, edges);
     const key = JSON.stringify([signature(entity), entity.lineType || entity.lineTypeName || null]);
     if (!groups.has(key)) groups.set(key, []);
     for (const edge of edges) {
-      if (edge.length > tolerance && onOuterContour(edge, record.outerContour, tolerance)) groups.get(key).push(edge);
+      edge.recordIndex = recordIndex;
+      if (edge.outer) groups.get(key).push(edge);
     }
   });
 
   let removedLengthMm = 0;
+  // Look a little farther for a diagnostic, never for removing geometry.
+  const search = measureOnly ? Math.max(tolerance, 0.25) : tolerance;
+  let nearestGap = Infinity;
+  const segments = []; // the edges cut once, in sheet coordinates
   const affectedOwners = new Set();
+  const sharedOwners = new Map(); // owner whose edge went -> owners cutting it instead
   const affectedEntities = new Set();
   for (const edges of groups.values()) {
     edges.sort((a, b) => a.minX - b.minX || a.recordIndex - b.recordIndex);
     let active = [];
     for (const edge of edges) {
-      active = active.filter(other => other.maxX + tolerance >= edge.minX);
+      active = active.filter(other => other.maxX + search >= edge.minX);
       const covered = [];
       for (const other of active) {
-        if (other.minY > edge.maxY + tolerance || edge.minY > other.maxY + tolerance) continue;
+        const owner = records[edge.recordIndex].owner;
+        if (owner != null && owner === records[other.recordIndex].owner) continue;
+        if (other.minY > edge.maxY + search || edge.minY > other.maxY + search) continue;
         // Compare against retained intervals only: a chain of near-parallel
         // edges must not let a removed edge erase another distant edge.
         for (const [lo, hi] of other.remaining) {
-          const interval = overlap(edge, pointAt(other, lo), pointAt(other, hi), tolerance);
-          if (interval && interval[1] - interval[0] > tolerance) covered.push(interval);
+          const a = pointAt(other, lo), b = pointAt(other, hi);
+          const interval = overlap(edge, a, b, tolerance);
+          if (interval && interval[1] - interval[0] > tolerance) {
+            covered.push(interval);
+            if (!sharedOwners.has(owner)) sharedOwners.set(owner, new Set());
+            sharedOwners.get(owner).add(records[other.recordIndex].owner);
+          }
+          else if (measureOnly && !removedLengthMm && !interval) {
+            const near = overlap(edge, a, b, search);
+            if (near && near[1] - near[0] > 1) {
+              const distance = Math.abs(edge.ux * (a.y - edge.a.y) - edge.uy * (a.x - edge.a.x));
+              if (distance > tolerance) nearestGap = Math.min(nearestGap, distance);
+            }
+          }
         }
       }
       if (covered.length) {
@@ -123,6 +181,7 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
         for (const [lo, hi] of mergeIntervals(covered)) {
           if (lo > cursor + NUMERIC_EPSILON) edge.remaining.push([cursor, lo]);
           removedLengthMm += hi - lo;
+          segments.push([pointAt(edge, lo), pointAt(edge, hi)]);
           cursor = hi;
         }
         if (cursor < edge.length - NUMERIC_EPSILON) edge.remaining.push([cursor, edge.length]);
@@ -133,23 +192,12 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
     }
   }
 
-  if (measureOnly) return { removedLengthMm };
+  if (measureOnly) return { removedLengthMm, segments, gap: !removedLengthMm && Number.isFinite(nearestGap) ? nearestGap : null };
   const output = records.flatMap((record, index) => {
     if (!affectedEntities.has(index)) return [record];
-    // Only affected polylines are split; all other entities pass through intact.
-    return byEntity.get(index).flatMap(edge => edge.remaining.map(([lo, hi]) => {
-      const interpolate = distance => {
-        const t = distance / edge.length;
-        return { x: edge.sourceA.x + (edge.sourceB.x - edge.sourceA.x) * t,
-          y: edge.sourceA.y + (edge.sourceB.y - edge.sourceA.y) * t, z: 0 };
-      };
-      if (edge.length <= NUMERIC_EPSILON) return null;
-      const start = interpolate(lo);
-      const end = interpolate(hi);
-      return { ...record, entity: { ...record.entity, type: 'LINE', start, end, vertices: [start, end], closed: false, shape: false } };
-    }).filter(Boolean));
+    return splitRecord(record, byEntity.get(index));
   });
-  return { records: output, removedLengthMm, affectedOwners };
+  return { records: output, removedLengthMm, affectedOwners, sharedOwners };
 }
 
-module.exports = { removeSharedEdges, CONTACT_TOLERANCE };
+module.exports = { plain2d, removeSharedEdges, CONTACT_TOLERANCE, recordEdges, pointAt, sourcePoint, splitRecord };

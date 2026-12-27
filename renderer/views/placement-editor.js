@@ -8,18 +8,23 @@
     const models = new Map();
     let result = null, active = false, loading = false, selected = null, drag = null;
     let undo = [], redo = [];
+    // The cut toolbar's active tool (cam-toolbar.js). Only 'move' edits parts;
+    // any other tool owns the message line and leaves the parts alone.
+    let tool = 'move';
     // `selection` holds every selected copy (source indices); `selected` is the
     // primary one (last clicked), or null when nothing is selected. Rotation,
     // the angle field and the rotation handle act on a single part only.
     const selection = new Set();
     let nudgeGroup = null;
     let sharedTimer = null, measuring = false, sharedRevision = 0;
+    let measuredResult = null;
     let displayedStrip = null;
     let reportedResetAvailability = null;
     let reportedEditState = '';
     const toggle = document.getElementById('editLayout');
     const toolbar = document.getElementById('layoutEditTools');
     const message = document.getElementById('layoutEditMessage');
+    const pill = document.getElementById('canvasHint');
     const angleInput = document.getElementById('layoutEdit-angle');
     const angleLabel = document.getElementById('layoutEdit-angleLabel');
     const rotationHandle = document.getElementById('layoutEdit-rotationHandle');
@@ -51,12 +56,53 @@
     const SUCCESSES = new Set(['edgeSnapped']);
     function say(key, extra = '', options = {}) {
       const text = extra ? `${label(key, options)} ${extra}` : label(key, options);
+      if (tool !== 'move') return text;
+      // The general hint was shown when Move was picked: afterwards it only
+      // clears the pill. Drag tips are shown once per editing session.
+      const show = key === lastKey ? pill.classList.contains('is-shown') || key !== 'hint' && !ONCE.has(key)
+        : key !== 'hint' && !(ONCE.has(key) && learned.has(key));
+      lastKey = key;
+      learned.add(key);
+      hint(text, WARNINGS.has(key) ? 'warning' : SUCCESSES.has(key) ? 'success' : '', show);
+      return text;
+    }
+    // A pill over the canvas, near where the user is looking: how to use the
+    // tool, and why a move was rejected. It leaves by itself.
+    const ONCE = new Set(['snapHint', 'rotationHint']);
+    const learned = new Set();
+    let lastKey = '', toolHintText = '', hintTimer = null;
+    function hint(text, tone = '', show = true) {
+      clearTimeout(hintTimer);
+      pill.textContent = text;
+      pill.classList.toggle('is-warning', tone === 'warning');
+      pill.classList.toggle('is-success', tone === 'success');
+      const shown = show && active && !!text;
+      pill.classList.toggle('is-shown', shown);
+      if (shown) hintTimer = setTimeout(hideHint, tone === 'warning' ? 7000 : 5000);
+    }
+    function hideHint() {
+      clearTimeout(hintTimer);
+      pill.classList.remove('is-shown');
+    }
+    // The active tool's own hint: shown once when it changes, and again while
+    // the pointer rests on the tool's button.
+    function toolHint(text) {
+      if (text === toolHintText) return;
+      toolHintText = text;
+      if (text) hint(text); else hideHint();
+    }
+    function startTool() {
+      announce(''); hideHint();
+      lastKey = toolHintText = '';
+      if (tool === 'move') toolHint(label('hint'));
+    }
+    // Results of the active tool's settings, beside those settings.
+    function announce(text, tone = '') {
       message.textContent = text;
       message.title = text;
       const status = message.parentElement;
-      status?.classList.toggle('is-warning', WARNINGS.has(key));
-      status?.classList.toggle('is-success', SUCCESSES.has(key));
-      return text;
+      status?.classList.toggle('is-warning', tone === 'warning');
+      status?.classList.toggle('is-success', tone === 'success');
     }
     // A click is not a drag: pointer jitter below this many screen pixels
     // must not move or rotate the part (or add an invisible undo step).
@@ -106,14 +152,15 @@
         active = false; result = null; models.clear(); undo = []; redo = []; clearSelection(); drag = null;
       }
       if (!eligible()) { active = false; cancelDrag(); }
+      if (!active) { tool = 'move'; hideHint(); }
       toggle.disabled = !eligible() || loading;
-      const toggleText = label(loading ? 'loading' : active ? 'done' : 'edit');
-      toggle.setAttribute('aria-label', toggleText);
-      toggle.title = active ? `${toggleText} (Esc)` : toggleText;
-      toggle.classList.toggle('is-loading', loading);
+      // One icon in one place, lit while editing, leads in and back out.
+      toggle.setAttribute('aria-label', label('edit'));
       toggle.setAttribute('aria-pressed', String(active));
+      toggle.title = active ? `${root.NestI18n.t('cam.done')} (Esc)` : label(loading ? 'loading' : 'edit');
+      toggle.classList.toggle('is-loading', loading);
       toolbar.hidden = !active;
-      dom.viewport.classList.toggle('layout-edit-active', active);
+      dom.viewport.classList.toggle('layout-edit-active', active && tool === 'move');
       Object.entries(buttons).forEach(([key, button]) => {
         const text = label(key);
         button.setAttribute('aria-label', text);
@@ -130,6 +177,7 @@
       if (editStateKey !== reportedEditState) {
         reportedEditState = editStateKey;
         root.electronAPI?.setLayoutEditState?.(editState);
+        root.dispatchEvent(new CustomEvent('nest-layout-edit-changed'));
       }
       // Reset lives in the app's Edit menu; keep its enabled state in step.
       const resetAvailable = canReset();
@@ -210,6 +258,26 @@
       if (result.sharedEdgesPending) sharedTimer = setTimeout(measureMissingSheets, 150);
     }
 
+    // The exported linework is authoritative, even when the solver reported zero.
+    function recordSharedLength(strip, length) {
+      const model = models.get(strip);
+      if (!model || !knownLength(length) || result !== state.nestResult) return;
+      if (measuredResult !== result && measureSharedEdges) {
+        measuredResult = result;
+        // Check the remaining sheets once, including solver estimates of zero.
+        for (const other of models.values()) {
+          other.strip.shared_edge_length_mm = null;
+          other.originalSharedLength = null;
+        }
+      }
+      if (!strip.manual_edits) model.originalSharedLength = length;
+      strip.shared_edge_length_mm = length;
+      result.originalSharedLength = null;
+      scheduleSharedEdges();
+      if (!result.strips.some(s => s.manual_edits)) result.originalSharedLength = sumSharedEdges();
+      canvasView.refreshStats();
+    }
+
     function update(model) {
       model.placements = core.applyEdits(model.original, model.edits);
       const changed = JSON.stringify(model.edits) !== JSON.stringify(core.editsFor(model.original));
@@ -238,6 +306,7 @@
 
     async function enter() {
       if (loading || !eligible()) return;
+      const focused = document.activeElement === toggle; // lost once disabled
       loading = true; sync();
       const snapshot = state.nestResult;
       try {
@@ -281,25 +350,35 @@
           scheduleSharedEdges(true);
         }
         if (root.measureToolApi?.isActive()) root.measureToolApi.toggle();
-        active = true; clearSelection(); say('hint'); draw();
+        active = true; clearSelection(); learned.clear(); startTool(); draw();
       } catch (error) {
         dom.nestStats.textContent = say('unavailable', error.message || '');
-      } finally { loading = false; sync(); }
+      } finally {
+        loading = false; sync();
+        if (focused) toggle.focus();
+      }
     }
 
     const canReset = () => !loading && (undo.length > 0
-      || [...models.values()].some(m => m.strip.manual_edits !== undefined));
+      || [...models.values()].some(m => m.strip.manual_edits !== undefined || m.strip.cam));
 
     function resetLayout() {
       if (!canReset() || !root.confirm(label('confirmReset'))) return false;
       cancelDrag();
-      models.forEach(model => { model.edits = core.editsFor(model.original); update(model); });
+      models.forEach(model => { delete model.strip.cam; model.edits = core.editsFor(model.original); update(model); });
       scheduleSharedEdges();
       undo = []; redo = []; clearSelection(); draw(); say('hint');
       return true;
     }
 
     function exit() { active = false; clearSelection(); cancelDrag(); draw(); }
+
+    function setTool(next) {
+      if (!active || next === tool) return;
+      cancelDrag(); clearSelection(); nudgeGroup = null;
+      tool = next;
+      markSelection(); sync(); startTool();
+    }
 
     function markSelection() {
       dom.svgContainer.querySelectorAll('.manual-placement').forEach(el =>
@@ -553,18 +632,46 @@
       if (snapped) say('edgeSnapped'); else announceSelection();
     }
 
+    function applyCam(strip, options) {
+      if (options) strip.cam = options;
+      else delete strip.cam;
+    }
+
+    // Merges cut settings into the current sheet, or into every sheet as one
+    // undo step. Null clears them.
+    function setCam(patch, allSheets = false) {
+      const current = currentModel();
+      if (!active || !current) return;
+      const changes = (allSheets ? [...models.values()] : [current]).map(({ strip }) => ({
+        strip, before: strip.cam || null, after: patch && { ...strip.cam, ...patch },
+      })).filter(({ before, after }) => JSON.stringify(before) !== JSON.stringify(after));
+      if (!changes.length) return;
+      undo.push({ cam: changes });
+      if (undo.length > 100) undo.shift();
+      redo = [];
+      changes.forEach(({ strip, after }) => applyCam(strip, after));
+      draw();
+    }
+
     function travel(from, to, key) {
       cancelDrag();
       const entry = from.pop();
       if (!entry) return;
-      to.push(entry); entry.model.edits = clone(entry[key]); update(entry.model);
-      scheduleSharedEdges();
-      state.activeStripIndex = state.nestResult.strips.indexOf(entry.model.strip);
+      to.push(entry);
+      if (entry.cam) entry.cam.forEach(change => applyCam(change.strip, change[key]));
+      else {
+        entry.model.edits = clone(entry[key]); update(entry.model);
+        scheduleSharedEdges();
+      }
+      // Show a sheet that changed, unless the current one did.
+      const changed = entry.cam ? entry.cam.map(change => change.strip) : [entry.model.strip];
+      if (!changed.includes(currentStrip())) state.activeStripIndex = state.nestResult.strips.indexOf(changed[0]);
       clearSelection(); canvasView.renderTabs(); draw(); say('hint');
     }
 
     function bind() {
-      toggle.addEventListener('click', () => toggleEditing());
+      // A double-click must not leave editing right after starting it.
+      toggle.addEventListener('click', event => { if (event.detail < 2) toggleEditing(); });
       buttons.delete.addEventListener('click', remove);
       buttons.rotateLeft.addEventListener('click', () => rotate(90));
       buttons.rotateRight.addEventListener('click', () => rotate(-90));
@@ -580,10 +687,21 @@
       buttons.undo.addEventListener('click', () => travel(undo, redo, 'before'));
       buttons.redo.addEventListener('click', () => travel(redo, undo, 'after'));
       dom.viewport.addEventListener('mousedown', event => {
-        if (active && event.target.closest('[data-placement-source-index], #layoutEdit-rotationHandle')) event.stopImmediatePropagation();
+        if (active && tool === 'move' && event.target.closest('[data-placement-source-index], #layoutEdit-rotationHandle')) event.stopImmediatePropagation();
       }, true);
+      // Using the tool on the canvas is the sign that its hint was understood.
+      dom.viewport.addEventListener('pointerdown', () => { if (active && tool !== 'move') hideHint(); });
+      // Never cover what is being dragged.
+      window.addEventListener('pointermove', event => {
+        if (!pill.classList.contains('is-shown')) return;
+        const box = pill.getBoundingClientRect(), near = 60;
+        pill.classList.toggle('is-aside', event.buttons > 0
+          && event.clientX > box.left - near && event.clientX < box.right + near
+          && event.clientY > box.top - near && event.clientY < box.bottom + near);
+      }, { passive: true });
+      window.addEventListener('pointerup', () => pill.classList.remove('is-aside'));
       dom.viewport.addEventListener('pointerdown', event => {
-        if (!active || event.button !== 0 || drag) return;
+        if (!active || tool !== 'move' || event.button !== 0 || drag) return;
         nudgeGroup = null;
         if (event.target.closest('#layoutEdit-rotationHandle')) {
           const model = currentModel(), index = selectedIndex(), node = selectedNode();
@@ -709,6 +827,8 @@
       window.addEventListener('keydown', event => {
         if (!active || event.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')
             || document.querySelector('.modal-overlay.open, .modal.open')) return;
+        if (tool !== 'move' && event.key !== 'Escape'
+            && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z')) return;
         if (event.key === 'Alt' && drag?.kind === 'move') { previewMove(true); return; }
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
           if (selection.size === 0 || event.ctrlKey || event.metaKey || event.altKey || drag) return;
@@ -735,7 +855,9 @@
           } else rotate(degrees);
         }
         else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-          event.preventDefault(); event.shiftKey ? travel(redo, undo, 'after') : travel(undo, redo, 'before');
+          event.preventDefault();
+          if (tool === 'preview') return;
+          event.shiftKey ? travel(redo, undo, 'after') : travel(undo, redo, 'before');
         }
       });
       window.addEventListener('keyup', event => {
@@ -750,7 +872,10 @@
       new ResizeObserver(positionHandle).observe(dom.viewport);
       dom.viewport.addEventListener('scroll', positionHandle, { passive: true });
       window.addEventListener('resize', positionHandle);
-      window.addEventListener('nest-language-changed', () => { sync(); say('hint'); });
+      window.addEventListener('nest-language-changed', () => {
+        sync(); hideHint();
+        if (tool === 'move') toolHintText = label('hint');
+      });
       window.addEventListener('nest-canvas-rendered', () => {
         cancelDrag();
         if (displayedStrip !== currentStrip()) clearSelection();
@@ -765,7 +890,8 @@
       const model = models.get(strip);
       return model && (active || strip.manual_edits !== undefined) ? model.exportItems : null;
     };
-    return { bind, sync, svgForStrip, exportItemsForStrip, exit, toggle: toggleEditing, resetLayout, canReset, isActive: () => active };
+    return { bind, sync, svgForStrip, exportItemsForStrip, exit, toggle: toggleEditing, resetLayout, canReset, isActive: () => active,
+      setTool, getTool: () => tool, announce, toolHint, showToolHint: () => hint(toolHintText), setCam, recordSharedLength };
   }
   root.NestPlacementEditorView = { createPlacementEditorView };
 })(window);

@@ -93,6 +93,12 @@
     pierceTime: 0.5,
     machineRate: 0,
     costCurrency: '',
+    // Leads start as None on every result; the last type and length used are
+    // offered again. Matching gives every copy of a part the same lead spot.
+    leadType: '',
+    leadLength: 3,
+    leadHoles: true,
+    matchIdentical: false,
     exportFormat: 'dxf',
     exportDebug: false,
     joinConnectedLinework: false,
@@ -110,6 +116,9 @@
     language: 'auto',
     measurementSystem: 'auto',
     colorPartsBySource: true,
+    // Beside Run: 'detailed' adds the run's figures, 'compact' joins Run and
+    // its status in one capsule.
+    runStatusStyle: 'detailed',
     showCursorCoords: true,
     automaticCrashReporting: false,
     // Onboarding state. `onboardingCompleted` gates the first-launch modal
@@ -242,6 +251,10 @@
       normalized.measurementSystem = SETTINGS_DEFAULTS.measurementSystem;
     }
 
+    if (!['detailed', 'compact'].includes(normalized.runStatusStyle)) {
+      normalized.runStatusStyle = SETTINGS_DEFAULTS.runStatusStyle;
+    }
+
     const engravingLayerRaw = normalized.engravingLayer;
     if (engravingLayerRaw !== 'off') {
       const parsed = Number.parseInt(String(engravingLayerRaw), 10);
@@ -268,6 +281,10 @@
     const pierceTime = Number(normalized.pierceTime);
     normalized.pierceTime = Number.isFinite(pierceTime) && pierceTime >= 0
       ? pierceTime : SETTINGS_DEFAULTS.pierceTime;
+    if (!['straight', 'arc'].includes(normalized.leadType)) normalized.leadType = SETTINGS_DEFAULTS.leadType;
+    normalized.leadHoles = normalized.leadHoles !== false;
+    normalized.leadLength = Number(normalized.leadLength);
+    if (!(normalized.leadLength >= 0.1 && normalized.leadLength < Infinity)) normalized.leadLength = SETTINGS_DEFAULTS.leadLength;
     if (!['fixed', 'max', 'unlimited'].includes(normalized.defaultSheetWidthMode)) {
       normalized.defaultSheetWidthMode = SETTINGS_DEFAULTS.defaultSheetWidthMode;
     }

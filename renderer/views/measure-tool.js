@@ -504,8 +504,6 @@
       const sep = document.createElement('span');
       sep.className = 'toolbar-sep';
       sep.setAttribute('aria-hidden', 'true');
-      dom.canvasZoom.appendChild(sep);
-
       rulerBtn = document.createElement('button');
       rulerBtn.className = 'icon-btn-sm measure-btn';
       rulerBtn.type = 'button';
@@ -513,10 +511,10 @@
       rulerBtn.setAttribute('aria-label', t('measure.toggle'));
       rulerBtn.innerHTML = `
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-          <path d="M1.3 9.3l8-8 3.4 3.4-8 8zM3.3 7.3l1.3 1.3M5.3 5.3l1.3 1.3M7.3 3.3l1.3 1.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M1 4.2h12v5.6H1zM3.4 4.2v2.4M5.8 4.2v1.6M8.2 4.2v2.4M10.6 4.2v1.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>`;
       rulerBtn.addEventListener('click', () => setMeasureMode(!measureMode));
-      dom.canvasZoom.appendChild(rulerBtn);
+      dom.zoomOut.before(rulerBtn, sep);
       dom.measureBtn = rulerBtn;
     }
 

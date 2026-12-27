@@ -42,7 +42,7 @@ const window = {
     if (key === 'canvas.sheetOf') return `Sheet ${values.number} of ${values.total}`;
     if (key === 'canvas.testingSheetCount') return `Testing sheet count: ${values.count}`;
     if (key === 'canvas.lastCompleteLayout') return 'Last complete layout';
-    if (key === 'canvas.sharedEdgesTotal') return `Shared edges (total): ${values.value}`;
+    if (key === 'canvas.sharedEdgesTotal') return 'Shared edges (total)';
     return key;
   } },
 };
@@ -78,6 +78,8 @@ const dom = {
   nestStats: {},
   zoomLabel: {},
 };
+let details = ''; // what the status line's info icon shows
+window.statusInfoApi = { show: (title, rows) => { details = [title, ...rows.map(row => row.join(': '))].join('\n'); } };
 const view = window.NestCanvasView.createCanvasView({
   state, dom, setNestStatsTone() {}, syncViewportEmptyState() {},
   getCurrentNestingSettings: () => ({ sheetMargin: 10 }),
@@ -332,20 +334,20 @@ try {
   assert.ok(final.strips[0].json_path.endsWith('strip_01.json'));
   state.nestResult = final;
   view.showNestResult(0);
-  assert.match(dom.nestStats.textContent, /Shared edges \(total\): 1234.5 mm/);
+  assert.match(details, /Shared edges \(total\): 1234.5 mm/);
   final.total_shared_edge_length_mm = 0;
   view.showNestResult(0);
-  assert.match(dom.nestStats.textContent, /Shared edges \(total\): 0 mm/);
+  assert.match(details, /Shared edges \(total\): 0 mm/);
   final.total_shared_edge_length_mm = null;
   view.showNestResult(0);
-  assert.match(dom.nestStats.textContent, /canvas.sharedEdgesUnavailable/);
+  assert.match(details, /canvas.sharedEdgesUnavailable/);
   final.sharedEdgesPending = true;
   view.refreshStats();
-  assert.match(dom.nestStats.textContent, /Shared edges \(total\): …/);
+  assert.match(details, /Shared edges \(total\): …/);
   final.sharedEdgesPending = false;
   final.total_shared_edge_length_mm = 17;
   view.refreshStats();
-  assert.match(dom.nestStats.textContent, /Shared edges \(total\): 17 mm/);
+  assert.match(details, /Shared edges \(total\): 17 mm/);
   final.total_shared_edge_length_mm = 254;
   window.NestUnits.resolveMeasurementSystem = () => 'imperial';
   // The view captures the resolver, so instantiate another view for imperial units.
@@ -354,7 +356,7 @@ try {
     getCurrentNestingSettings: () => ({ sheetMargin: 10 }),
   });
   imperialView.showNestResult(0);
-  assert.match(dom.nestStats.textContent, /Shared edges \(total\): 10 in/);
+  assert.match(details, /Shared edges \(total\): 10 in/);
 
   const outputDir = path.join(runDir, 'output');
   fs.writeFileSync(path.join(outputDir, 'final_continuous.svg'), svg);
@@ -386,7 +388,7 @@ try {
   state.nestResult = { is_preview: true, strips: [sparseRemainder] };
   view.showNestResult(0);
   const displayed = dom.svgContainer.innerHTML;
-  assert.ok(!dom.nestStats.textContent.includes('Shared edges'), 'do not show a final total on live previews');
+  assert.ok(!details.includes('Shared edges'), 'do not show a final total on live previews');
   sparseRemainder.svg = nextSvg;
   view.showNestResult(0);
   assert.notEqual(dom.svgContainer.innerHTML, displayed, 'small remainder movements must reach the canvas even when their sampled hashes collide');

@@ -271,12 +271,14 @@
 
     function buildExportStrips({ selectedOnly = false } = {}) {
       const sheet = state.sheets[0] || {};
+      const matchIdentical = !!getCurrentNestingSettings()?.matchIdentical;
       return (state.nestResult?.strips || []).map((strip, i) => ({
         sheet_number: i + 1,
         index: strip.index,
         json_path: strip.json_path,
         manual_edits: strip.manual_edits,
         manual_edits_version: strip.manual_edits_version,
+        ...(strip.cam ? { cam: { ...strip.cam, matchIdentical } } : {}),
         strip_width: strip.strip_width,
         strip_height: exportSheetHeightForStrip(strip, sheet),
         sheet_width: exportSheetWidthForStrip(strip, sheet),
@@ -302,13 +304,36 @@
       };
     }
 
-    async function measureSharedEdges(indices) {
+    async function previewCam(index) {
+      const geometry = exportGeometry();
+      const result = await globalScope.electronAPI.estimateCutLength({
+        ...geometry, strips: [geometry.strips[index]], camPreview: true,
+      });
+      if (!result?.success || !result.plan) throw new Error(result?.error || 'No CAM preview');
+      return result.plan;
+    }
+
+    async function estimateSharedEdges(indices) {
       const geometry = exportGeometry();
       const result = await globalScope.electronAPI.estimateCutLength({
         ...geometry, strips: indices.map(i => geometry.strips[i]), sharedEdgesOnly: true,
       });
       if (!result.success) throw new Error(result.error);
-      return result.sharedLengths;
+      return result;
+    }
+
+    async function measureSharedEdges(indices) {
+      return (await estimateSharedEdges(indices)).sharedLengths;
+    }
+
+    // The edges an export of this sheet cuts once with "Deduplicate shared
+    // edges" on: [x1, y1, x2, y2] in sheet millimetres, y up.
+    async function findSharedEdges(index) {
+      const { sharedLengths, sharedSegments, sharedGaps } = await estimateSharedEdges([index]);
+      if (!Number.isFinite(sharedLengths?.[0]) || !Array.isArray(sharedSegments?.[0])) {
+        throw new Error('Shared edges are unavailable for this sheet.');
+      }
+      return { lengthMm: sharedLengths[0], segments: sharedSegments[0], gap: sharedGaps?.[0] };
     }
 
     // A cost estimate needs both a cutting speed and a machine rate.
@@ -663,6 +688,8 @@
           showStatus('success', [
             t('export.filesExported', { count: result.fileCount }),
             result.unlabeledCount > 0 && t('export.tooSmallToEngrave', { count: result.unlabeledCount }),
+            result.skippedLeads > 0 && t('cam.skipped', { tool: t('cam.leads'), number: result.skippedLeads }),
+            result.skippedTabs > 0 && t('cam.skipped', { tool: t('cam.tabs'), number: result.skippedTabs }),
             stockNote,
           ].filter(Boolean).join(' · '));
 
@@ -680,6 +707,8 @@
     return {
       loadLastExportFolder,
       measureSharedEdges,
+      findSharedEdges,
+      previewCam,
       refreshUnits() {
         if (dom.exportModal?.classList.contains('open')) populateExportModal();
       },

@@ -99,7 +99,13 @@ function openEndpoints(entity) {
 // against it). Closed contours that merely touch stay separate cuts.
 // Engraving and the sheet outline are not cut.
 function sheetPierceCount(records) {
-  const keyOf = point => `${Math.round(point.x * 100)},${Math.round(point.y * 100)}`;
+  // Source vertices are local to a copy. Only world-space endpoints can join.
+  const keyOf = (point, record) => {
+    const angle = (record.rotation || 0) * Math.PI / 180;
+    const x = point.x * Math.cos(angle) - point.y * Math.sin(angle) + (record.tx || 0);
+    const y = point.x * Math.sin(angle) + point.y * Math.cos(angle) + (record.ty || 0);
+    return `${Math.round(x * 100)},${Math.round(y * 100)}`;
+  };
   const parent = new Map();
   const add = key => { if (!parent.has(key)) parent.set(key, key); return key; };
   const find = key => {
@@ -116,23 +122,23 @@ function sheetPierceCount(records) {
     if (!isCutRecord(record)) continue;
     const ends = openEndpoints(record.entity);
     if (ends) {
-      const [a, b] = ends.map(point => add(keyOf(point)));
+      const [a, b] = ends.map(point => add(keyOf(point, record)));
       union(a, b);
       cuts.push(a);
     } else if (entityLength(record.entity) > 0) {
       const id = add(`closed:${closed.length}`);
-      closed.push({ id, entity: record.entity });
+      closed.push({ id, record });
       cuts.push(id);
     }
   }
   // Attach closed polylines to open chains that end on one of their corners.
-  for (const { id, entity } of closed) {
-    for (const vertex of entity.vertices || []) {
-      const key = keyOf(vertex);
+  for (const { id, record } of closed) {
+    for (const vertex of record.entity.vertices || []) {
+      const key = keyOf(vertex, record);
       if (parent.has(key)) union(id, key);
     }
   }
   return new Set(cuts.map(find)).size;
 }
 
-module.exports = { sheetCutLength, sheetPierceCount };
+module.exports = { openEndpoints, isCutRecord, sheetCutLength, sheetPierceCount };

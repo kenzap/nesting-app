@@ -17,7 +17,7 @@ app.whenReady().then(async () => {
     </style><button id="editLayout"></button><div id="layoutEditTools" hidden><span id="layoutEditMessage"></span>
     <span id="layoutEdit-angleLabel"></span><input id="layoutEdit-angle" type="number" step="any">
     ${['rotateLeft', 'rotateRight', 'delete', 'undo', 'redo'].map(a => `<button id="layoutEdit-${a}"></button>`).join('')}</div>
-    <div id="viewport"><button id="layoutEdit-rotationHandle" hidden>R</button><div id="svgContainer"></div></div><div id="nestStats"></div>`));
+    <div id="viewport"><button id="layoutEdit-rotationHandle" hidden>R</button><div id="svgContainer"></div></div><div id="nestStats"></div><div id="canvasHint"></div>`));
   for (const file of ['node_modules/@flatten-js/core/dist/main.umd.js', 'shared/units.js', 'shared/cutout-packages.js', 'shared/placement-editor.js', 'renderer/views/placement-editor.js']) {
     await evaluate(fs.readFileSync(path.join(root, file), 'utf8'));
   }
@@ -126,15 +126,20 @@ app.whenReady().then(async () => {
   await drag(0, 0);
   for (let i=0;i<3;i++) await key('ArrowLeft', {shiftKey:true});
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits[0].translation'), [0,20], 'margin-crossing nudge is rejected');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.bounds');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.bounds');
   await resetLayout();
   await drag(0, 0);
   for (let i=0;i<3;i++) await key('ArrowRight', {shiftKey:true});
   for (let i=0;i<6;i++) await key('ArrowRight');
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits[0].translation'), [55,20], 'required part spacing is preserved');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.spacing');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.spacing');
   await key('ArrowRight', {shiftKey:true});
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.collision');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.collision');
+  const pill = () => evaluate('document.getElementById("canvasHint").className.split(" ").filter(Boolean).sort()');
+  assert.deepEqual(await pill(), ['is-shown', 'is-warning'], 'a rejected move is explained on the canvas');
+  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), '', 'not in the toolbar');
+  await key('ArrowLeft');
+  assert.deepEqual(await pill(), [], 'the next valid move clears it');
   // A step that is blocked partway still uses the room that is left.
   await resetLayout();
   await drag(0, 0);
@@ -144,7 +149,7 @@ app.whenReady().then(async () => {
   const partial = await evaluate('state.nestResult.strips[0].manual_edits[0].translation');
   assert.ok(Math.abs(partial[0] - 55) < 1e-6 && partial[1] === 20,
     `a 10 mm step with 4 mm of room moves the remaining 4 mm to the spacing limit: [${partial}]`);
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.edgeSnapped',
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.edgeSnapped',
     'the part snaps flush at the end of a shortened step');
   await evaluate('document.getElementById("layoutEdit-undo").click()');
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits[0].translation'), [51,20], 'the shortened step is one undo action');
@@ -190,7 +195,7 @@ app.whenReady().then(async () => {
   await evaluate('document.getElementById("layoutEdit-rotateLeft").click()');
   await drag(65, -15);
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits'), moved, 'overlapping drop reverted');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.collision');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.collision');
   await evaluate('document.getElementById("layoutEdit-delete").click()');
   assert.equal(await evaluate('state.nestResult.strips[0].item_count'), 1);
   await evaluate('document.getElementById("layoutEdit-undo").click()');
@@ -243,7 +248,7 @@ app.whenReady().then(async () => {
     win.webContents.sendInputEvent({ type: 'mouseMove', button: 'left', x: near, y: start.y });
     await settle();
     assert.equal(await evaluate('document.querySelectorAll(".layout-snap-guide").length'), 1, 'a turned part still shows the edge guide');
-    assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.edgeSnapped');
+    assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.edgeSnapped');
     win.webContents.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, x: near, y: start.y });
     await settle();
     const snappedTurn = await evaluate('state.nestResult.strips[0].manual_edits[0]');
@@ -288,7 +293,7 @@ app.whenReady().then(async () => {
   await evaluate('document.getElementById("layoutEdit-rotateRight").click()');
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits'), beforeRejectedTurn,
     'rotation outside the sheet is rejected without changing state');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.bounds');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.bounds');
   await evaluate('document.getElementById("layoutEdit-angle").value="41.5";document.getElementById("layoutEdit-angle").dispatchEvent(new Event("change"))');
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits'), beforeRejectedTurn,
     'invalid precise rotation leaves placements intact');
@@ -309,7 +314,7 @@ app.whenReady().then(async () => {
     await key('Alt');
     assert.equal(await evaluate('document.querySelectorAll(".layout-snap-guide").length'), 0, 'Alt disables snapping without moving the pointer');
     const modifier = await evaluate(`/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '') ? 'Option' : 'Alt'`);
-    assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'),
+    assert.equal(await evaluate('document.getElementById("canvasHint").textContent'),
       `Hold ${modifier} to disable snapping`, 'short hint uses the platform-specific modifier name');
     assert.equal(await evaluate('document.getElementById("layoutEdit-angle").value'), '1');
     if (!disable) {
@@ -398,7 +403,7 @@ app.whenReady().then(async () => {
   await clickPart(1, ['shift']);
   assert.equal(await selectedCount(), 2, 'Shift+click adds a second part');
   assert.equal(await evaluate('document.querySelectorAll(".placement-selection-overlay use").length'), 2, 'every selected part is highlighted');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.selectedCount');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.selectedCount');
   for (const action of ['rotateLeft', 'rotateRight']) {
     assert.equal(await evaluate(`document.getElementById('layoutEdit-${action}').disabled`), false, 'a group can be rotated');
   }
@@ -407,7 +412,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate('document.getElementById("layoutEdit-rotationHandle").hidden'), true, 'no rotation handle for a group');
   await key('r');
   assert.equal(await evaluate('state.nestResult.strips[0].manual_edits'), undefined, 'a group turn that hits another part is rejected');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.collision');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.collision');
   // Too tight for a 90° turn, but 180° in one step (only the end pose is checked) fits.
   await key('t');
   near(await translations(), [[140,40],[60,40],[55,45]], 'T turns the group 180° where 90° is blocked');
@@ -447,7 +452,7 @@ app.whenReady().then(async () => {
     `group snaps by the dragged part and keeps the 5 mm spacing: ${JSON.stringify(groupSnapped)}`);
   assert.ok(Math.abs((groupSnapped[1][0] - groupSnapped[0][0]) - 80) < 1e-6, 'grouped parts keep their relative offset');
   assert.deepEqual(await evaluate('state.nestResult.strips[0].manual_edits.map(e => e.rotation)'), [0, 0, 0], 'snapping never rotates a group');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.edgeSnapped');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.edgeSnapped');
   const beforeNudge = await translations();
   await key('ArrowRight');
   near(await translations(), [[beforeNudge[0][0] + 1, beforeNudge[0][1]], [beforeNudge[1][0] + 1, beforeNudge[1][1]], [55,45]],
@@ -455,7 +460,7 @@ app.whenReady().then(async () => {
   const beforeRejected = await translations();
   await dragPart(1, 0, 120);
   assert.deepEqual(await translations(), beforeRejected, 'a group move that leaves the margins is rejected as a whole');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.bounds');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.bounds');
 
   await clickPart(1);
   assert.equal(await selectedCount(), 1, 'a plain click on a group member selects only that part');
@@ -467,7 +472,7 @@ app.whenReady().then(async () => {
   await clickPart(0); await clickPart(1, ['shift']);
   await evaluate('document.getElementById("layoutEdit-delete").click()');
   assert.equal(await evaluate('state.nestResult.strips[0].item_count'), 1, 'Delete removes every selected copy');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'), 'layoutEditor.deletedSelection');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'), 'layoutEditor.deletedSelection');
   await evaluate('document.getElementById("layoutEdit-undo").click()');
   assert.equal(await evaluate('state.nestResult.strips[0].item_count'), 3, 'one undo restores the deleted group');
   await resetLayout();
@@ -512,7 +517,7 @@ app.whenReady().then(async () => {
   const childTransform=await evaluate('document.querySelectorAll("#items use")[1].getAttribute("transform")');
   await dragPart(1,-5,0,['alt']);
   assert.deepEqual(await translations(),beforeBlockedChild,'parent material blocks an invalid drop');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'),'layoutEditor.collision');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'),'layoutEditor.collision');
   assert.equal(await evaluate('document.querySelectorAll("#items use")[1].getAttribute("transform")'),childTransform,
     'rejected child drag also restores the visible geometry');
   await dragPart(1,-30,50,['alt']);
@@ -552,7 +557,7 @@ app.whenReady().then(async () => {
   win.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...parentPointer.end,modifiers:['alt']});
   await settle();
   assert.deepEqual(await translations(),beforeBlockedParent,'parent cannot be dropped across a stationary child');
-  assert.equal(await evaluate('document.getElementById("layoutEditMessage").textContent'),'layoutEditor.collision');
+  assert.equal(await evaluate('document.getElementById("canvasHint").textContent'),'layoutEditor.collision');
   assert.equal(await evaluate('document.querySelector("#items use").getAttribute("transform")'),parentTransform,
     'rejected parent drag also restores the visible geometry');
   await resetLayout();

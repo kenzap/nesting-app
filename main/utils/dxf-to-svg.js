@@ -42,11 +42,13 @@ function polylinePath(entity, ox, maxY) {
   return closed ? `${d} Z` : d;
 }
 
-function dxfToSvg(dxfText, bbox, colorsByHandle) {
+// onDrawn(index) reports the DXF entity behind each SVG element, in order.
+function dxfToSvg(dxfText, bbox, colorsByHandle, onDrawn) {
   const parsed = new DxfParser().parseSync(dxfText);
   const layers = parsed.tables?.layer?.layers || {};
+  const drawn = (index, markup) => { if (markup) onDrawn?.(index); return markup; };
   const width = Math.max(0, bbox.maxX - bbox.minX), height = Math.max(0, bbox.maxY - bbox.minY);
-  const body = (parsed.entities || []).map(entity => {
+  const body = (parsed.entities || []).map((entity, index) => {
     const original = colorsByHandle?.get(entity.handle);
     const indexed = entity.color == null ? layers[entity.layer] : entity;
     // Only the adaptive foreground (ACI 7) changes on a white page. Explicit white stays white.
@@ -54,9 +56,9 @@ function dxfToSvg(dxfText, bbox, colorsByHandle) {
     const stroke = 'stroke-width="0.1"';
     if (entity.type === 'LWPOLYLINE' || entity.type === 'POLYLINE') {
       const d = polylinePath(entity, bbox.minX, bbox.maxY);
-      return d ? `<path d="${d}" stroke="${color}" ${stroke} fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+      return drawn(index, d ? `<path d="${d}" stroke="${color}" ${stroke} fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : '');
     }
-    return entityToSVGStr(entity, bbox.minX, bbox.maxY, color, stroke);
+    return drawn(index, entityToSVGStr(entity, bbox.minX, bbox.maxY, color, stroke));
   }).filter(Boolean).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}">

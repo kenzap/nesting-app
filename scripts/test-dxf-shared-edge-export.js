@@ -24,6 +24,20 @@ const record = (entity, owner, contour = null, extra = {}) => {
     outerContour: contour || [...points.map(p => [p.x, p.y]), [999, 999]], ...extra };
 };
 const cleanup = records => removeSharedEdges(records, options);
+const rounded = record({ type: 'LWPOLYLINE', closed: true, vertices: [
+  { x: 0, y: 0 }, { x: 0, y: 10, bulge: -0.4142 }, { x: 2, y: 12 }, { x: 10, y: 0 },
+] }, 1, [[0.003, 0.002], [-0.002, 9.998], [2, 12], [10, 0]]);
+const partial = [record(line([0, 3], [0, 8]), 0), rounded];
+const measured = removeSharedEdges(partial, { ...options, measureOnly: true });
+assert.equal(measured.removedLengthMm, 5);
+const trimmed = cleanup(partial);
+assert.equal(trimmed.removedLengthMm, 5);
+assert.ok(trimmed.records.some(r => r.entity.vertices?.some(v => v.bulge === -0.4142)));
+assert.ok(Math.abs(sheetCutLength(partial) - sheetCutLength(trimmed.records) - 5) < 1e-8);
+assert.equal(cleanup([rounded, rounded]).removedLengthMm, 0);
+const separated = removeSharedEdges([record(line([0.03, 3], [0.03, 8]), 0), rounded], { ...options, measureOnly: true });
+assert.equal(separated.gap, 0.03);
+assert.equal(separated.removedLengthMm, 0, 'a visible gap diagnostic must never expand the cut tolerance');
 // A circular hole, a wrapped quarter arc and a closed two-bulge perimeter.
 const origin = { x: 0, y: 0 };
 const records = [
@@ -163,6 +177,10 @@ mod.exports.registerExportDxfIpc();
     ] });
     assert.ok(contacts.success, contacts.error);
     assert.deepEqual(contacts.sharedLengths, [7, 10, 0, 0, 0, null], 'partial, rotated, separated, deleted and missing layouts');
+    // The canvas draws these: sheet millimetres, y up, whichever way they run.
+    const drawn = contacts.sharedSegments.map(list => list && list.map(([x1, y1, x2, y2]) =>
+      (y1 < y2 || (y1 === y2 && x1 < x2) ? [x1, y1, x2, y2] : [x2, y2, x1, y1]).map(n => Math.round(n * 1e4) / 1e4)));
+    assert.deepEqual(drawn, [[[10, 3, 10, 10]], [[10, 0, 10, 10]], [], [], [], null], 'shared edges are located on the sheet');
     const window = {
       NestI18n: { t: key => key }, NestUnits: require('../shared/units'),
       electronAPI: { estimateCutLength: payload => estimate(null, payload) },

@@ -78,3 +78,5 @@ package.json
 /.snapcraft/
 docs/manufacturing-mode.html
 docs/cam-toolbar.html
+docs/cam-integration.md
+docs/cam-two-bars.html

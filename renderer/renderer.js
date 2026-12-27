@@ -25,6 +25,7 @@ const dom = {
   startBtn: document.getElementById('startBtn'),
   stopBtn: document.getElementById('stopBtn'),
   statusChip: document.getElementById('statusChip'),
+  statusDetail: document.getElementById('statusDetail'),
   feedbackBanner: document.getElementById('feedbackBanner'),
   feedbackBannerAction: document.getElementById('feedbackBannerAction'),
   feedbackBannerClose: document.getElementById('feedbackBannerClose'),
@@ -423,6 +424,9 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
 // the layout on screen.
 const staleResultBannerApi = window.NestStaleResultBanner.createStaleResultBanner({ state, dom });
 const runCountdownApi = window.NestRunCountdown.createRunCountdown({ state, dom });
+const runSummaryApi = window.NestRunSummary.createRunSummary({
+  state, dom, materialUse: () => canvasViewApi.materialUse(),
+});
 
 // Parts history — persisted snapshot stack that powers the revert popover
 // in the Parts header. Snapshots only fire when a nesting run starts, so this
@@ -473,11 +477,39 @@ measureToolApi.init();
 // sheet lingers on top of another sheet's parts.
 window.measureToolApi = measureToolApi;
 
+// Status info — the ⓘ with the sheet's details in the status bar.
+window.statusInfoApi = window.NestStatusInfo.createStatusInfo({ state, dom });
+
+// Sheet strip — the small sheet previews in the canvas footer.
+window.sheetStripApi = window.NestSheetStrip.createSheetStrip({
+  state,
+  dom,
+  canvasView: canvasViewApi,
+  getSettings: currentNestingSettings,
+});
+window.sheetStripApi.bind();
+
 window.layoutEditorApi = window.NestPlacementEditorView.createPlacementEditorView({
   state, dom, canvasView: canvasViewApi,
   measureSharedEdges: exportServiceApi.measureSharedEdges,
 });
 window.layoutEditorApi.bind();
+
+// Cut toolbar — takes the place of Run / Stop while a layout is edited.
+window.NestCamToolbar.createCamToolbar({
+  state,
+  editor: window.layoutEditorApi,
+  findSharedEdges: exportServiceApi.findSharedEdges,
+  previewCam: exportServiceApi.previewCam,
+  getSettings: currentNestingSettings,
+  // "Cut shared edges once" is the export setting "Deduplicate shared edges".
+  async saveSetting(key, value) {
+    state.settings = { ...currentNestingSettings(), [key]: value };
+    settingsModalApi.applySettingsToDialog(state.settings);
+    const result = await window.electronAPI?.saveAppSettings?.(state.settings);
+    if (result && !result.success) throw new Error(result.error);
+  },
+}).bind();
 
 // Part-name tooltip — a cursor-following label naming the source file of the
 // part under the pointer. It is a cursor readout like the coordinate chip, so
@@ -486,7 +518,9 @@ window.layoutEditorApi.bind();
 const partHoverTooltipApi = window.NestPartHoverTooltip.createPartHoverTooltip({
   state,
   dom,
-  isEnabled: () => measureToolApi.isShowCursorCoords() && !measureToolApi.isActive(),
+  isEnabled: () => measureToolApi.isShowCursorCoords() && !measureToolApi.isActive()
+    // It would cover the cuts being watched.
+    && window.layoutEditorApi.getTool() !== 'preview',
 });
 partHoverTooltipApi.init();
 
@@ -826,6 +860,7 @@ function bindOverlayClose() {
   filesPaneApi.bind();
   staleResultBannerApi.bind();
   runCountdownApi.bind();
+  runSummaryApi.bind();
   sheetsPaneApi.renderSheets();
   sheetModalApi.bind();
   sheetStockApi.bind();

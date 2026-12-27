@@ -10,7 +10,7 @@
   //                  spend many seconds choosing the sheet count and laying
   //                  out a first placement before nesting really begins)
   //   "Running…"     while filling stock sequentially, without a solver clock
-  //   "◔ 0:42 left"  while it optimizes; the pie fills as the limit is used
+  //   "0:42 left"    while it optimizes; the line fills as the limit is used
   //   "Finishing…"   once the limit is spent and the result is being written
   //   "Stopping…"    after Stop
   //   then setStatus()'s usual "Complete" / "Error" / "Idle".
@@ -45,7 +45,6 @@
     let timer = null;
 
     const chip = () => dom.statusChip;
-    const dot = () => chip()?.querySelector('.status-dot');
     const label = () => chip()?.querySelector('.status-label');
 
     function stopTicking() {
@@ -61,8 +60,7 @@
       if (!el) return;
       el.classList.remove('counting');
       el.removeAttribute('title');
-      dot()?.classList.remove('timed');
-      dot()?.style.removeProperty('--run-progress');
+      el.style.removeProperty('--run-progress');
     }
 
     function render() {
@@ -78,14 +76,13 @@
       const counting = timed && run.optimizing && !run.stopping && left > 0;
 
       el.classList.toggle('counting', counting);
-      dot()?.classList.toggle('timed', counting);
       if (counting) {
-        dot()?.style.setProperty('--run-progress', `${Math.min(1, elapsed / run.seconds).toFixed(3)}turn`);
+        el.style.setProperty('--run-progress', Math.min(1, elapsed / run.seconds).toFixed(3));
         label().textContent = t('app.status.timeLeft', { time: formatDuration(left) });
       } else if (run.opening && !run.stopping) {
         label().textContent = t('app.preparingCutouts') + ' ' + run.opening;
       } else {
-        dot()?.style.removeProperty('--run-progress');
+        el.style.removeProperty('--run-progress');
         label().textContent = t(run.stopping ? 'app.status.stopping'
           : !run.optimizing ? 'app.status.preparing'
             : timed ? 'app.status.finishing' : 'app.status.running');

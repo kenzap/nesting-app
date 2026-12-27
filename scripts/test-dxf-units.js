@@ -216,7 +216,7 @@ async function checkBatchLayers() {
     const exported=new DxfParser().parseSync(fs.readFileSync(path.join(dir,'01_sheet_100x100.dxf'),'utf8'));
     assert.equal(exported.header.$ACADVER,'AC1015');
     assert.equal(exported.header.$INSUNITS,4);
-    close(Math.max(...exported.entities[0].vertices.map(p=>p.x)),76.2);
+    close(Math.max(...exported.entities.filter(e=>/POLYLINE/.test(e.type)).flatMap(e=>e.vertices.map(p=>p.x))),76.2);
     close(exported.entities.find(e=>e.type==='LINE').vertices[0].x,.123456789*25.4);
     close(exported.entities.find(e=>e.type==='ARC').radius,.3*25.4);
     close(exported.entities.find(e=>e.type==='ELLIPSE').majorAxisEndPoint.x,.5*25.4);

@@ -127,7 +127,9 @@ function inspect(text) {
     const flatThreeD = { ...threeD, vertices: threeD.vertices.map(v => ({ ...v, z: 0 })) };
     const small = await write([twoD, threeD, flatThreeD], 90, [20, 30]);
     const smallInfo = inspect(small);
-    const parsed = new DxfParser().parseSync(small).entities;
+    // Inner cuts are written before the outline, so do not go by position.
+    const written = new DxfParser().parseSync(small).entities;
+    const parsed = [...written.filter(e => !e.is3dPolyline), ...written.filter(e => e.is3dPolyline)];
     assert.equal(parsed.length, 3);
     assert.equal(parsed[0].shape, true, 'closed contour is preserved');
     assert.equal(parsed[0].vertices[0].bulge, 0.5, 'curved segments are preserved');
@@ -239,9 +241,9 @@ function inspect(text) {
       dxf.entities.filter(e => e.type === 'CIRCLE').map(e => [e.center.x, e.radius]),
       'SVG keeps the DXF entity order across parts, nested contours and engraving layers');
     assert.deepEqual(circles, [
-      [50, 40, '#FF4444'], [50, 30, '#FFCC55'], [50, 20, '#123456'],
-      [150, 40, '#BBBBBB'], [150, 30, '#0088AA'],
-    ]);
+      [50, 30, '#FFCC55'], [150, 30, '#0088AA'],
+      [50, 40, '#FF4444'], [50, 20, '#123456'], [150, 40, '#BBBBBB'],
+    ], 'engraving comes before all cuts');
     assert.equal(text.match(/stroke="#9CA3AF"/gi)?.length, 1, 'the generated sheet keeps its own outline color');
     assert.equal(text.match(/<ellipse /g)?.length, 1, 'only a full ellipse is closed');
     assert.ok(text.includes('M60.000,50.000 A10.000,5.000,0.000,0,0,50.000,45.000'));
