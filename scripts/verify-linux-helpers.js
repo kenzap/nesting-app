@@ -58,7 +58,8 @@ const summaries = helpers.map((helper) => {
   }
   // Older binaries start successfully but silently fall back to per-sheet packing.
   if (helper.label === 'packing') {
-    const missing = ['--stock-barriers', 'stock_heights', 'stock_masks'].filter(flag => !probe.stdout.includes(flag));
+    const missing = ['--stock-barriers', 'stock_heights', 'stock_masks', 'stock_auto_start']
+      .filter(flag => !probe.stdout.includes(flag));
     if (missing.length) {
       fail(`Outdated Linux packing helper: missing ${missing.join(', ')}. Rebuild it as described in native/README.md.`);
     }

@@ -464,7 +464,7 @@
 
     function discardStockPreview() {
       const first = state.nestResult?.strips?.[0];
-      if (!first?.stock_id || !first.is_preview) return;
+      if (!first?.is_preview || !(first.stock_id || first.stock_kind)) return;
       state.nestResult = null;
       state.lastPlacementExportItems = originalExports;
       state.activeStripIndex = 0;
@@ -473,9 +473,8 @@
       syncExportButton();
     }
 
-    // Everything went onto sheets on hand, or there is no automatic sheet:
-    // no engine run. notPlaced: parts left over without a sheet to go on.
-    function finishStockOnly(filled, notPlaced) {
+    // Stock and combined barrier plans need no separate automatic run.
+    function finishStockPlan(filled, notPlaced) {
       activeSparrowRunId = null;
       state.nestInputPath = filled.inputPath;
       state.nestRunId = null;
@@ -663,7 +662,8 @@
           const partSpacing = Number(settings.partSpacing) || 0;
           state.nestRunPartSpacing = partSpacing;
 
-          // Sheets on hand take parts first; the automatic sheet gets the rest.
+          // Compatible bounded automatic sheets join the stock barrier plan.
+          // Only overflow or unsupported configurations need a second run.
           if (sheetStock?.sheetsInUse().length && String(settings.mirrorMode) === 'both') {
             throw new Error(t('stock.noMirrorTrials'));
           }
@@ -712,7 +712,7 @@
               originalExports = state.lastPlacementExportItems;
             }
             if (!rest.length || !hasAutomatic) {
-              finishStockOnly(filled, hasAutomatic ? 0 : notPlaced);
+              finishStockPlan(filled, hasAutomatic ? 0 : notPlaced);
               return;
             }
             if (stockStrips.length) {

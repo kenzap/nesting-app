@@ -650,7 +650,18 @@ app.whenReady().then(async () => {
   await key('ArrowRight');
   assert.deepEqual(await translations(),[[11,20]],'stock placement moves in physical coordinates');
   await evaluate(`
+    state.nestResult={strips:[stockSheet,{...stockSheet,stock_id:undefined,manual_edits:undefined,json_path:'combined-auto'}]};
+    state.activeStripIndex=1;
+    layoutEditorApi.sync();layoutEditorApi.toggle();
+  `);
+  await settle();
+  await clickSheet(15,20);
+  await key('ArrowRight');
+  assert.deepEqual(await evaluate('state.nestResult.strips[1].manual_edits[0].translation'),[11,20],
+    'combined automatic sheets are editable without an inventory ID or run ID');
+  await evaluate(`
     layoutEditorApi.exit();
+    state.activeStripIndex=0;
     state.nestRunId='mixed';
     fixture.items={0:state.nestStockItems[0]};
     fixture.strips=[{json_path:'auto',placements:[{item_id:0,transformation:{translation:[20,20],rotation:0}}]}];

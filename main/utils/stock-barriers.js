@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { allows, transform } = require('../../shared/cutout-packages');
+const { sameMaterial, normalizeMaterial } = require('../../shared/sheet-stock');
 
 // Each occurrence is a distinct physical copy. The engine may reorder slots,
 // skip empty sheets or replace the entire plan, so never infer IDs from output order.
@@ -19,6 +20,21 @@ function stockSlots(sheets, margin, demand, limit) {
   return slots;
 }
 
+// The native solver grows its active prefix as needed. Only slots it actually
+// fills become sheets. Automatic copies have no inventory ID, even at equal sizes.
+function automaticSlots(slots, payload, margin, demand, limit) {
+  const sheet = payload.sheets?.[0];
+  if (!slots.length || slots.length >= limit || !sheet
+      || (payload.settings?.multiSheetStrategy || 'auto') !== 'auto'
+      || !['fixed', 'max'].includes(sheet.width_mode || 'fixed')) return [];
+  const width = Number(sheet.width), height = Number(sheet.height);
+  if (![width, height].every(v => Number.isFinite(v) && v > 2 * margin)) return [];
+  const material = normalizeMaterial(sheet.material);
+  if (material && slots[0].material && !sameMaterial(slots[0].material, material)) return [];
+  const automatic = { kind: 'size', automatic: true, width, height, mode: sheet.width_mode || 'fixed' };
+  return Array(Math.min(demand, limit - slots.length)).fill(automatic);
+}
+
 function decodePlan(sheets, slots, items, sheetMargin) {
   const seen = new Set();
   const left = items.map(item => item.demand);
@@ -27,6 +43,7 @@ function decodePlan(sheets, slots, items, sheetMargin) {
     if (!Number.isInteger(slot) || !sheet || seen.has(slot) || !placements.length) throw new Error('Invalid stock slot');
     seen.add(slot);
     const margin = sheet.outline ? 0 : sheetMargin;
+    let minX = Infinity, maxX = -Infinity;
     for (const { item_id: id, transformation: t } of placements) {
       const item = items[id];
       if (!item || --left[id] < 0 || !Number.isFinite(t.rotation) || !allows(item.allowed_orientations, t.rotation)
@@ -37,7 +54,16 @@ function decodePlan(sheets, slots, items, sheetMargin) {
       for (const [x, y] of transform(item.shape.data, t)) {
         if (x < margin - 1e-6 || x > sheet.width - margin + 1e-6 ||
             y < margin - 1e-6 || y > sheet.height - margin + 1e-6) throw new Error('Placement outside stock');
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
       }
+    }
+    if (sheet.automatic && sheet.mode === 'max') {
+      // Crop unused stock on both sides, preserving the physical margin once.
+      const shift = Math.max(0, Math.floor((minX - margin) * 10000) / 10000);
+      for (const p of placements) p.transformation.translation[0] -= shift;
+      const width = Math.min(sheet.width, Math.ceil((maxX - shift + margin) * 10000) / 10000);
+      return { sheet: { ...sheet, width }, placements };
     }
     return { sheet, placements };
   });
@@ -47,6 +73,7 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
   const input = path.join(directory, 'stock-barriers.json');
   // DXF stock uses the material outline as drawn, not the rectangular inset.
   const heights = slots.map(s => s.height - (s.outline ? 0 : 2 * margin));
+  const autoStart = slots.findIndex(s => s.automatic);
   const shapes = [], indexes = new Map();
   const masks = slots.map(sheet => {
     if (!sheet.outline) return null;
@@ -59,6 +86,7 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
   fs.writeFileSync(input, JSON.stringify({
     name: 'stock', items, strip_height: Math.max(...heights), stock_heights: heights,
     stock_margin: margin, stock_lengths: slots.map(s => s.width - (s.outline ? 0 : 2 * margin)),
+    ...(autoStart >= 0 ? { stock_auto_start: autoStart } : {}),
     ...(shapes.length ? { stock_masks: masks, stock_shapes: shapes } : {}),
   }));
   const args = ['--stock-barriers', '-i', input, '--global-time', String(seconds),
@@ -112,4 +140,4 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
   }
 }
 
-module.exports = { stockSlots, runStockBarriers };
+module.exports = { stockSlots, automaticSlots, runStockBarriers };

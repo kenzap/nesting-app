@@ -76,3 +76,5 @@ package.json
 /stage/
 /prime/
 /.snapcraft/
+docs/manufacturing-mode.html
+docs/cam-toolbar.html

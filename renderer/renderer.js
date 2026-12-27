@@ -741,7 +741,6 @@ function bindDragAndDrop() {
   const showDropTarget = e => {
     if (!dataTransferHasFiles(e.dataTransfer)) return;
     const sheets = overSheets(e);
-    if (sheets && sheetsSection) sheetsSection.dataset.dropLabel = window.NestI18n.t('stock.dropHint');
     sheetsSection?.classList.toggle('drag-over', sheets);
     dom.dropZone.classList.toggle('drag-over', !sheets);
   };

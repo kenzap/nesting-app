@@ -224,8 +224,8 @@ function stockStrip(sheet, placements, items) {
   return {
     json: { solution: { layout: { placed_items: placements } } },
     strip: {
-      stock_id: sheet.id, stock_kind: sheet.kind, stock_name: sheet.name || '', svg,
-      sheet_width: w, strip_width: w, strip_height: h, sheet_margin: 0, sheet_width_mode: 'fixed',
+      ...(sheet.automatic ? {} : { stock_id: sheet.id }), stock_kind: sheet.kind, stock_name: sheet.name || '', svg,
+      sheet_width: w, strip_width: w, strip_height: h, sheet_margin: 0, sheet_width_mode: sheet.mode || 'fixed',
       item_count: placements.length, density: Math.min(1, area / sheetArea),
     },
   };

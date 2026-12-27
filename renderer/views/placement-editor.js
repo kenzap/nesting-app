@@ -88,8 +88,10 @@
       rotationHandle.style.left = `${Math.max(viewport.left + 20, Math.min(viewport.right - 20, box.x + box.width / 2))}px`;
       rotationHandle.style.top = `${Math.max(viewport.top + 20, Math.min(viewport.bottom - 20, box.top - 26))}px`;
     }
+    // Combined automatic sheets carry inline placements, but no inventory ID.
+    const inlineStrip = strip => !!strip.stock_id || !!strip.stock_kind;
     // Never edit a legacy DXF result without its original material geometry.
-    const editableStrip = strip => strip && !strip.is_preview && (strip.stock_id
+    const editableStrip = strip => strip && !strip.is_preview && (inlineStrip(strip)
       ? (strip.stock_kind === 'size' || strip.stock_kind === 'dxf' && strip.stock_shape)
         && Array.isArray(strip.stock_placements) && !!state.nestStockItems
       : !!state.nestRunId);
@@ -241,7 +243,7 @@
       try {
         if (result !== snapshot) {
           const strips = snapshot.strips.filter(editableStrip);
-          const data = strips.some(strip => !strip.stock_id)
+          const data = strips.some(strip => !inlineStrip(strip))
             ? await root.electronAPI.loadPlacementEditor(state.nestRunId)
             : { success: true, items: {}, strips: [] };
           if (state.nestResult !== snapshot || !eligible()) return;
@@ -251,7 +253,7 @@
           const sourceItems = Object.fromEntries(Object.entries({ ...stockItems, ...data.items }).map(([id, item]) =>
             [id, { ...item, export: state.lastPlacementExportItems?.[id] || data.exportItems?.[id] }]));
           for (const strip of strips) {
-            const placements = strip.stock_id ? strip.stock_placements
+            const placements = inlineStrip(strip) ? strip.stock_placements
               : data.strips.find(s => s.json_path === strip.json_path)?.placements;
             if (!placements) throw new Error(label('unavailable'));
             const margin = Number(strip.sheet_margin) || 0;
@@ -272,7 +274,7 @@
           result = snapshot;
           // A mixed job's solver total covers only the automatic sheets.
           if (!Object.hasOwn(result, 'originalSharedLength')) {
-            result.originalSharedLength = result.strips.some(s => s.stock_id && !knownLength(s.shared_edge_length_mm))
+            result.originalSharedLength = result.strips.some(s => inlineStrip(s) && !knownLength(s.shared_edge_length_mm))
               ? null : result.total_shared_edge_length_mm;
           }
           models.forEach(update);

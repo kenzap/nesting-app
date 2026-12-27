@@ -856,22 +856,20 @@ body.platform-linux .linux-menubar {
 /* Files dragged over the Sheets section become sheets (renderer.js
    bindDragAndDrop): the section shows it as the parts drop zone does. */
 .sheets-section { position: relative; }
-.sheets-section.drag-over::after {
-  content: attr(data-drop-label);
+.drop-zone.sheets-drop-overlay {
+  display: none;
   position: absolute;
   inset: 44px 12px 8px; /* under the section header, as the parts drop zone */
-  display: flex;
-  align-items: center;
+  margin: 0;
   justify-content: center;
-  border: 1.5px dashed var(--accent);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface)); /* solid: covers the rows */
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
+  background: linear-gradient(var(--accent-glow), var(--accent-glow)) var(--surface); /* solid: covers the rows */
   pointer-events: none;
   z-index: 2;
 }
+.sheets-section.drag-over .sheets-drop-overlay { display: flex; }
+/* Empty Sheets list: a button styled as the parts drop zone. */
+.sheets-empty { background: none; font-family: inherit; }
+.sheets-empty:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { opacity: 1; }
 
 /* File list */

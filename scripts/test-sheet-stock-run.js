@@ -152,6 +152,18 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
     assert.equal(state.nestResult.strips.length, 2);
   }
   {
+    const strips = [
+      { stock_id: 's1', stock_kind: 'size', item_count: 4 },
+      { stock_kind: 'size', item_count: 2 },
+    ];
+    const { state, dom, calls } = setup({ used: { 0: 4, 1: 2 }, strips });
+    await dom.startBtn.click();
+    assert.equal(calls.runs.length, 0, 'a complete combined plan never starts another automatic run');
+    assert.equal(state.status, 'done');
+    assert.deepEqual(state.nestResult.strips, strips);
+    assert.equal(state.lastPlacementExportItems[3].name, 'b', 'automatic sheets keep the combined export IDs');
+  }
+  {
     // Every part fitted on sheets on hand: no engine run.
     const { state, dom, calls } = setup({ used: { 0: 4, 1: 2 } });
     await dom.startBtn.click();

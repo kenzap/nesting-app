@@ -29,11 +29,12 @@ async function supportsCutouts(executable) {
   return /--cutout\b/.test(await engineHelp(executable));
 }
 
-async function supportsStockBarriers(executable, mixedWidths = false, irregular = false) {
+async function supportsStockBarriers(executable, mixedWidths = false, irregular = false, combined = false) {
   const help = await engineHelp(executable);
   // Earlier helpers silently ignore stock_heights and would pack above the material.
   return /--stock-barriers\b/.test(help) && (!mixedWidths || /\bstock_heights\b/.test(help))
-    && (!irregular || /\bstock_masks\b/.test(help));
+    && (!irregular || /\bstock_masks\b/.test(help))
+    && (!combined || /\bstock_auto_start\b/.test(help));
 }
 
 function registerCutoutIpc(ipcMain, resolveExecutable, app) {

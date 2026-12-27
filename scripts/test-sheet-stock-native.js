@@ -105,6 +105,38 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
       }
       return result;
     };
+    assert.ok(await supportsStockBarriers(binary, true, true, true), 'rebuild helper for combined stock barriers');
+    const combined = async (length, automatic, parts, margin = 0, mode = 'fixed') => {
+      const fixed = stock.sheetBySize({ width: length, height: 1250, material: 'SG270' });
+      const payload = { items: parts, settings: { exactFitAssist: true, workers: 1, rngSeed: 42 },
+        sheets: [{ width: automatic, height: 1250, width_mode: mode, material: 'sg270' }] };
+      const result = await fillStock({ sheets: [fixed], payload, margin, timeLimitSeconds: 2 },
+        { executable: binary, supportsCutouts, isCancelled: () => false });
+      const job = JSON.parse(fs.readFileSync(path.join(path.dirname(result.inputPath), 'stock-barriers.json')));
+      assert.equal(job.stock_auto_start, 1);
+      assert.deepEqual(job.stock_lengths.slice(0, 2), [length - 2 * margin, automatic - 2 * margin]);
+      assert.ok(result.strips.every(s => !s.stock_id || s.stock_id === fixed.id));
+      assert.ok(result.strips.filter(s => s.stock_id).length <= 1);
+      assert.deepEqual(parts.map(p => result.used[p.id]), parts.map(p => p.demand));
+      return result.strips;
+    };
+    const lengths = [2800, 2500, 500, 2200];
+    const joint = await combined(3000, 5000, lengths.map((w, id) => part(w, 1250, 1, id)));
+    assert.deepEqual(joint.map(s => s.sheet_width), [3000, 5000]);
+    assert.ok(joint[0].stock_id && !joint[1].stock_id, 'only inventory gets deducted on export');
+    assert.deepEqual(joint.map(s => s.stock_placements.map(p => lengths[p.item_id - lengths.length]).sort((a,b) => a-b)),
+      [[500, 2500], [2200, 2800]], 'reconsider fixed assignments to avoid a second automatic sheet');
+    const same = await combined(3000, 3000, [part(3000, 1250, 3)]);
+    assert.deepEqual(same.map(s => !!s.stock_id), [true, false, false]);
+    const larger = await combined(5000, 3000, [part(2500, 1250, 1)]);
+    assert.ok(larger.length === 1 && larger[0].stock_id, 'prefer inventory even if a new sheet would be smaller');
+    const cropped = await combined(1000, 5000, [part(2000, 1230, 1)], 10, 'max');
+    assert.equal(cropped.length, 1);
+    assert.ok(!cropped[0].stock_id, 'unused stock is not consumed');
+    assert.equal(cropped[0].sheet_width_mode, 'max');
+    assert.equal(cropped[0].strip_width, 2020);
+    assert.deepEqual(cropped[0].stock_placements[0].transformation.translation, [10, 10]);
+    console.log('Combined barriers: fixed priority, reassignment, automatic copies and maximum length passed.');
     const tight = await run([110, 210], [part(100, 90, 4)], 5);
     assert.deepEqual(tight.used, { 0: 3 }, 'exact contacts fill available copies without inventing a fourth slot');
     assert.deepEqual(tight.strips.map(s => s.item_count), [1, 2]);

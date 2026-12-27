@@ -184,6 +184,7 @@
       if (bound) return;
       bound = true;
       dom.addSheetBtn?.addEventListener('click', onAddClick);
+      byId('sheetsEmpty')?.addEventListener('click', onAddClick);
       byId('clearSheetsBtn')?.addEventListener('click', removeAllSheets);
       byId('sheetAddMenu')?.addEventListener('click', event => {
         const mode = event.target.closest('[data-sheet-mode]')?.dataset.sheetMode;
@@ -215,7 +216,7 @@
       ['sheetAddMenu', 'stockMaterialMenu'].forEach(id => byId(id)?.addEventListener('keydown', onMenuKeydown));
       // A click anywhere else closes the menus.
       document.addEventListener?.('pointerdown', event => {
-        if (!event.target.closest?.('.sheet-menu, #addSheetBtn, #stockMaterialBtn')) closeMenus();
+        if (!event.target.closest?.('.sheet-menu, #addSheetBtn, #sheetsEmpty, #stockMaterialBtn')) closeMenus();
       });
       globalScope.addEventListener?.('blur', closeMenus);
       globalScope.addEventListener?.('resize', closeMenus);
@@ -232,6 +233,8 @@
 
       const clearBtn = byId('clearSheetsBtn');
       if (clearBtn) clearBtn.disabled = !automatic && !onHand.length;
+      const empty = byId('sheetsEmpty');
+      if (empty) empty.hidden = !!automatic || onHand.length > 0;
       if (dom.addSheetBtn) {
         dom.addSheetBtn.style.visibility = 'visible';
         dom.addSheetBtn.disabled = false;

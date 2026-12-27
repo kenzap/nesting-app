@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..');
 const stock = require(path.join(root, 'shared/sheet-stock.js'));
 const { fillSheet, stockStrip, outlineOf } = require(path.join(root, 'main/utils/stock-fill.js'));
 const { fillStock } = require(path.join(root, 'main/ipc/sheet-stock.js'));
-const { stockSlots } = require('../main/utils/stock-barriers');
+const { stockSlots, automaticSlots } = require('../main/utils/stock-barriers');
 
 const rect = (w, h, x = 0, y = 0) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 
@@ -111,6 +111,13 @@ function fakeCutout(requests) {
   assert.deepEqual(stockSlots([short, { ...short, material: short.material + 'B' }], 0, 5, 200), []);
   const wider = { ...short, height: short.height + 1, quantity: 1 };
   assert.deepEqual(stockSlots([short, wider], 0, 5, 200), [short, short, wider]);
+  const auto = { width: 500, height: 100, width_mode: 'fixed', material: short.material };
+  const extra = (sheet, settings = {}) => automaticSlots([short], { sheets: [sheet], settings }, 5, 500, 200);
+  assert.equal(extra(auto).length, 199, 'the native 200 slot limit includes fixed copies');
+  assert.deepEqual(extra({ ...auto, material: 'other' }), []);
+  assert.deepEqual(extra({ ...auto, width_mode: 'unlimited' }), []);
+  assert.deepEqual(extra({ ...auto, width: 10 }), []);
+  assert.deepEqual(extra(auto, { multiSheetStrategy: 'by-height' }), []);
   const counts = [];
   const placements = await fillSheet(stock.sheetBySize({ width: 400, height: 200 }), items, {
     spacing: 5, margin: 10, runCutout: fakeCutout(requests),

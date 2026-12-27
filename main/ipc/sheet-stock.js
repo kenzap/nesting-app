@@ -9,7 +9,7 @@ const path = require('path');
 const { Worker } = require('worker_threads');
 const { overwriteTextFile } = require('../utils/safe-file-operations');
 const { fillSheet, stockStrip } = require('../utils/stock-fill');
-const { stockSlots, runStockBarriers } = require('../utils/stock-barriers');
+const { stockSlots, automaticSlots, runStockBarriers } = require('../utils/stock-barriers');
 const { supportsStockBarriers } = require('./cutouts');
 const { normalizeList } = require('../../shared/sheet-stock');
 const { onStock, transform } = require('../../shared/placement-editor');
@@ -97,11 +97,16 @@ async function fillStock({ sheets, payload, spacing = 0, margin = 0, timeLimitSe
   }
   margin = Math.max(0, Number(margin) || 0);
   spacing = Math.max(0, Number(spacing) || 0);
-  const slots = stockSlots(chosen, margin, items.reduce((n, item) => n + item.demand, 0), MAX_COPIES);
+  const demand = items.reduce((n, item) => n + item.demand, 0);
+  const slots = stockSlots(chosen, margin, demand, MAX_COPIES);
   const mixedWidths = slots.some(s => s.height !== slots[0].height);
   const irregular = slots.some(s => s.kind === 'dxf');
   const barriers = slots.length && await supportsStockBarriers(executable, mixedWidths, irregular);
   if (barriers && !isCancelled()) {
+    const extra = automaticSlots(slots, payload, margin, demand, MAX_COPIES);
+    if (extra.length && await supportsStockBarriers(executable, mixedWidths || extra[0].height !== slots[0].height, irregular, true)) {
+      slots.push(...extra);
+    }
     const plan = await runStockBarriers({
       directory, executable, slots, items, margin, spacing, isCancelled, onStarted, settings: payload.settings || {},
       seconds: Math.max(1, Math.ceil(Number(timeLimitSeconds) || 60)),

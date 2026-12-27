@@ -44,22 +44,33 @@ missing area outside the outline and any holes. It counts only the actual
 material area for DXF stock. The saved `stock_shape` lets the layout editor
 and export recheck placements against the same boundaries.
 
-The solver tries small-area and large-area sheets first in separate passes.
-Global exploration and compression can move parts between active slots but
-cannot grow the inventory. Plans favor more placed parts, then less physical
-sheet area including margins, fewer sheets and shorter occupied length.
+With Auto multi-sheet strategy, a bounded automatic sheet (fixed or maximum
+length) joins compatible stock in the same barrier run. A blank material
+label is unspecified; two different nonblank labels are not combined.
+`stock_auto_start` is the index of the first optional copy. Only occupied
+inventory slots have a `stock_id` and count down on export. Both types use
+physical coordinates and inline placements for editing. Maximum-length
+automatic sheets are cropped to the part envelope plus both margins.
+
+The solver starts with stock, growing the active sheet list as needed.
+An alternate seed tries one automatic sheet first, then returns to stock.
+Global exploration and compression can move parts between active slots.
+Plans favor more placed parts, then fewer automatic sheets, then less part
+area on automatic sheets. Ties favor less physical sheet area including
+margins, fewer sheets and shorter occupied length.
 Exact contacts at zero spacing, alignment and final validation all use
 each sheet's local dimensions.
 
 The stock process starts its own countdown. Each `STOCK` preview replaces
 the entire layout, since assignments can change. Live trials omit conflicting
 parts and do not enter final scoring. The final plan names the original zero-based slots, including when
-earlier slots went unused. The app restores margins, maps stock IDs and
-passes remaining demand to automatic nesting. Different material labels
-still use sequential filling. Mixed widths require a helper advertising
+earlier slots went unused. The app restores margins and maps stock IDs.
+Overflow beyond the 200-slot canvas or a partial solution can still go to
+a separate automatic run. This two-stage approach also applies to unlimited
+rolls, non-barrier strategies and helpers without `stock_auto_start`.
+Different stock material labels still use sequential filling. Mixed widths require a helper advertising
 `stock_heights` in its help, and DXF stock requires `stock_masks`. Jobs
 without the corresponding helper support fall back to sequential filling.
-The existing limit of 200 stock copies per run still applies.
 
 Source: sibling `nesting/src/optimizer/stock.rs`. Run
 `node scripts/test-sheet-stock-native.js` with the bundled helper or pass
