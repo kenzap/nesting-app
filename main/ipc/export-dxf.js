@@ -1475,7 +1475,7 @@ function processSheets({
       let view = null;
       const sharedLengths = estimateOnly && sharedEdgesOnly ? Array(strips.length).fill(null) : null;
       const sharedSegments = sharedLengths && Array(strips.length).fill(null);
-      const sharedGaps = sharedLengths && Array(strips.length).fill(null);
+      const sharedNear = sharedLengths && Array(strips.length).fill(null);
 
       for (let exportIndex = 0; exportIndex < strips.length; exportIndex++) {
         const strip = strips[exportIndex];
@@ -1660,8 +1660,9 @@ function processSheets({
           if (sharedLengths) {
             if (complete) {
               sharedLengths[exportIndex] = cleanup.removedLengthMm;
-              sharedGaps[exportIndex] = cleanup.gap;
-              sharedSegments[exportIndex] = cleanup.segments.map(([a, b]) => [a.x, a.y, b.x, b.y]);
+              const flat = ([a, b]) => [a.x, a.y, b.x, b.y];
+              sharedSegments[exportIndex] = cleanup.segments.map(flat);
+              sharedNear[exportIndex] = cleanup.near.map(({ segment, gap }) => ({ segment: flat(segment), gap }));
             }
             continue;
           }
@@ -1785,7 +1786,7 @@ function processSheets({
 
       for (const [target, bytes] of nceFiles) overwriteTextFile(target, bytes);
       fileCount += nceFiles.length;
-      if (sharedLengths) return { success: true, sharedLengths, sharedSegments, sharedGaps };
+      if (sharedLengths) return { success: true, sharedLengths, sharedSegments, sharedNear };
       return estimateOnly ? { success: true, lengths, pierces, runs, view }
         : { success: true, fileCount, outputDir, unlabeledCount, unwritableCount, skippedLeads, skippedTabs, leftOut: [...leftOut] };
     } catch (err) {

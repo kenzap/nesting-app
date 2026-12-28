@@ -382,8 +382,10 @@ Only sheets without geometry show a waiting state.
 
 The optional **Settings > Algorithm > Favor shared edges** toggle defaults to
 off. With zero part spacing it passes `--favor-shared-edges` and adds a finishing
-budget equal to 5% of the configured search time (at most two seconds for the
-entire job), shared across all sheets. The main search keeps its full budget;
+budget of up to 50% of the configured search time (at most 30 seconds for the
+entire job), shared across all sheets. It usually ends sooner: each sheet stops
+once another pass closes no more edges. Trial corners run in parallel on the
+configured workers, and gaps of up to 0.5 mm are closed first, smallest first. The main search keeps its full budget;
 finishing no longer deducts exploration/compression time. A quarter of the
 finishing budget evaluates ordinary baseline alignments and the rest searches
 for additional contacts. It tries contact translations on
@@ -406,6 +408,10 @@ spending its 256-candidate limit on small edges of one neighbor. Contact
 translations are calculated in double precision before storage; nearby
 representable positions within half the 0.001 mm contact tolerance are also
 tried when needed. These retries do not relax collision or sheet-bound checks.
+While the option is on, positions are checked and written with the DXF file's
+four decimals, under the same rules as the final sheet check. If a sheet still
+fails that check, its moves are repeated one part at a time and only the
+rejected ones are dropped.
 Stop skips or interrupts this optional pass. It does not rotate parts,
 increase occupied dimensions, or merge DXF toolpaths.
 Positive spacing disables the option without forgetting the

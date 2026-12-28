@@ -630,6 +630,10 @@ body.platform-linux .linux-menubar {
 .is-off .shared-cut-halo { stroke-width: calc(var(--line) * 2 + 3px); stroke-linecap: butt; }
 .is-off .shared-cut-line { stroke: var(--warning); stroke-width: calc(var(--line) * 2 + 1px); stroke-linecap: butt; }
 .shared-cut-gap { stroke: var(--surface); stroke-width: calc(var(--line) * .8 + .5px); }
+/* Edges that almost touch, while their button is pressed. */
+.has-near > :is(.shared-cut-halo, .shared-cut-line, .shared-cut-gap) { opacity: .25; }
+.shared-cut-near-halo { stroke: var(--surface); stroke-width: 8px; stroke-linecap: round; }
+.shared-cut-near { stroke: var(--warning); stroke-width: 4px; stroke-linecap: round; }
 /* The logo and the Linux menus share the bar with the tools. */
 @media (max-width: 1040px) {
   body:is(.platform-win, .platform-linux) .is-cutting .app-name { display: none; }
@@ -1748,6 +1752,15 @@ body.platform-linux .linux-menubar {
   font: 600 11px/18px inherit; font-family: inherit; cursor: pointer;
 }
 .layout-edit-more[hidden] { display: none; }
+/* Beside the saving in Shared cut: lights the edges that almost touch. */
+.shared-near {
+  flex: none; height: 20px; padding: 0 8px; border: 0; border-radius: 10px; white-space: nowrap; cursor: pointer;
+  background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning);
+  font-family: inherit; font-size: 11px; font-weight: 500; line-height: 20px;
+}
+.shared-near[hidden] { display: none; }
+.shared-near:is(:hover, [aria-pressed="true"]) { background: color-mix(in srgb, var(--warning) 28%, transparent); }
+.shared-near:focus-visible { outline: 2px solid var(--warning); outline-offset: -2px; }
 .layout-edit-more:is(:hover, [aria-expanded="true"]) { background: var(--border-light); }
 .layout-edit-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .layout-edit-status.is-warning,

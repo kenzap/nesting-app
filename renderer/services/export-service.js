@@ -372,13 +372,14 @@
     }
 
     // The edges an export of this sheet cuts once with "Deduplicate shared
-    // edges" on: [x1, y1, x2, y2] in sheet millimetres, y up.
+    // edges" on: [x1, y1, x2, y2] in sheet millimetres, y up. `near`: those
+    // too far apart for that by a hair, { segment, gap }.
     async function findSharedEdges(index) {
-      const { sharedLengths, sharedSegments, sharedGaps } = await estimateSharedEdges([index]);
+      const { sharedLengths, sharedSegments, sharedNear } = await estimateSharedEdges([index]);
       if (!Number.isFinite(sharedLengths?.[0]) || !Array.isArray(sharedSegments?.[0])) {
         throw new Error('Shared edges are unavailable for this sheet.');
       }
-      return { lengthMm: sharedLengths[0], segments: sharedSegments[0], gap: sharedGaps?.[0] };
+      return { lengthMm: sharedLengths[0], segments: sharedSegments[0], near: sharedNear?.[0] || [] };
     }
 
     const chosenStrips = () => (state.nestResult?.strips || []).filter((_, i) => selected.has(i));

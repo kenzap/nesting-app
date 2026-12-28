@@ -2,6 +2,8 @@
 
 const CONTACT_TOLERANCE = 0.001;
 const NUMERIC_EPSILON = 1e-8;
+// Edges up to this far apart look as if they touch. Only for a warning.
+const NEAR_DISTANCE = 0.5;
 
 function plain2d(entity) {
   if (entity.is3dPolyline || entity.is3dPolygonMesh || entity.is3dPolygonMeshClosed || entity.isPolyfaceMesh
@@ -140,8 +142,8 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
 
   let removedLengthMm = 0;
   // Look a little farther for a diagnostic, never for removing geometry.
-  const search = measureOnly ? Math.max(tolerance, 0.25) : tolerance;
-  let nearestGap = Infinity;
+  const search = measureOnly ? Math.max(tolerance, NEAR_DISTANCE) : tolerance;
+  const near = []; // { segment, gap }: edges that almost touch
   const segments = []; // the edges cut once, in sheet coordinates
   const affectedOwners = new Set();
   const sharedOwners = new Map(); // owner whose edge went -> owners cutting it instead
@@ -166,11 +168,11 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
             if (!sharedOwners.has(owner)) sharedOwners.set(owner, new Set());
             sharedOwners.get(owner).add(records[other.recordIndex].owner);
           }
-          else if (measureOnly && !removedLengthMm && !interval) {
-            const near = overlap(edge, a, b, search);
-            if (near && near[1] - near[0] > 1) {
-              const distance = Math.abs(edge.ux * (a.y - edge.a.y) - edge.uy * (a.x - edge.a.x));
-              if (distance > tolerance) nearestGap = Math.min(nearestGap, distance);
+          else if (measureOnly && !interval) {
+            const span = overlap(edge, a, b, search);
+            if (span && span[1] - span[0] > 1) {
+              const gap = Math.abs(edge.ux * (a.y - edge.a.y) - edge.uy * (a.x - edge.a.x));
+              if (gap > tolerance) near.push({ segment: [pointAt(edge, span[0]), pointAt(edge, span[1])], gap });
             }
           }
         }
@@ -192,7 +194,7 @@ function removeSharedEdges(records, { transformPoint, signature, tolerance = CON
     }
   }
 
-  if (measureOnly) return { removedLengthMm, segments, gap: !removedLengthMm && Number.isFinite(nearestGap) ? nearestGap : null };
+  if (measureOnly) return { removedLengthMm, segments, near };
   const output = records.flatMap((record, index) => {
     if (!affectedEntities.has(index)) return [record];
     return splitRecord(record, byEntity.get(index));

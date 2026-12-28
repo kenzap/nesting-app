@@ -26,6 +26,7 @@
     const front = byId('runControls');
     const back = byId('camTools');
     const once = byId('sharedCutOnce');
+    const nearButton = byId('sharedNear');
     const tools = [...back.querySelectorAll('[data-cam-tool]')];
     const more = tools.find(button => button.dataset.camTool === 'more');
     let menu = null;
@@ -35,6 +36,7 @@
     const sharedCache = new WeakMap();
     let revision = 0;
     let scaleObserver = null;
+    let nearShown = null; // the sharedEntry whose near misses are lit
 
     const currentStrip = () => state.nestResult?.strips?.[state.activeStripIndex || 0];
     const toolActive = name => editor.isActive() && editor.getTool() === name;
@@ -43,30 +45,34 @@
 
     function clearOverlay() {
       scaleObserver?.disconnect();
+      nearButton.hidden = true;
       document.querySelectorAll('#svgContainer .shared-cut-overlay').forEach(node => node.remove());
     }
 
     // One solid line where an edge is cut once, two parallel ones where it is
     // cut twice. The width follows the zoom and the length of the edge, so
-    // small parts are not buried under it.
-    function drawOverlay(segments, on) {
+    // small parts are not buried under it. `near`: edges that almost touch
+    // take over, with the shared ones faded.
+    function drawOverlay(segments, on, near) {
       clearOverlay();
       const svg = document.querySelector('#svgContainer svg');
       const height = Number(svg?.dataset.sheetHeight);
-      if (!svg || !Number.isFinite(height) || !segments.length) return;
+      if (!svg || !Number.isFinite(height) || !(segments.length || near)) return;
       const group = document.createElementNS(SVG_NS, 'g');
-      group.setAttribute('class', `shared-cut-overlay${on ? '' : ' is-off'}`);
+      group.setAttribute('class', `shared-cut-overlay${on ? '' : ' is-off'}${near ? ' has-near' : ''}`);
       group.setAttribute('pointer-events', 'none');
       // Layer by layer, so that lines join cleanly where they meet.
       const layers = on ? ['halo', 'line'] : ['halo', 'line', 'gap'];
-      layers.forEach(layer => segments.forEach(([x1, y1, x2, y2]) => {
+      const draw = (list, layer) => list.forEach(([x1, y1, x2, y2]) => {
         const line = document.createElementNS(SVG_NS, 'line');
         // Sheet coordinates run up from the bottom edge, the drawing down.
         Object.entries({ x1, y1: height - y1, x2, y2: height - y2 }).forEach(([key, value]) => line.setAttribute(key, value));
         line.setAttribute('class', `shared-cut-${layer}`);
         line.style.setProperty('--length', Math.hypot(x2 - x1, y2 - y1));
         group.appendChild(line);
-      }));
+      });
+      layers.forEach(layer => draw(segments, layer));
+      if (near) ['near-halo', 'near'].forEach(layer => draw(near, layer));
       svg.appendChild(group);
       scaleObserver = root.NestCamPanels.watchScale(svg, group);
     }
@@ -85,7 +91,7 @@
     async function refreshShared() {
       const request = ++revision;
       const strip = currentStrip();
-      if (!toolActive('shared') || !strip) { clearOverlay(); return; }
+      if (!toolActive('shared') || !strip) { nearShown = null; clearOverlay(); return; }
       once.checked = !!getSettings().removeSharedEdges;
       const { formatLength, resolveMeasurementSystem } = root.NestUnits;
       const length = value => formatLength(value, { system: resolveMeasurementSystem(getSettings().measurementSystem) });
@@ -110,22 +116,37 @@
         // Another edit, sheet or tool came first.
         if (request !== revision) return;
       }
-      const { segments, lengthMm, gap } = entry.value;
+      const { segments, lengthMm, near } = entry.value;
       if (!entry.recorded) {
         entry.recorded = true;
         editor.recordSharedLength(strip, lengthMm);
       }
       const on = once.checked;
-      drawOverlay(segments, on);
-      if (!segments.length && gap > 0) {
-        const value = formatLength(gap, { system: resolveMeasurementSystem(getSettings().measurementSystem),
-          metricPrecision: 5, imperialPrecision: 6 });
-        editor.announce(t('cam.gap', { value }), 'warning');
-        return;
-      }
-      editor.announce(segments.length
-        ? t(on ? 'cam.sharedOn' : 'cam.sharedOff', { number: segments.length, length: length(lengthMm) })
-        : t('cam.sharedNone'), segments.length && on ? 'success' : '');
+      if (nearShown !== entry || !near.length) nearShown = null;
+      drawOverlay(segments, on, nearShown && near.map(item => item.segment));
+      // The saving on this sheet, then on all of them once that is measured.
+      const cutText = mm => {
+        if (mm < 10) return length(mm);
+        const [unit, perUnit, decimals] = root.NestCamPanels.cutUnit(mm, resolveMeasurementSystem(getSettings().measurementSystem));
+        return `${root.NestUnits.localNumber((mm / perUnit).toFixed(decimals))} ${unit}`;
+      };
+      const { strips, total_shared_edge_length_mm: total, sharedEdgesPending } = state.nestResult;
+      const text = [segments.length ? t(on ? 'cam.sharedOn' : 'cam.sharedOff', { length: cutText(lengthMm) }) : t('cam.sharedNone')];
+      if (strips.length > 1 && total > 0 && !sharedEdgesPending) text.push(t('cam.sharedTotal', { length: cutText(total) }));
+      editor.report([{ text: text.join(' · '), tone: segments.length && on ? 'success' : '',
+        title: segments.length ? t('cam.sharedCount', { count: segments.length }) : '' }]);
+      nearButton.hidden = !near.length;
+      if (!near.length) return;
+      nearButton.textContent = t('cam.sharedNear', { count: near.length });
+      nearButton.title = nearHelp(near);
+      nearButton.setAttribute('aria-pressed', String(!!nearShown));
+    }
+
+    function nearHelp(near) {
+      const { formatLength, resolveMeasurementSystem } = root.NestUnits;
+      const widest = Math.max(...near.map(item => item.gap));
+      return t('cam.gap', { value: formatLength(widest, { system: resolveMeasurementSystem(getSettings().measurementSystem),
+        metricPrecision: 3, imperialPrecision: 4 }) });
     }
 
     // The More menu: further tools with a line on what each does, and Reset.
@@ -236,6 +257,13 @@
         button.addEventListener('click', () => (button === more ? toggleMenu() : choose(button.dataset.camTool)));
         button.addEventListener('pointerenter', () => { if (toolActive(button.dataset.camTool)) editor.showToolHint(); });
       });
+      nearButton.addEventListener('click', () => {
+        const strip = currentStrip(), entry = strip && sharedCache.get(strip);
+        if (!entry?.value) return;
+        nearShown = nearShown ? null : entry;
+        editor.hint(nearShown ? nearHelp(entry.value.near) : '');
+        void refreshShared();
+      });
       once.addEventListener('change', async () => {
         try {
           const saved = saveSetting('removeSharedEdges', once.checked);
@@ -263,6 +291,7 @@
       });
       ['nest-layout-edit-changed', 'nest-canvas-rendered', 'nest-language-changed', 'nest-units-changed']
         .forEach(type => root.addEventListener(type, render));
+      root.addEventListener('nest-shared-measured', () => { void refreshShared(); });
       root.addEventListener('nest-machine-changed', () => {
         panels.forget();
         if (editor.isActive()) render();

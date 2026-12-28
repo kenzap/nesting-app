@@ -36,7 +36,8 @@ assert.ok(trimmed.records.some(r => r.entity.vertices?.some(v => v.bulge === -0.
 assert.ok(Math.abs(sheetCutLength(partial) - sheetCutLength(trimmed.records) - 5) < 1e-8);
 assert.equal(cleanup([rounded, rounded]).removedLengthMm, 0);
 const separated = removeSharedEdges([record(line([0.03, 3], [0.03, 8]), 0), rounded], { ...options, measureOnly: true });
-assert.equal(separated.gap, 0.03);
+assert.deepEqual(separated.near.map(n => n.gap), [0.03]);
+assert.deepEqual(separated.segments, []);
 assert.equal(separated.removedLengthMm, 0, 'a visible gap diagnostic must never expand the cut tolerance');
 // A circular hole, a wrapped quarter arc and a closed two-bulge perimeter.
 const origin = { x: 0, y: 0 };
@@ -177,6 +178,8 @@ mod.exports.registerExportDxfIpc();
     ] });
     assert.ok(contacts.success, contacts.error);
     assert.deepEqual(contacts.sharedLengths, [7, 10, 0, 0, 0, null], 'partial, rotated, separated, deleted and missing layouts');
+    assert.deepEqual(contacts.sharedNear.map(list => list && list.map(({ segment, gap }) => [segment[0], Math.round(gap * 1e4) / 1e4].map(n => Math.round(n * 100) / 100))),
+      [[], [], [[10.01, 0.01]], [], [], null], 'edges that almost touch are located too');
     // The canvas draws these: sheet millimetres, y up, whichever way they run.
     const drawn = contacts.sharedSegments.map(list => list && list.map(([x1, y1, x2, y2]) =>
       (y1 < y2 || (y1 === y2 && x1 < x2) ? [x1, y1, x2, y2] : [x2, y2, x1, y1]).map(n => Math.round(n * 1e4) / 1e4)));

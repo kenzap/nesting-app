@@ -2,6 +2,14 @@
 
 (function definePanels(root) {
   const svgNS = 'http://www.w3.org/2000/svg';
+  // Whole millimetres, or metres for a long cut, with steady decimals:
+  // [unit, millimetres in it, decimals].
+  function cutUnit(length, system) {
+    return system === 'imperial'
+      ? length < 3048 ? ['in', 25.4, 1] : ['ft', 304.8, 1]
+      : length < 1000 ? ['mm', 1, 0] : ['m', 1000, 2];
+  }
+
   // Keeps --pixel, the millimetres one screen pixel covers, on an overlay
   // while its drawing is zoomed. Returns the observer, to stop it.
   function watchScale(svg, group, onChange) {
@@ -289,10 +297,7 @@
       const readout = control('span', translate('report.cutLength'), { className: 'cam-readout' });
       const speed = select(t('cam.speed'), playbackSpeed,
         Object.fromEntries(['0.25', '0.5', '1.0', '2.0', '4.0', '8.0'].map(n => [n, `${units.localNumber(Number(n))}x`])), value => { playbackSpeed = value; });
-      // Whole millimetres, or metres for a long cut, with steady decimals.
-      const [unit, perUnit, decimals] = system() === 'imperial'
-        ? cutLength < 3048 ? ['in', 25.4, 1] : ['ft', 304.8, 1]
-        : cutLength < 1000 ? ['mm', 1, 0] : ['m', 1000, 2];
+      const [unit, perUnit, decimals] = cutUnit(cutLength, system());
       const amount = mm => units.localNumber((mm / perUnit).toFixed(decimals));
       const duration = Math.min(60000, Math.max(6000, steps.length * 120));
       let previous = steps.length, progress = 0, last;
@@ -613,5 +618,5 @@
     // What was worked out no longer holds: the machine or its layers changed.
     return { render, forget() { cached = null; } };
   }
-  root.NestCamPanels = { create, watchScale };
+  root.NestCamPanels = { create, watchScale, cutUnit };
 })(window);

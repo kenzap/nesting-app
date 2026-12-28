@@ -320,6 +320,7 @@
               result.originalSharedLength = result.total_shared_edge_length_mm;
             }
             canvasView.refreshStats();
+            root.dispatchEvent(new CustomEvent('nest-shared-measured'));
           }
         }
       }
@@ -972,7 +973,7 @@
       return model && (active || strip.manual_edits !== undefined) ? model.exportItems : null;
     };
     return { bind, sync, svgForStrip, exportItemsForStrip, exit, toggle: toggleEditing, resetLayout, canReset, isActive: () => active,
-      setTool, getTool: () => tool, announce, report, toolHint, showToolHint: () => hint(toolHintText), setCam, recordSharedLength };
+      setTool, getTool: () => tool, announce, report, toolHint, hint, showToolHint: () => hint(toolHintText), setCam, recordSharedLength };
   }
   root.NestPlacementEditorView = { createPlacementEditorView };
 })(window);

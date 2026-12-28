@@ -123,7 +123,9 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
     }
   });
   const cancel = setInterval(() => { if (isCancelled()) child.kill(); }, 100);
-  const timeout = setTimeout(() => child.kill('SIGKILL'), (seconds + 15) * 1000);
+  // Favor shared edges closes gaps for up to half the time limit, 30 s at most.
+  const finishing = args.includes('--favor-shared-edges') ? Math.min(30, seconds / 2) : 0;
+  const timeout = setTimeout(() => child.kill('SIGKILL'), (seconds + finishing + 15) * 1000);
   try {
     const code = await new Promise((resolve, reject) => {
       child.once('error', reject);

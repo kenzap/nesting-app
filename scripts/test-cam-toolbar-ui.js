@@ -23,11 +23,12 @@ const settle = () => evaluate(`new Promise(resolve => setTimeout(
 // Two 40 × 20 parts at the given positions, through the exporter's finder.
 function shared(positions) {
   const corners = [[0, 0], [40, 0], [40, 20], [0, 20]];
-  const { removedLengthMm, segments } = removeSharedEdges(positions.map(([x, y], owner) => ({
+  const { removedLengthMm, segments, near } = removeSharedEdges(positions.map(([x, y], owner) => ({
     owner, rotation: 0, tx: x + 10, ty: y + 10, outerContour: corners.map(([a, b]) => [a + x + 10, b + y + 10]),
     entity: { type: 'LWPOLYLINE', closed: true, vertices: corners.map(([a, b]) => ({ x: a, y: b })) },
   })), { transformPoint: (p, _r, tx, ty) => ({ x: p.x + tx, y: p.y + ty }), signature: () => '', measureOnly: true });
-  return { lengthMm: removedLengthMm, segments: segments.map(([a, b]) => [a.x, a.y, b.x, b.y]) };
+  const flat = ([a, b]) => [a.x, a.y, b.x, b.y];
+  return { lengthMm: removedLengthMm, segments: segments.map(flat), near: near.map(({ segment, gap }) => ({ segment: flat(segment), gap })) };
 }
 
 app.whenReady().then(async () => {
@@ -85,10 +86,13 @@ app.whenReady().then(async () => {
     window.press = (key, options = {}) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
     0`);
   // Answers the oldest open request as the exporter would for these edits.
-  const answer = async () => {
+  const answer = async moved => {
     const [index, edits] = await evaluate('[requests[0].index, requests[0].edits || null]');
-    const positions = edits ? edits.map(e => e.translation) : (await evaluate('positions'))[index];
+    const positions = moved || (edits ? edits.map(e => e.translation) : (await evaluate('positions'))[index]);
     await evaluate(`requests.shift().resolve(${JSON.stringify(shared(positions))});0`);
+    await settle();
+    // The other sheets are measured a moment later.
+    for (let i = 0; i < 20 && await evaluate('!!state.nestResult.sharedEdgesPending'); i++) await settle();
     await settle();
   };
   const visible = id => evaluate(`getComputedStyle(document.getElementById('${id}')).visibility`);
@@ -167,7 +171,7 @@ app.whenReady().then(async () => {
   await answer();
   const line = (await evaluate('overlay()'))[0];
   assert.deepEqual([line[0], line[2], ...[line[1], line[3]].sort((a, b) => a - b)], [70, 70, 150, 170], 'the line lies on the common edge');
-  assert.equal(await evaluate('message()'), 'Shared edges: 1 · 20 mm cut twice');
+  assert.equal(await evaluate('message()'), '20 mm cut twice · 20 mm on all sheets');
   assert.equal(await evaluate(`!!document.querySelector('.shared-cut-overlay.is-off')`), true);
   const lineWidths = async width => {
     await evaluate(`(() => { const svg = document.querySelector('#svgContainer svg'); svg.style.width = '${width}px'; svg.style.height = 'auto'; })()`);
@@ -180,7 +184,7 @@ app.whenReady().then(async () => {
   await evaluate(`document.getElementById('sharedCutOnce').click(); 0`);
   await settle();
   assert.deepEqual(await evaluate('saved'), [['removeSharedEdges', true]], 'the option is the export setting');
-  assert.equal(await evaluate('message()'), 'Shared edges: 1 · 20 mm less to cut');
+  assert.equal(await evaluate('message()'), '20 mm less to cut · 20 mm on all sheets');
   assert.equal(await evaluate(`document.querySelector('.shared-cut-gap')`), null, 'an edge cut once is a single line');
   assert.equal(await evaluate(`!!document.querySelector('.shared-cut-overlay:not(.is-off)')`), true);
   assert.equal(await evaluate('requests.length'), 0, 'switching the option does not measure again');
@@ -197,7 +201,7 @@ app.whenReady().then(async () => {
   await evaluate('state.activeStripIndex = 1; canvasView.showNestResult(); 0');
   await answer();
   assert.deepEqual(await evaluate('overlay()'), []);
-  assert.equal(await evaluate('message()'), 'No touching edges on this sheet');
+  assert.equal(await evaluate('message()'), 'No touching edges on this sheet · 20 mm on all sheets');
   await evaluate('state.activeStripIndex = 0; canvasView.showNestResult(); 0');
   await settle();
   assert.equal(await evaluate('requests.length'), 0, 'an unchanged sheet is remembered');
@@ -219,7 +223,7 @@ app.whenReady().then(async () => {
   await answer();
   assert.match(await evaluate('message()'), /Checking/, 'an answer for the undone edit is not shown');
   await answer();
-  assert.equal(await evaluate('message()'), 'Shared edges: 1 · 20 mm less to cut');
+  assert.equal(await evaluate('message()'), '20 mm less to cut · 20 mm on all sheets');
 
   // Spacing rules shared cuts out; a failed check says so and is retried.
   await evaluate('state.nestRunPartSpacing = 5; canvasView.showNestResult(); 0');
@@ -231,7 +235,24 @@ app.whenReady().then(async () => {
   assert.match(await evaluate('message()'), /Couldn’t check/);
   await evaluate('canvasView.showNestResult(); 0');
   assert.equal(await evaluate('requests.length'), 1, 'a failed check is tried again');
-  await answer();
+  // A third part 0.03 mm away from the second: said beside the saving, and
+  // drawn on a click.
+  await answer([[20, 20], [60, 20], [100.03, 20]]);
+  const nearMisses = () => evaluate(`(() => { const el = document.getElementById('sharedNear');
+    return [!!el.offsetParent, el.textContent, el.getAttribute('aria-pressed'), document.querySelectorAll('.shared-cut-near').length]; })()`);
+  assert.match(await evaluate('message()'), /^20 mm less to cut/);
+  assert.equal(await evaluate(`document.getElementById('layoutEditMessage').title.endsWith('1 shared edges')`), true, 'the count is on hover');
+  assert.deepEqual(await nearMisses(), [true, '1 edges almost touch', 'false', 0]);
+  await evaluate(`document.getElementById('sharedNear').click(); 0`);
+  assert.deepEqual(await nearMisses(), [true, '1 edges almost touch', 'true', 1]);
+  assert.equal(await hint(), 'Up to 0.03 mm apart. Snap the edges together in Move.');
+  await evaluate('canvasView.showNestResult(); 0');
+  assert.equal((await nearMisses())[3], 1, 'a redraw keeps them lit');
+  await evaluate(`press('m'); 0`);
+  assert.equal((await nearMisses())[0], false, 'the button belongs to the Shared cut tool');
+  await evaluate(`press('s'); 0`);
+  await settle();
+  assert.deepEqual((await nearMisses()).slice(2), ['false', 0], 'coming back starts fresh');
 
   await evaluate(`window.chooseCam = (key, value) => {
     press(key); const el = document.querySelector('#camPanel select:not(#camScope)'); el.value = value; el.onchange();
