@@ -41,7 +41,7 @@
     const currentStrip = () => state.nestResult?.strips?.[state.activeStripIndex || 0];
     const toolActive = name => editor.isActive() && editor.getTool() === name;
     const panels = root.NestCamPanels.create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, t,
-      layerTool: { viewLayers, hasMachine, manageLayers, linkLayer } });
+      layerTool: { viewLayers, hasMachine, manageLayers, linkLayer }, onPlayback: showPlayback });
 
     function clearOverlay() {
       scaleObserver?.disconnect();
@@ -230,8 +230,19 @@
       panels.render(active ? current : null);
     }
 
+    // The Preview button plays and pauses while Preview is open. `next`: what
+    // a click does then, null while there is nothing to play.
+    function showPlayback(next) {
+      const button = tools.find(tool => tool.dataset.camTool === 'preview');
+      const name = t(`cam.${next || 'preview'}`);
+      button.querySelector('path').setAttribute('d', next === 'pause' ? 'M6 3.500v11M12 3.500v11' : 'M5 3l10 6-10 6z');
+      button.querySelector('span').textContent = name;
+      button.setAttribute('aria-label', name);
+    }
+
     function choose(name) {
       if (!editor.isActive()) return;
+      if (name === 'preview' && toolActive(name) && panels.togglePlayback()) return;
       editor.setTool(name);
       render();
     }

@@ -488,7 +488,7 @@ body.platform-linux .linux-menubar {
 .cam-panel button:hover:enabled { border-color: var(--accent); }
 .cam-panel button:disabled { opacity: .5; cursor: default; }
 .cam-panel input[type="range"] {
-  appearance: none; width: clamp(70px, 16vw, 260px); height: 16px; margin: 0; cursor: pointer; background: transparent;
+  appearance: none; width: clamp(80px, 19vw, 300px); height: 16px; margin: 0; cursor: pointer; background: transparent;
 }
 .cam-panel input[type="range"]::-webkit-slider-runnable-track {
   height: 4px; border-radius: 2px;
@@ -502,7 +502,6 @@ body.platform-linux .linux-menubar {
   background: var(--accent); border: 2px solid var(--surface); box-sizing: content-box; margin-top: -6px;
 }
 .cam-panel input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 8px; }
-.cam-panel .cam-play { display: inline-flex; align-items: center; justify-content: center; width: 28px; padding: 0; flex: none; }
 .cam-readout { color: var(--text-dim); font-variant-numeric: tabular-nums; text-align: end; }
 .cam-pick :is(.manual-placement, .cam-badge, .cam-catch) { cursor: pointer; }
 .cam-catch { fill: none; pointer-events: fill; }
@@ -517,7 +516,8 @@ body.platform-linux .linux-menubar {
 /* The cut in progress. Chromium measures the dashes of a non-scaling stroke in
    screen pixels, which would part the line from the head at any other zoom. */
 .cam-done-cuts > .is-cutting { vector-effect: none; stroke-width: calc(var(--pixel, 1) * 1.75px); }
-.cam-focus .cam-playing .cam-cut-free > use { fill: color-mix(in srgb, var(--success) 20%, transparent); }
+/* Cut free: brighter, but no hue, which could clash with the layers' colors. */
+.cam-focus .cam-playing .cam-cut-free > use { fill: color-mix(in srgb, var(--text) 16%, transparent); }
 .cam-focus .cam-playing .manual-placement > use { transition: fill .35s; }
 /* Hot metal behind the head: near white, amber, then the green of a finished cut. */
 .cam-trail > line {

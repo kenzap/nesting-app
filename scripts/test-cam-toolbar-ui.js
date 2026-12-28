@@ -463,8 +463,26 @@ app.whenReady().then(async () => {
   })()`);
   assert.equal(await evaluate("document.querySelectorAll('.cam-planned > *').length"), 2, 'the sheet outline is not a cut');
   assert.equal(await evaluate("document.querySelectorAll('.cam-done-cuts > .is-mark').length"), 1);
-  const playTitle = () => evaluate("document.querySelector('.cam-play').title");
+  // One button plays and pauses: the tool's own, and its label says which.
+  const playTitle = () => evaluate("tool('preview').getAttribute('aria-label')");
+  assert.equal(await evaluate("document.querySelector('#camPanel button')"), null, 'no second play button');
   assert.equal(await playTitle(), 'Pause', 'opening Preview starts it');
+  const at0 = "Number(document.querySelector('#camPanel input[type=range]').value)";
+  await evaluate("new Promise(resolve => setTimeout(resolve, 250))");
+  const icon = () => evaluate("tool('preview').querySelector('path').getAttribute('d')");
+  const pauseIcon = await icon();
+  await evaluate("tool('preview').click(); 0");
+  assert.equal(await playTitle(), 'Play', 'a second click pauses');
+  assert.notEqual(await icon(), pauseIcon);
+  assert.equal(await evaluate("tool('preview').getAttribute('aria-pressed') + tool('preview').querySelector('span').textContent"), 'truePlay');
+  const paused = await evaluate(at0);
+  assert.ok(paused > 0, 'where it is, without starting over');
+  await settle();
+  assert.equal(await evaluate(at0), paused);
+  await evaluate("press('p'); 0");
+  assert.equal(await playTitle(), 'Pause', 'P does the same');
+  await evaluate("new Promise(resolve => setTimeout(resolve, 150))");
+  assert.ok(await evaluate(at0) > paused, 'and goes on from there');
   await evaluate("press(' '); canvasView.showNestResult(); 0");
   await settle(); await settle();
   assert.equal(await playTitle(), 'Play', 'a redraw does not start it again');
@@ -475,6 +493,9 @@ app.whenReady().then(async () => {
   const engraving = await playback(.9);
   assert.ok(engraving.cut === 1 && engraving.mark > .5 && engraving.mark < 1, JSON.stringify(engraving));
   assert.deepEqual(await playback(1), { cut: 1, mark: 1, head: false, travel: false, text: '10 / 10 mm' });
+  await evaluate("tool('preview').click(); 0");
+  assert.deepEqual([await playTitle(), await evaluate(at0) < 500], ['Pause', true], 'at the end it plays from the start');
+  await evaluate("tool('preview').click(); 0");
   assert.equal((await playback(.165)).mark, 0, 'dragging back clears later cuts');
   // The drawn part of the cut ends at the head at any zoom, trailed by a glow.
   const cutting = await evaluate(`(() => {
@@ -521,7 +542,7 @@ app.whenReady().then(async () => {
     const request = window.requestAnimationFrame, frames = [];
     window.requestAnimationFrame = callback => frames.push(callback);
     try {
-      const play = document.querySelector('#camPanel button');
+      const play = tool('preview');
       play.click();
       frames.shift()(performance.now() - 50);
       const next = frames.length;
@@ -529,7 +550,9 @@ app.whenReady().then(async () => {
       return next;
     } catch (error) { return error.message; } finally { window.requestAnimationFrame = request; }
   })()`), 1, 'playback survives an early first frame');
-  await evaluate(`document.querySelector('#camPanel button').click(); press('a'); document.querySelector('.cam-menu-reset').click(); 0`);
+  await evaluate("tool('preview').click(); press('l'); 0");
+  assert.deepEqual([await playTitle(), await icon() === pauseIcon], ['Preview', false], 'another tool ends it');
+  await evaluate(`press('p'); press('a'); document.querySelector('.cam-menu-reset').click(); 0`);
   assert.equal(await evaluate("document.getElementById('camMenu')"), null);
   assert.deepEqual(await evaluate('state.nestResult.strips.map(strip => strip.cam || null)'), [null, null], 'reset clears every sheet');
   // Like a new result: leads are off, and one click brings the last ones back.

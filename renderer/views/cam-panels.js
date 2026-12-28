@@ -23,7 +23,7 @@
     return observer;
   }
 
-  function create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, layerTool = {}, t }) {
+  function create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, layerTool = {}, onPlayback, t }) {
     const panel = document.getElementById('camPanel');
     const canvas = document.getElementById('svgContainer');
     const units = root.NestUnits;
@@ -290,9 +290,6 @@
         }
       }
 
-      const play = button(t('cam.play'), toggle);
-      play.className = 'cam-play';
-      const icon = d => `<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
       const slider = control('input', t('cam.preview'), { type: 'range', min: 0, max: 1000, value: 0 });
       const readout = control('span', translate('report.cutLength'), { className: 'cam-readout' });
       const speed = select(t('cam.speed'), playbackSpeed,
@@ -361,17 +358,12 @@
           last = performance.now();
           animation = requestAnimationFrame(tick);
         }
-        show();
-      }
-      function show() {
-        play.innerHTML = icon(animation ? 'M3 2h3v10H3zM8 2h3v10H8z' : 'M3.5 1.8v10.4L12 7z');
-        play.title = animation ? t('cam.pause') : t('cam.play');
-        play.setAttribute('aria-label', play.title);
+        onPlayback(animation ? 'pause' : 'play');
       }
       slider.oninput = () => seek(Number(slider.value) / 1000);
       togglePlayback = steps.length ? toggle : null;
-      play.disabled = slider.disabled = !steps.length;
-      show();
+      slider.disabled = !steps.length;
+      if (togglePlayback) onPlayback('play');
       // Reserve the widest text, so the row stays still while it counts.
       seek(1);
       readout.style.minWidth = `${readout.textContent.length}ch`;
@@ -555,6 +547,7 @@
       clearTimeout(timer);
       cancelAnimationFrame(animation);
       togglePlayback = null;
+      onPlayback(null);
       animation = 0;
       scaleObserver?.disconnect();
       canvas.querySelectorAll(keepNumbers ? '.cam-catch' : '.cam-overlay, .cam-catch').forEach(el => el.remove());
@@ -616,7 +609,9 @@
       togglePlayback();
     });
     // What was worked out no longer holds: the machine or its layers changed.
-    return { render, forget() { cached = null; } };
+    return { render, forget() { cached = null; },
+      // False while there is nothing to play yet.
+      togglePlayback() { togglePlayback?.(); return !!togglePlayback; } };
   }
   root.NestCamPanels = { create, watchScale, cutUnit };
 })(window);
