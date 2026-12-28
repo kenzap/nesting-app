@@ -7,7 +7,10 @@ const { removeSharedEdges: removeDuplicateSharedEdges } = require('../utils/dxf-
 const { expandPlacements } = require('../../shared/cutout-packages');
 const { dxfToSvg, sourceColor } = require('../utils/dxf-to-svg');
 const { planSheet } = require('../utils/cam/plan');
+const { createLayerPlan } = require('../utils/cam/layers');
 const { labelSpots } = require('../utils/cam/label-spot');
+const { sheetPaths } = require('../formats/nce/paths');
+const { writeJob } = require('../formats/nce/writer');
 const {
   layoutEngravingLabel,
   DEFAULT_LAYOUT: ENGRAVING_LAYOUT_DEFAULTS,
@@ -41,12 +44,12 @@ function registerExportDxfIpc() {
     try {
       // Keep DXF parsing and SVG conversion off the main thread for large sheets.
       const result = await withSecurityScopedAccess(payload.outputDirBookmark, () =>
-        payload.exportFormat === 'svg' || payload.strips.some(s => s.cam)
+        ['svg', 'nce'].includes(payload.exportFormat) || payload.strips.some(s => s.cam)
           ? processInWorker(payload, false) : processSheets(payload, false));
       if (result?.success) lastExport = { dir: result.outputDir, bookmark: payload.outputDirBookmark || null };
       return result;
     } catch (err) {
-      return { success: false, error: err.message, errorCode: err.code };
+      return { success: false, error: err.message, errorCode: err.code, errorDetails: err.details };
     }
   });
   ipcMain.handle('open-last-export-folder', async () => {
@@ -71,6 +74,7 @@ function processSheets({
     removeSharedEdges,
     sharedEdgesOnly = false,
     camPreview = false,
+    layerView = false,
     exportFormat = 'dxf',
   }, estimateOnly) {
     try {
@@ -304,8 +308,12 @@ function processSheets({
           colorType: color?.type || null,
           colorValue: color?.value ?? null,
           svgColor: entity.svgColor,
+          line: entity.line,
         });
       }
+
+      // Copies can share an edge only when both cut it in the same layers.
+      const sharedSignature = entity => lineworkJoinSignature({ ...entity, line: entity.layerKey });
 
       function orientedLineworkEntity(record, reverse = false) {
         if (!reverse) {
@@ -496,16 +504,16 @@ function processSheets({
 
       function collectLayerDefs(parts) {
         const layerMap = new Map();
-        const addLayer = (name, color) => {
+        const addLayer = (name, color, aci) => {
           const layerName = String(name || '0');
           const nextColor = color || '#CCCCCC';
           const existing = layerMap.get(layerName);
           if (!existing) {
-            layerMap.set(layerName, { name: layerName, color: nextColor });
+            layerMap.set(layerName, { name: layerName, color: nextColor, aci });
             return;
           }
-          if (color && existing.color !== color) {
-            layerMap.set(layerName, { name: layerName, color });
+          if (color && (existing.color !== color || aci)) {
+            layerMap.set(layerName, { name: layerName, color, aci });
           }
         };
 
@@ -513,7 +521,9 @@ function processSheets({
 
         parts.forEach(({ item }) => {
           const exportItem = item.export;
-          (exportItem?.layers || []).forEach(layer => addLayer(layer.name, layer.color));
+          for (const { name, color, aci } of exportItem?.layers || []) {
+            addLayer(name, color, Number.isInteger(aci) && aci > 0 && aci <= 255 ? aci : undefined);
+          }
           const engravingLayer = getEngravingLayer(item);
           if (engravingLayer) addLayer(engravingLayer.name, engravingLayer.color);
         });
@@ -1337,7 +1347,7 @@ function processSheets({
           L('100'); L('AcDbLayerTableRecord');
           L('2'); L(layer.name);
           L('70'); L('0');
-          L('62'); L(String(approxAciFromHex(layer.color)));
+          L('62'); L(String(layer.aci ?? approxAciFromHex(layer.color)));
           L('6'); L('CONTINUOUS');
         });
         L('0'); L('ENDTAB');
@@ -1441,8 +1451,12 @@ function processSheets({
 
       let fileCount = 0;
       let skippedLeads = 0, skippedTabs = 0;
+      // NCE files are written once every sheet has its presets: all or none.
+      const nceFiles = [], leftOut = new Set();
       const lengths = estimateOnly ? Array(strips.length).fill(null) : null;
       const pierces = estimateOnly ? Array(strips.length).fill(null) : null;
+      const runs = estimateOnly ? Array(strips.length).fill(null) : null; // per layer, see cam/layers.js
+      let view = null;
       const sharedLengths = estimateOnly && sharedEdgesOnly ? Array(strips.length).fill(null) : null;
       const sharedSegments = sharedLengths && Array(strips.length).fill(null);
       const sharedGaps = sharedLengths && Array(strips.length).fill(null);
@@ -1450,6 +1464,15 @@ function processSheets({
       for (let exportIndex = 0; exportIndex < strips.length; exportIndex++) {
         const strip = strips[exportIndex];
         if (!strip.json_path || !fs.existsSync(strip.json_path)) continue;
+        const asNce = exportFormat === 'nce' && !camPreview && !layerView && !sharedEdgesOnly;
+        // How NcEditor stores lead-ins and micro-joints is not known. As plain
+        // lines they would run at the cutting speed, so they are left out.
+        let { cam } = strip;
+        if (asNce && cam) {
+          if (cam.leadType !== 'none' && cam.leadLength > 0) leftOut.add('leads');
+          if (cam.tabCount > 0) leftOut.add('tabs');
+          cam = { ...cam, leadType: 'none', tabCount: 0 };
+        }
 
         let stripData;
         try {
@@ -1500,6 +1523,7 @@ function processSheets({
           : null;
 
         const asSvg = exportFormat === 'svg';
+        const layerPlan = createLayerPlan(strip.layers, cam?.lineLayers, transformPoint);
         parts.forEach(({ placement, item }, owner) => {
           const exportItem = item.export;
           if (!item?.shape?.data) return;
@@ -1547,35 +1571,35 @@ function processSheets({
             }));
           }
           const edgeMetadata = { owner, outerContour: pts, engravingLayer };
-          const entities = exportSettings.joinConnectedLinework || strip.cam?.bridgeGroup || (strip.cam?.leadType !== 'none' && strip.cam?.leadLength > 0)
+          const drawn = rawEntities.length > 0;
+          rawEntities = layerPlan.tag(rawEntities, exportItem?.entities, engravings.at(-1), { ...edgeMetadata, rotation, tx, ty }, exportItem?.layers);
+          const entities = asNce || exportSettings.joinConnectedLinework || cam?.bridgeGroup || (cam?.leadType !== 'none' && cam?.leadLength > 0)
             ? joinConnectedLineworkEntities(rawEntities)
             : rawEntities;
           let usedFallback = false;
-          if (entities.length) {
+          if (drawn) {
             entities.forEach(entity => {
-              sheetEntities.push({
+              sheetEntities.push(layerPlan.assign({
                 ...edgeMetadata,
                 entity,
                 rotation,
                 tx,
                 ty,
-              });
+              }));
             });
           } else {
             usedFallback = true;
-            sheetEntities.push({
-              ...edgeMetadata,
-              entity: {
-                type: 'LWPOLYLINE',
-                layer: '0',
-                svgColor: asSvg ? sourceColor({}, exportItem?.layers?.find(layer => layer.name === '0')) : undefined,
-                closed: true,
-                vertices: pts.map(([x, y]) => ({ x, y, z: 0 })),
-              },
-              rotation: 0,
-              tx: 0,
-              ty: 0,
-            });
+            const outline = {
+              type: 'LWPOLYLINE',
+              layer: '0',
+              svgColor: asSvg ? sourceColor({}, exportItem?.layers?.find(layer => layer.name === '0')) : undefined,
+              closed: true,
+              vertices: pts.map(([x, y]) => ({ x, y, z: 0 })),
+            };
+            const place = { ...edgeMetadata, rotation: 0, tx: 0, ty: 0 };
+            for (const entity of layerPlan.tag([outline], null, engravings.at(-1), place)) {
+              sheetEntities.push(layerPlan.assign({ ...place, entity }));
+            }
           }
 
           if (sharedLengths) return;
@@ -1601,10 +1625,17 @@ function processSheets({
         });
 
         const complete = parts.every(({ item }) => item?.shape?.data) && (parts.length || Number(strip.item_count) === 0);
+        if (layerView && complete && sheetFrame) {
+          const all = layerPlan.allRecords();
+          const drawnAs = [];
+          const svg = dxfToSvg(buildDXF(all, [], collectLayerDefs(parts), { emitted: {}, skipped: [] }, sheetFrame, false),
+            sheetFrame, null, index => { drawnAs.push(all[index]); });
+          view = { svg, lines: layerPlan.lines(drawnAs) };
+        }
         let removedSharedLengthMm = 0, sharedOwners = new Map();
         if (sharedLengths || exportSettings.removeSharedEdges) {
           const cleanup = removeDuplicateSharedEdges(sheetEntities, {
-            transformPoint, signature: lineworkJoinSignature, measureOnly: !!sharedLengths,
+            transformPoint, signature: sharedSignature, measureOnly: !!sharedLengths,
           });
           // Measure potential savings even if the user's actual export keeps duplicates.
           if (sharedLengths) {
@@ -1625,37 +1656,53 @@ function processSheets({
               byOwner.get(record.owner).push(record);
             }
             sheetEntities = [...byOwner.values()].flatMap(records => cleanup.affectedOwners.has(records[0].owner)
-              ? joinConnectedLineworkEntities(records.map(r => r.entity)).map(entity => ({ ...records[0], entity }))
+              ? joinConnectedLineworkEntities(records.map(r => r.entity)).map(entity => ({ ...records.find(r => r.entity.line === entity.line), entity }))
               : records);
           }
         }
         const preview = estimateOnly && camPreview;
-        if ((preview || strip.cam) && (!complete || !sheetFrame)) throw new Error('Incomplete CAM geometry');
+        if ((preview || cam || (asNce && !estimateOnly)) && (!complete || !sheetFrame)) throw new Error('Incomplete CAM geometry');
         // Without CAM settings a file still gets the safe cutting order. An
         // estimate does not depend on it.
-        const planned = strip.cam || preview || (!estimateOnly && complete && sheetFrame);
-        const plan = planned && planSheet(sheetEntities, engravings, sheetFrame, strip.cam || {}, transformPoint, buildStrokeLabelEntities);
+        const planned = cam || preview || (!estimateOnly && complete && sheetFrame);
+        const plan = planned && planSheet(sheetEntities, engravings, sheetFrame, cam || {}, transformPoint, buildStrokeLabelEntities);
         if (plan) {
           sheetEntities = plan.records;
           skippedLeads += plan.info.requestedLeads - plan.info.leads.length;
           skippedTabs += plan.info.requestedTabs - plan.info.tabs.length;
         }
+        // Generated labels belong to the layer for labels, if there is one.
+        let labels = plan?.replaceLabels ? [] : engravings;
+        if (layerPlan.marks || asNce) {
+          sheetEntities.push(...labels.flatMap(part => (part.engravingLayer && part.placedPolygon?.length
+            ? buildStrokeLabelEntities(part.label, part.engravingLayer, part) : [])
+            .map(entity => ({ entity: { ...entity, svgColor: part.svgColor }, owner: engravings.indexOf(part), engravingLayer: part.engravingLayer, rotation: 0, tx: 0, ty: 0 }))));
+          labels = [];
+        }
+        sheetEntities = layerPlan.expand(sheetEntities);
         if (estimateOnly && !preview) {
           if (complete) {
+            runs[exportIndex] = layerPlan.runs(sheetEntities);
             lengths[exportIndex] = sheetCutLength(sheetEntities);
             pierces[exportIndex] = sheetPierceCount(sheetEntities);
           }
+          continue;
+        }
+        if (asNce) {
+          const paths = sheetPaths(sheetEntities, { layers: strip.layers, presets: strip.nce, material: strip.material,
+            partOrder: plan.info.order.map(part => part.owner), transformPoint });
+          nceFiles.push([path.join(outputDir, `${exportSheetFileBase(strip, exportIndex)}.nce`), writeJob(strip.nce.template, paths)]);
           continue;
         }
         const includeSheetOutline = !!exportSettings.includeSheetOutline && !!sheetFrame;
         let layerDefs = includeSheetOutline
           ? ensureLayerDef(collectLayerDefs(parts), SHEET_BOUNDARY_LAYER)
           : collectLayerDefs(parts);
-        for (const layer of plan?.layers || []) layerDefs = ensureLayerDef(layerDefs, layer);
+        for (const layer of [...plan?.layers || [], ...layerPlan.defs(sheetEntities)]) layerDefs = ensureLayerDef(layerDefs, layer);
         const svgColorsByHandle = asSvg ? new Map() : null;
         const dxf = buildDXF(
           sheetEntities,
-          plan?.replaceLabels ? [] : engravings,
+          labels,
           layerDefs,
           emitDebug,
           sheetFrame,
@@ -1671,17 +1718,19 @@ function processSheets({
           // outline, then the part linework, then the generated labels.
           // `cuts` lists per part the elements that free it, a neighbour's
           // included when that one cuts an edge for both.
-          const kinds = [], drawnBy = engravings.map(() => []), first = includeSheetOutline ? 1 : 0;
+          const layerColors = new Map((strip.layers || []).map(layer => [layer.id, layer.color]));
+          const colors = [], kinds = [], drawnBy = engravings.map(() => []), first = includeSheetOutline ? 1 : 0;
           const svg = dxfToSvg(dxf, sheetFrame, svgColorsByHandle, index => {
             const record = sheetEntities[index - first];
             const kind = index < first ? 'outline' : record && isCutRecord(record) ? 'cut' : 'mark';
             if (kind === 'cut') drawnBy[record.owner]?.push(kinds.length);
+            colors.push(layerColors.get(record?.layerId) || null);
             kinds.push(kind);
           });
           const joinedWith = owner => info.bridged?.find(members => members.includes(owner)) || [owner];
           const cuts = engravings.map(({ sourceIndex }, owner) => ({ sourceIndex,
             elements: [...joinedWith(owner), ...sharedOwners.get(owner) || []].flatMap(id => drawnBy[id] || []) }));
-          return { success: true, plan: { ...info, order, length: sheetCutLength(sheetEntities), svg, kinds, cuts } };
+          return { success: true, plan: { ...info, order, length: sheetCutLength(sheetEntities), svg, kinds, colors, cuts } };
         }
         const fileBase = exportSheetFileBase(strip, exportIndex);
         const outPath = path.join(outputDir, `${fileBase}.${asSvg ? 'svg' : 'dxf'}`);
@@ -1717,11 +1766,13 @@ function processSheets({
         fileCount++;
       }
 
+      for (const [target, bytes] of nceFiles) overwriteTextFile(target, bytes);
+      fileCount += nceFiles.length;
       if (sharedLengths) return { success: true, sharedLengths, sharedSegments, sharedGaps };
-      return estimateOnly ? { success: true, lengths, pierces }
-        : { success: true, fileCount, outputDir, unlabeledCount, skippedLeads, skippedTabs };
+      return estimateOnly ? { success: true, lengths, pierces, runs, view }
+        : { success: true, fileCount, outputDir, unlabeledCount, skippedLeads, skippedTabs, leftOut: [...leftOut] };
     } catch (err) {
-      return { success: false, error: err.message, errorCode: err.code };
+      return { success: false, error: err.message, errorCode: err.code, errorDetails: err.details };
     }
 }
 

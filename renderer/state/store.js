@@ -112,6 +112,7 @@
           height: sheet.height ?? null,
           widthMode: sheet.widthMode || 'fixed',
           material: sheet.material || '',
+          ...(sheet.materialId ? { materialId: sheet.materialId } : {}),
         })),
         // Without an automatic sheet: the material of the sheets on hand in use.
         ...(typeof state.stockMaterial === 'string' ? { stockMaterial: state.stockMaterial } : {}),

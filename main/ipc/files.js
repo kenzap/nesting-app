@@ -10,6 +10,7 @@ const {
   withSecurityScopedAccess,
 } = require('../utils/security-scoped-bookmarks');
 const { t } = require('../i18n');
+const { loadProfiles, saveProfiles } = require('../utils/profile-storage');
 
 const MAX_DXF_BYTES = 200 * 1024 * 1024;
 const EXTERNAL_HOSTS = ['kenzap.com', 'github.com', 'reddit.com', 'linkedin.com'];
@@ -120,6 +121,31 @@ function registerFileIpc({ getMainWindow, logDiagnostic }) {
     } catch (err) {
       return { success: false, error: err.message };
     }
+  });
+
+  // Only a native file-picker selection can be read. Never accept a path
+  // from the renderer, and don't keep a bookmark or the drawing itself.
+  ipcMain.handle('import-nce-preset', async () => {
+    try {
+      const result = await dialog.showOpenDialog(getMainWindow(), {
+        filters: [{ name: 'Weihong NcEditor', extensions: ['nce'] }],
+        properties: ['openFile'], securityScopedBookmarks: isMasBuild(),
+      });
+      if (result.canceled || !result.filePaths.length) return { canceled: true };
+      const source = await withSecurityScopedAccess(normalizeBookmark(result.bookmarks?.[0]),
+        () => require('../formats/nce/reader').readFile(result.filePaths[0]));
+      return { source };
+    } catch {
+      return { error: true };
+    }
+  });
+
+  ipcMain.handle('load-machine-profiles', () => {
+    return { library: loadProfiles(app.getPath('userData')), catalog: require('../../shared/profiles/catalog') };
+  });
+
+  ipcMain.handle('save-machine-profiles', (_event, draft) => {
+    return saveProfiles(app.getPath('userData'), draft);
   });
 
   ipcMain.handle('load-app-settings', async () => {

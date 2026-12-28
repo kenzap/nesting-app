@@ -224,7 +224,11 @@ async function testWorkspaceDefaults(state, wizard) {
   dom.addSheetBtnDialog = new Node();
   let persisted = 0;
   const editor = context.NestSheetModal.createSheetModal({
-    state, dom, renderSheets() {}, schedulePersistJobState: () => { persisted++; },
+    state, dom, renderSheets() {},
+    materialPicker: {
+      set: ({ material }) => { dom.sheetMaterial.value = material; },
+      get: () => ({ material: dom.sheetMaterial.value }),
+    }, schedulePersistJobState: () => { persisted++; },
   });
   editor.bind();
   state.settings.material = 'rubber';

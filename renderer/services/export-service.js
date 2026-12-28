@@ -8,12 +8,20 @@
     onExported = async () => '',
     // The job's material when there is no automatic sheet.
     getMaterial = () => '',
+    // What the machine in use says about cutting a material (cutRates in
+    // shared/profiles/machines.js); {} without a machine.
+    getCutRates = () => ({}),
+    // The machine's layers for a material (layerPlan there); [] without one.
+    getLayers = () => [],
+    // What an NCE file needs for a material (exportPresets in
+    // shared/profiles/nce.js); null when the machine takes none.
+    getNcePresets = () => null,
   }) {
     const t = globalScope.NestI18n.t;
     const { resolveMeasurementSystem, unitLabel, formatLength, formatLongLength } = globalScope.NestUnits;
     let exportFolderPath = null;
     let exportFolderBookmark = null;
-    // Per-sheet estimates for the whole nest: { lengths, pierces }, or a
+    // Per-sheet estimates for the whole nest: { lengths, pierces, runs, layers }, or a
     // pending promise of them. The summary sums the selected sheets.
     let cutEstimate;
     let estimates = null;
@@ -56,6 +64,8 @@
     function exportErrorMessage(error) {
       if (['EBUSY', 'EPERM', 'EACCES', 'EROFS'].includes(error.code)) return t('export.writeBlocked');
       if (['ENOSPC', 'EDQUOT'].includes(error.code)) return t('export.diskFull');
+      const nce = { NCE_MACHINE: 'nceMachine', NCE_PRESET: 'ncePreset', NCE_MIXED: 'nceMixed', NCE_LAYER: 'nceLayer', NCE_TEMPLATE: 'nceTemplate' }[error.code];
+      if (nce) return t(`export.${nce}`, { ...error.details, material: globalScope.NestUnits.localMaterial(error.details?.material) || t('sheet.noMaterial') });
       return error.message || t('export.exportFailed');
     }
 
@@ -269,6 +279,29 @@
       return (state.sheets[0] ? state.sheets[0].material : getMaterial()) || '';
     }
 
+    // The material a sheet of the nest is cut from. A sheet on hand has its own:
+    // as it is in the list now, or as it was when nested once it is used up.
+    function materialOf(strip) {
+      if (!strip.stock_id) return { material: jobMaterial(), materialId: state.sheets[0]?.materialId };
+      const sheet = state.stockSheets?.find(entry => entry.id === strip.stock_id);
+      return sheet ? { material: sheet.material || '', materialId: sheet.materialId }
+        : { material: strip.stock_material ?? jobMaterial(), materialId: strip.stock_material_id };
+    }
+
+    // { cutSpeed, pierceTime, passes } for a sheet, and whose speed it is.
+    function ratesOf(strip) {
+      const { cutSpeed, pierceTime, passes, machine, own } = getCutRates(materialOf(strip).materialId);
+      return { cutSpeed, pierceTime, passes, source: [machine, !own && t('export.defaultSpeed')].filter(Boolean).join(', ') };
+    }
+
+    // Cut time per layer of a sheet, from an estimate; null before layers.
+    function layerTimes(result, i, strip) {
+      return result?.runs?.[i] && globalScope.NestUnits.layerMinutes(result.runs[i], result.layers[i], ratesOf(strip));
+    }
+    const total = times => (times.every(Number.isFinite) ? times.reduce((a, b) => a + b, 0) : null);
+
+    const machineRate = () => getCutRates().machineRate;
+
     function buildExportStrips({ selectedOnly = false } = {}) {
       const sheet = state.sheets[0] || {};
       const matchIdentical = !!getCurrentNestingSettings()?.matchIdentical;
@@ -279,6 +312,7 @@
         manual_edits: strip.manual_edits,
         manual_edits_version: strip.manual_edits_version,
         ...(strip.cam ? { cam: { ...strip.cam, matchIdentical } } : {}),
+        layers: getLayers(materialOf(strip).materialId),
         strip_width: strip.strip_width,
         strip_height: exportSheetHeightForStrip(strip, sheet),
         sheet_width: exportSheetWidthForStrip(strip, sheet),
@@ -286,7 +320,7 @@
         sheet_margin: sheetMarginForStrip(strip),
         density: exportSheetDensityForStrip(strip, sheet),
         item_count: strip.item_count,
-        material: jobMaterial(),
+        material: materialOf(strip).material,
         ...(strip.stock_id ? { stock_id: strip.stock_id } : {}),
       })).filter((_, i) => !selectedOnly || selected.has(i));
     }
@@ -300,7 +334,7 @@
         includeSheetOutline: !!settings.includeSheetOutline,
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
-        exportFormat: settings.exportFormat === 'svg' ? 'svg' : 'dxf',
+        exportFormat: ['svg', 'nce'].includes(settings.exportFormat) ? settings.exportFormat : 'dxf',
       };
     }
 
@@ -311,6 +345,16 @@
       });
       if (!result?.success || !result.plan) throw new Error(result?.error || 'No CAM preview');
       return result.plan;
+    }
+
+    // Every line of a sheet with its layers, drawn, and its cut time:
+    // { svg, lines, layers }.
+    async function viewLayers(index) {
+      const geometry = exportGeometry();
+      const strip = geometry.strips[index];
+      const result = await globalScope.electronAPI.estimateCutLength({ ...geometry, strips: [strip], layerView: true });
+      if (!result?.success || !result.view) throw new Error(result?.error || 'No layers');
+      return { ...result.view, layers: strip.layers };
     }
 
     async function estimateSharedEdges(indices) {
@@ -336,10 +380,12 @@
       return { lengthMm: sharedLengths[0], segments: sharedSegments[0], gap: sharedGaps?.[0] };
     }
 
-    // A cost estimate needs both a cutting speed and a machine rate.
+    const chosenStrips = () => (state.nestResult?.strips || []).filter((_, i) => selected.has(i));
+
+    // A cost estimate needs a cutting speed for every sheet and an hourly rate.
     function hasPricing() {
-      const { cutSpeed, machineRate } = getCurrentNestingSettings() || {};
-      return cutSpeed > 0 && machineRate > 0;
+      const strips = chosenStrips();
+      return machineRate() > 0 && strips.length > 0 && strips.every(strip => ratesOf(strip).cutSpeed > 0);
     }
 
     // Cut length and pierces for every sheet of the nest, computed once in
@@ -353,7 +399,8 @@
       const geometry = exportGeometry();
       const pending = window.electronAPI.estimateCutLength(geometry).then(result => {
         if (!result.success) throw new Error(result.error);
-        return { lengths: result.lengths || [], pierces: result.pierces || [] };
+        return { lengths: result.lengths || [], pierces: result.pierces || [], runs: result.runs || [],
+          layers: geometry.strips.map(strip => strip.layers) };
       }).catch(error => {
         console.warn('[Cut length]', error.message);
         return { lengths: [], pierces: [] };
@@ -369,19 +416,37 @@
 
     // The summary shows the estimated cut time of the selected sheets when a
     // cutting speed is set; cost and the details are in the printed estimate.
+    // Its tooltip says which speed each material got, or which sheets have none.
     function renderEstimates() {
       const item = byId('exportSummaryTimeItem');
       if (!item) return;
-      const settings = getCurrentNestingSettings() || {};
-      item.hidden = !(settings.cutSpeed > 0) || estimateFailed;
+      const strips = state.nestResult?.strips || [];
+      const picked = [...selected].filter(i => strips[i]).sort((a, b) => a - b);
+      const rates = new Map(picked.map(i => [i, ratesOf(strips[i])]));
+      const missing = picked.filter(i => !(rates.get(i).cutSpeed > 0));
+      item.hidden = estimateFailed || !strips.some(strip => ratesOf(strip).cutSpeed > 0);
       if (item.hidden) return;
-      const sum = values => {
-        const picked = [...selected].map(i => values?.[i]);
-        return picked.length && picked.every(Number.isFinite) ? picked.reduce((a, b) => a + b, 0) : null;
-      };
-      const { cutMinutes, formatMinutes } = globalScope.NestUnits;
-      const minutes = cutMinutes(sum(estimates?.lengths), sum(estimates?.pierces), settings);
+      const { cutMinutes, formatMinutes, formatInputLength, localNumber, localMaterial } = globalScope.NestUnits;
+      const layered = picked.map(i => layerTimes(estimates, i, strips[i]));
+      const minutes = picked.length ? total(picked.map((i, n) => (layered[n] ? total(layered[n].map(time => time.minutes))
+        : cutMinutes(estimates?.lengths?.[i], estimates?.pierces?.[i], rates.get(i))))) : null;
+      const system = measurementSystem();
+      item.title = missing.length ? t('export.noSpeed', { sheets: missing.map(i => i + 1).join(', ') })
+        : [...new Set(picked.map(i => {
+          const { cutSpeed, source } = rates.get(i);
+          return `${localMaterial(materialOf(strips[i]).material) || t('sheet.noMaterial')}: ${localNumber(formatInputLength(cutSpeed, system))} ${unitLabel(system)}/min (${source})`;
+        })), ...layerLines(layered.flatMap(times => times || []))].join('\n');
       byId('exportSummaryTime').textContent = formatMinutes(minutes);
+    }
+
+    // "Pre-cut: 2 min 5 s", when there is more than one layer to tell apart.
+    function layerLines(times) {
+      const layers = new Map();
+      for (const { id, name, minutes } of times) {
+        const entry = layers.get(id) || layers.set(id, { name: name || t('cam.noLayer'), minutes: 0 }).get(id);
+        entry.minutes += minutes;
+      }
+      return layers.size < 2 ? [] : [...layers.values()].map(({ name, minutes }) => `${name}: ${globalScope.NestUnits.formatMinutes(minutes)}`);
     }
 
     function sheetDimensions(strip, sheet, unitSystem) {
@@ -430,7 +495,7 @@
         .filter(value => Number.isFinite(value) && value > 0);
       const avgUtil = densities.length ? densities.reduce((sum, value) => sum + value, 0) / densities.length : null;
       const util = dom.exportSummaryUtil;
-      util.textContent = Number.isFinite(avgUtil) ? `${(avgUtil * 100).toFixed(1)}%` : '—';
+      util.textContent = Number.isFinite(avgUtil) ? `${globalScope.NestUnits.localNumber((avgUtil * 100).toFixed(1))}%` : '—';
       util.className = `export-summary-value${Number.isFinite(avgUtil) ? ` ${utilTone(avgUtil * 100)}` : ''}`;
       const totalMm = chosen.reduce((sum, strip) => sum + exportSheetWidthForStrip(strip, sheet), 0);
       dom.exportSummaryLength.textContent = chosen.length ? formatLongLength(totalMm, unitSystem) : '—';
@@ -467,7 +532,7 @@
       if (single) {
         byId('exportSingleThumb').innerHTML = thumbnailMarkup(strips[0], 0);
         byId('exportSingleSize').textContent = sheetDimensions(strips[0], sheet, unitSystem);
-        byId('exportSingleMaterial').textContent = jobMaterial() || '—';
+        byId('exportSingleMaterial').textContent = globalScope.NestUnits.localMaterial(materialOf(strips[0]).material) || '—';
       }
 
       dom.exportTableBody.innerHTML = '';
@@ -483,14 +548,14 @@
           <td><div class="export-thumb">${thumbnailMarkup(strip, i)}</div></td>
           <td style="font-variant-numeric:tabular-nums">${sheetDimensions(strip, sheet, unitSystem)}${strip.stock_kind === 'dxf' && strip.stock_name
             ? `<div class="export-sheet-name">${globalScope.NestHelpers.escapeHtml(strip.stock_name)}</div>` : ''}</td>
-          <td style="color:var(--text-dim)">${globalScope.NestHelpers.escapeHtml(jobMaterial() || '—')}</td>
+          <td style="color:var(--text-dim)">${globalScope.NestHelpers.escapeHtml(globalScope.NestUnits.localMaterial(materialOf(strip).material) || '—')}</td>
           <td style="font-variant-numeric:tabular-nums">${strip.item_count || 0}</td>
           <td>
             <div class="export-util-bar-wrap">
               <div class="export-util-bar">
                 <div class="export-util-fill ${cls}" style="width:${Number.isFinite(pct) ? Math.min(100, pct).toFixed(1) : 0}%"></div>
               </div>
-              <span class="export-util-pct">${Number.isFinite(pct) ? `${pct.toFixed(1)}%` : '—'}</span>
+              <span class="export-util-pct">${Number.isFinite(pct) ? `${globalScope.NestUnits.localNumber(pct.toFixed(1))}%` : '—'}</span>
             </div>
           </td>
           <td style="font-variant-numeric:tabular-nums;color:var(--text-dim)">${formatLongLength(exportSheetWidthForStrip(strip, sheet), unitSystem)}</td>`;
@@ -556,17 +621,26 @@
       try {
         const sheet = state.sheets[0] || {};
         const strips = buildExportStrips({ selectedOnly: true });
-        const { cutSpeed, pierceTime, machineRate, costCurrency } = getCurrentNestingSettings();
+        const { costCurrency } = getCurrentNestingSettings();
+        const { machine } = getCutRates();
+        const nested = state.nestResult.strips;
         const cut = await cutEstimate;
         const lengths = strips.map(strip => cut?.lengths?.[strip.sheet_number - 1]);
         const pierces = strips.map(strip => cut?.pierces?.[strip.sheet_number - 1]);
+        // Only when the sheet needs more than its one cutting speed.
+        const cutLayers = strips.map(strip => {
+          const source = nested[strip.sheet_number - 1], main = ratesOf(source);
+          const times = layerTimes(cut, strip.sheet_number - 1, source);
+          const plain = times?.length === 1 && ['cutSpeed', 'pierceTime', 'passes'].every(key => times[0][key] === main[key]);
+          return !times?.length || plain ? {} : { cutLayers: times.map(time => ({ ...time, name: time.name || t('cam.noLayer') })) };
+        });
         const result = await window.electronAPI.printSheetsReport({
           report: estimate ? 'estimate' : 'sheets',
           jobName: state.nestResult.name || 'nesting-job',
           sheetMaterial: jobMaterial(),
           measurementSystem: measurementSystem(),
-          cutCost: { cutSpeed, pierceTime, ...(estimate ? { includeCost: true, machineRate, costCurrency } : {}) },
-          strips: strips.map((strip, i) => ({ ...strip, estimatedCutLengthMm: lengths[i], estimatedPierces: pierces[i] })),
+          cutCost: estimate ? { includeCost: true, machineRate: machineRate(), costCurrency, machine } : {},
+          strips: strips.map((strip, i) => ({ ...strip, cut: ratesOf(nested[strip.sheet_number - 1]), ...cutLayers[i], estimatedCutLengthMm: lengths[i], estimatedPierces: pierces[i] })),
         });
 
         if (result?.canceled) {
@@ -668,6 +742,10 @@
         showStatus(null);
         try {
           const geometry = exportGeometry({ selectedOnly: true });
+          if (geometry.exportFormat === 'nce') {
+            const chosen = chosenStrips();
+            geometry.strips.forEach((strip, i) => { strip.nce = getNcePresets(materialOf(chosen[i]).materialId); });
+          }
           const result = await window.electronAPI.exportSheetsDXF({
             outputDir: exportFolderPath,
             outputDirBookmark: exportFolderBookmark || null,
@@ -677,6 +755,7 @@
           if (!result?.success) {
             const error = new Error(result?.error || t('export.exportFailed'));
             error.code = result?.errorCode;
+            error.details = result?.errorDetails;
             throw error;
           }
 
@@ -690,6 +769,7 @@
             result.unlabeledCount > 0 && t('export.tooSmallToEngrave', { count: result.unlabeledCount }),
             result.skippedLeads > 0 && t('cam.skipped', { tool: t('cam.leads'), number: result.skippedLeads }),
             result.skippedTabs > 0 && t('cam.skipped', { tool: t('cam.tabs'), number: result.skippedTabs }),
+            result.leftOut?.length > 0 && t('export.nceLeftOut', { tools: result.leftOut.map(tool => t(`cam.${tool}`)).join(', ') }),
             stockNote,
           ].filter(Boolean).join(' · '));
 
@@ -709,6 +789,7 @@
       measureSharedEdges,
       findSharedEdges,
       previewCam,
+      viewLayers,
       refreshUnits() {
         if (dom.exportModal?.classList.contains('open')) populateExportModal();
       },

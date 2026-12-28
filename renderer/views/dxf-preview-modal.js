@@ -109,6 +109,10 @@
       pv.layers.forEach(layer => {
         const count = pv.shapes.filter(shape => (shape.ownerLayers || [shape.layer]).includes(layer.name) && shape.visible).length;
         const button = makeTab(layer.name, global.NestDxfColor.adjustHexColorForTheme(layer.color), layer.name);
+        if (layer.sourceColor != null) {
+          const index = layer.aci && layer.trueColor == null ? 'ACI ' + layer.aci + ' · ' : '';
+          button.title = index + global.NestDxfColor.trueColorToHex(layer.sourceColor).toUpperCase();
+        }
         const badge = document.createElement('span');
         badge.className = 'pvw-tab-count';
         badge.textContent = count;

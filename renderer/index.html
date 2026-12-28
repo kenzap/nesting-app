@@ -221,8 +221,12 @@
             <span data-i18n="settings.pageNesting">Nesting</span>
           </button>
           <button type="button" class="settings-nav-item" id="settingsNav-machine" role="tab" data-settings-target="machine" aria-controls="settingsPage-machine" aria-selected="false" tabindex="-1">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3l2 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span data-i18n="settings.pageMachine">Machine</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2h7v3.6L9 9H7L4.5 5.6zM4.5 5.6h7M8 11.4v2.8M4.9 11.8l-1.3 1.5M11.1 11.8l1.3 1.5"/></svg>
+            <span data-i18n="settings.pageMachine">Machines</span>
+          </button>
+          <button type="button" class="settings-nav-item" id="settingsNav-material" role="tab" data-settings-target="material" aria-controls="settingsPage-material" aria-selected="false" tabindex="-1">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M1.5 5 8 2l6.5 3L8 8zM1.5 8 8 11l6.5-3M1.5 11 8 14l6.5-3"/></svg>
+            <span data-i18n="profiles.materials">Materials</span>
           </button>
           <button type="button" class="settings-nav-item" id="settingsNav-export" role="tab" data-settings-target="export" aria-controls="settingsPage-export" aria-selected="false" tabindex="-1">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h5l3 3v7a1 1 0 01-1 1H4a1 1 0 01-1-1v-9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.5 2.5v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
@@ -288,6 +292,12 @@
                     <option value="auto" selected data-i18n="common.auto">Auto</option>
                     <option value="metric" data-i18n="settings.metric">Metric</option>
                     <option value="imperial" data-i18n="settings.imperial">Imperial</option>
+                  </select>
+                </div>
+                <div class="setting-row">
+                  <label for="costCurrency" data-i18n="settings.costCurrency">Currency</label>
+                  <select id="costCurrency" data-setting-key="costCurrency">
+                    <option value="" data-i18n="settings.noCurrency">None</option>
                   </select>
                 </div>
                 <div class="setting-row">
@@ -412,79 +422,18 @@
               <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
             </footer>
           </section>
-          <section class="settings-page" id="settingsPage-machine" data-settings-page="machine" role="tabpanel" aria-labelledby="settingsNav-machine" hidden>
-            <header class="settings-page-header">
-              <h2 class="settings-page-title" data-i18n="settings.pageMachine">Machine</h2>
-              <p class="settings-page-desc" data-i18n="settings.descMachine">Sets up leads and the cut time and cost estimates. Leave the cutting speed at 0 to hide estimates.</p>
-            </header>
-            <section class="settings-group">
-              <h3 class="settings-group-title" data-i18n="settings.groupCutTime">Cut time</h3>
-              <div class="settings-card">
-                <div class="setting-row">
-                  <label for="cutSpeed" title="Average cutting speed of your machine for this material. Used to estimate cut time; 0 hides the estimate." data-i18n="settings.cutSpeed" data-i18n-title="settings.cutSpeedHelp">Cutting speed</label>
-                  <div class="input-with-unit">
-                    <input id="cutSpeed" type="number" value="0" min="0" step="any" data-stepper-step="100" data-setting-key="cutSpeed" />
-                    <span class="unit"><span data-length-unit>mm</span>/min</span>
-                  </div>
-                </div>
-                <div class="setting-row">
-                  <label id="pierceTimeLabel" title="Material presets are approximate. Choose Custom to match your machine." data-i18n="settings.pierceTime" data-i18n-title="settings.pierceTimeHelp">Time per pierce</label>
-                  <div class="pierce-time-control">
-                  <select id="pierceTimePreset" aria-labelledby="pierceTimeLabel">
-                    <option value="0" data-i18n="settings.pierceNone">None (0 s)</option>
-                    <option value="0.1" data-i18n="settings.pierceWood">Wood, cardboard, paper (0.1 s)</option>
-                    <option value="0.2" data-i18n="settings.pierceAcrylic">Acrylic, plastics (0.2 s)</option>
-                    <option value="0.5" data-preset-label="settings.pierceThinMetal">Thin metal, up to 3 mm (0.5 s)</option>
-                    <option value="1" data-preset-label="settings.pierceMetal">Metal 3–6 mm (1 s)</option>
-                    <option value="2" data-preset-label="settings.pierceThickMetal">Thick metal, over 6 mm (2 s)</option>
-                    <option value="custom" data-i18n="settings.pierceCustom">Custom…</option>
-                  </select>
-                  <div class="input-with-unit" id="pierceTimeCustom" hidden>
-                    <input type="number" value="0.5" min="0" step="0.1" data-setting-key="pierceTime" aria-labelledby="pierceTimeLabel" />
-                    <span class="unit" data-i18n="settings.seconds">seconds</span>
-                  </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-            <section class="settings-group">
-              <h3 class="settings-group-title" data-i18n="settings.groupPricing">Pricing</h3>
-              <div class="settings-card">
-                <div class="setting-row">
-                  <label for="machineRate" title="What an hour of machine time costs you. 0 hides the cost estimate." data-i18n="settings.machineRate" data-i18n-title="settings.machineRateHelp">Machine rate</label>
-                  <div class="input-with-unit">
-                    <input id="machineRate" type="number" value="0" min="0" step="0.01" data-stepper-step="1" data-setting-key="machineRate" />
-                    <span class="unit" data-i18n="settings.perHour">per hour</span>
-                  </div>
-                </div>
-                <div class="setting-row">
-                  <label for="costCurrency" data-i18n="settings.costCurrency">Currency</label>
-                  <select id="costCurrency" data-setting-key="costCurrency">
-                    <option value="" data-i18n="settings.noCurrency">None</option>
-                  </select>
-                </div>
-              </div>
-            </section>
-            <section class="settings-group">
-              <h3 class="settings-group-title" data-i18n="cam.leads">Leads</h3>
-              <div class="settings-card">
-                <div class="setting-row">
-                  <label title="Puts the lead at the same place on every copy of a part. Copies where that place is blocked get no lead." data-i18n="cam.matchIdentical" data-i18n-title="cam.matchHelp">Match identical parts</label>
-                  <label class="toggle">
-                    <input type="checkbox" data-setting-key="matchIdentical" />
-                    <span class="toggle-track"></span>
-                  </label>
-                </div>
-              </div>
-            </section>
-            <footer class="settings-page-footer">
-              <button type="button" class="settings-page-reset" data-settings-reset data-i18n="settings.resetPage">Reset this page to defaults</button>
-            </footer>
+          <section class="settings-page profile-page" id="settingsPage-machine" data-settings-page="machine" role="tabpanel" aria-labelledby="settingsNav-machine" hidden>
+            <!-- The list of machines, or the one opened (views/settings-profiles.js). -->
+            <div id="machinesView"></div>
+            <p class="profile-empty profile-error" id="machineLoadError" role="alert" data-i18n="profiles.loadError" hidden>Could not load profiles. Reopen Settings to retry.</p>
+          </section>
+          <section class="settings-page profile-page" id="settingsPage-material" data-settings-page="material" role="tabpanel" aria-labelledby="settingsNav-material" hidden>
+            <div id="materialsView"></div>
           </section>
           <section class="settings-page" id="settingsPage-export" data-settings-page="export" role="tabpanel" aria-labelledby="settingsNav-export" hidden>
             <header class="settings-page-header">
               <h2 class="settings-page-title" data-i18n="settings.output">Export</h2>
-              <p class="settings-page-desc" data-i18n="settings.descExport">How sheets are written to DXF and SVG files.</p>
+              <p class="settings-page-desc" data-i18n="settings.descExport">How sheets are written to files.</p>
             </header>
             <section class="settings-group">
               <h3 class="settings-group-title" data-i18n="settings.groupFile">File</h3>
@@ -494,6 +443,7 @@
                   <select data-setting-key="exportFormat">
                     <option value="dxf">DXF</option>
                     <option value="svg">SVG</option>
+                    <option value="nce">NCE (Weihong NcEditor)</option>
                   </select>
                 </div>
                 <div class="setting-row">
@@ -519,6 +469,13 @@
                   <label title="Exports overlapping straight outer edges once, including partial overlaps, using a 0.001 mm tolerance. Curved polylines are unchanged. May produce open contours; enable only if your CAM supports this workflow." data-i18n="settings.removeSharedEdges" data-i18n-title="settings.removeSharedEdgesHelp">Deduplicate shared edges</label>
                   <label class="toggle">
                     <input type="checkbox" data-setting-key="removeSharedEdges" />
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <label title="Puts the lead at the same place on every copy of a part. Copies where that place is blocked get no lead." data-i18n="cam.matchIdentical" data-i18n-title="cam.matchHelp">Match identical parts</label>
+                  <label class="toggle">
+                    <input type="checkbox" data-setting-key="matchIdentical" />
                     <span class="toggle-track"></span>
                   </label>
                 </div>
@@ -660,6 +617,8 @@
           <p class="settings-no-results" id="settingsNoResults" hidden></p>
         </div>
         <div class="settings-footer">
+          <span id="settingsError" role="alert" hidden></span>
+          <span class="settings-note"><span id="settingsNote" role="status"></span><button type="button" class="profile-link" id="settingsUndo" data-i18n="layoutEditor.undo" hidden>Undo</button></span>
           <button class="btn-secondary" id="cancelSettings" type="button" data-i18n="common.cancel">Cancel</button>
           <button class="btn-primary" id="applySettings" type="button" data-i18n="settings.apply">Apply</button>
         </div>
@@ -1057,12 +1016,12 @@
         </div>
 
         <label class="ob-num ob-num-text">
-          <span class="ob-num-label" data-i18n="sheet.material">Material</span>
+          <span class="ob-num-label" data-i18n="sheet.materialOptional">Material (optional)</span>
           <span class="ob-num-row">
-            <input type="text" id="sheetMaterial" placeholder="e.g. Mild Steel 3mm" data-i18n-placeholder="sheet.materialPlaceholder" />
+            <select id="sheetMaterial"></select>
           </span>
         </label>
-        <div class="ob-footnote" id="sheetModeHelp" data-i18n="sheet.automaticHelp">The algorithm will calculate the number of sheets automatically.</div>
+        <div class="ob-footnote has-link"><span id="sheetModeHelp" data-i18n="sheet.automaticHelp">The algorithm will calculate the number of sheets automatically.</span> <button type="button" class="ob-footnote-link" id="sheetMaterialLink" data-i18n="sheet.manageMaterials">Edit materials</button></div>
       </div>
     </div>
     <div class="modal-footer">
@@ -1122,13 +1081,13 @@
           </span>
         </label>
         <label class="ob-num ob-num-text">
-          <span class="ob-num-label" data-i18n="sheet.material">Material</span>
+          <span class="ob-num-label" data-i18n="sheet.materialOptional">Material (optional)</span>
           <span class="ob-num-row">
-            <input type="text" id="stockSheetMaterial" maxlength="80" placeholder="e.g. Mild Steel 3mm" data-i18n-placeholder="sheet.materialPlaceholder" />
+            <select id="stockSheetMaterial"></select>
           </span>
         </label>
       </div>
-      <p class="ob-footnote" data-i18n="stock.help">Stock sheets are used before the automatic sheet. Only sheets you export are deducted from stock.</p>
+      <p class="ob-footnote has-link"><span data-i18n="stock.help">Stock sheets are used before the automatic sheet. Only sheets you export are deducted from stock.</span> <button type="button" class="ob-footnote-link" id="stockSheetMaterialLink" data-i18n="sheet.manageMaterials">Edit materials</button></p>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn-remove-sheet" id="removeStockSheet" data-i18n="sheet.remove" hidden>Remove sheet</button>
@@ -1198,6 +1157,10 @@
         <button type="button" class="cam-tool" data-cam-tool="shared" aria-pressed="false" aria-keyshortcuts="S">
           <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v14" stroke-width="2.4"/><path d="M9 4H3v10h6M9 4h6v10H9"/></svg>
           <span data-i18n="cam.shared">Shared cut</span>
+        </button>
+        <button type="button" class="cam-tool" data-cam-tool="layers" aria-pressed="false" aria-keyshortcuts="Y">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500l6.500 3.500L9 9.500 2.500 6zM2.500 9.200L9 12.700l6.500-3.500M2.500 12.300L9 15.800l6.500-3.500"/></svg>
+          <span data-i18n="cam.layers">Layers</span>
         </button>
         <button type="button" class="cam-tool" data-cam-tool="leads" aria-pressed="false" aria-keyshortcuts="L">
           <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="7.5" r="5.5"/><path d="M2.5 16c0-3 1.5-4.5 4-4.6"/><circle cx="2.5" cy="16" r="1" fill="currentColor"/></svg>
@@ -1349,6 +1312,13 @@
         </button>
         <ul class="sheet-list" id="sheetList"></ul>
       </div>
+      <!-- The machine in use (views/machine-picker.js). -->
+      <button type="button" class="machine-picker" id="machinePicker" aria-haspopup="menu" aria-controls="machinePickerMenu" aria-expanded="false" hidden>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2h7v3.6L9 9H7L4.5 5.6zM4.5 5.6h7M8 11.4v2.8M4.9 11.8l-1.3 1.5M11.1 11.8l1.3 1.5"/></svg>
+        <span id="machinePickerName"></span>
+        <svg class="machine-picker-caret" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6 5 3.5 7.5 6"/></svg>
+      </button>
+      <div class="sheet-menu" id="machinePickerMenu" role="menu" hidden></div>
     </aside>
 
     <!-- CANVAS AREA -->
@@ -1612,6 +1582,13 @@
 <script src="utils/dxf-preview-state.js"></script>
 <script src="state/store.js"></script>
 <script src="views/theme-manager.js"></script>
+<script src="../shared/profiles/nce.js"></script>
+<script src="../shared/profiles/machines.js"></script>
+<script src="views/profile-fields.js"></script>
+<script src="views/nce-presets.js"></script>
+<script src="views/settings-profiles.js"></script>
+<script src="views/material-picker.js"></script>
+<script src="views/machine-picker.js"></script>
 <script src="views/settings-modal.js"></script>
 <script src="views/onboarding-stage.js"></script>
 <script src="views/onboarding-modal.js"></script>
@@ -1650,6 +1627,7 @@
 <script src="views/status-info.js"></script>
 <script src="../shared/placement-editor.js"></script>
 <script src="views/placement-editor.js"></script>
+<script src="views/cam-layers.js"></script>
 <script src="views/cam-panels.js"></script>
 <script src="views/cam-toolbar.js"></script>
 <script src="views/sheet-modal.js"></script>

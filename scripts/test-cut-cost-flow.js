@@ -36,19 +36,13 @@ function loadRenderer(file, dom, electronAPI = {}) {
 async function testSettings() {
   const field = (settingKey, type) => ({ ...element(), dataset: { settingKey }, type, min: '0', max: '' });
   const units = field('measurementSystem', 'select-one');
-  const speed = field('cutSpeed', 'number');
   const currency = field('costCurrency', 'select-one');
   currency.options = [];
   currency.add = option => currency.options.push(option);
-  const preset = {
-    ...element(), options: ['0', '0.5', '2', 'custom'].map(value => ({ value, dataset: {} })),
-    _syncCustomSelect() { this.visibleValue = this.value; },
-  };
-  preset.options[1].dataset.presetLabel = 'settings.pierceThinMetal';
   const dom = {
     openSettings: element(), closeSettings: element(), applySettings: element(), cancelSettings: element(),
-    settingsModal: element(), pierceTimePreset: preset, pierceTimeCustom: element(),
-    settingsFields: [units, speed, currency, field('pierceTime', 'number')],
+    settingsModal: element(),
+    settingsFields: [units, currency],
   };
   const state = { settings: NestSettings.normalizeSettings({ measurementSystem: 'metric', cutSpeed: 200 }) };
   const window = loadRenderer('../renderer/views/settings-modal', dom);
@@ -57,33 +51,10 @@ async function testSettings() {
   modal.open();
   assert.ok(currency.options.some(option => option.value === 'EUR' && option.text.includes('€')));
   assert.ok(currency.options.some(option => option.value === 'SGD' && option.text === 'SGD (S$)'));
-  preset.value = '2';
-  preset.change();
-  preset._syncCustomSelect();
-  modal.close();
-  modal.open();
-  assert.equal(preset.visibleValue, '0.5', 'cancel restores the Linux trigger as well as the select');
-  modal.applySettingsToDialog({ ...state.settings, pierceTime: 0.35 });
-  assert.equal(preset.visibleValue, 'custom');
-  assert.equal(dom.pierceTimeCustom.hidden, false);
-
-  units.value = 'imperial';
-  units.change();
-  assert.equal(speed.value, '7.874');
-  assert.match(preset.options[1].textContent, /0\.118 in/);
-  assert.equal(speed.dataset.stepperStep, '1');
   currency.value = 'EUR';
   await modal.persistCurrentSettings();
-  assert.equal(state.settings.cutSpeed, 200, 'saving the rounded display must preserve mm/min');
   assert.equal(state.settings.costCurrency, 'EUR');
-  speed.value = '10';
-  units.value = 'metric';
-  units.change();
-  assert.equal(speed.value, '254');
-  assert.match(preset.options[1].textContent, /3 mm/);
-  assert.equal(speed.dataset.stepperStep, '100');
-  await modal.persistCurrentSettings();
-  assert.equal(state.settings.cutSpeed, 254);
+  assert.equal(state.settings.cutSpeed, 200, 'kept until the machines have taken it over');
 
   // The remembered lead has no field here; saving the dialog keeps it.
   Object.assign(state.settings, { leadType: 'arc', leadLength: 4.5 });
@@ -128,7 +99,7 @@ async function testPrinting() {
   dom.printReportBtn = dom.printReport;
   const state = {
     settings: NestSettings.normalizeSettings({
-      cutSpeed: 254, pierceTime: 0.5, machineRate: 60, costCurrency: 'EUR', measurementSystem: 'imperial',
+      costCurrency: 'EUR', measurementSystem: 'imperial',
     }),
     sheets: [{ width: 80, height: 80 }],
     nestResult: { strips: [1, 2].map(() => ({ strip_width: 50, strip_height: 80, item_count: 1 })) },
@@ -138,7 +109,12 @@ async function testPrinting() {
     estimateCutLength: async () => ({ success: true, lengths: [254, 508], pierces: [1, 2] }),
     printSheetsReport: async data => { payload = data; return { success: true, canceled: true }; },
   });
-  const service = window.NestExportService.createExportService({ state, dom, getCurrentNestingSettings: () => state.settings });
+  // The machine in use: its defaults, as cutRates in shared/profiles gives them.
+  const machine = { machine: 'Laser', cutSpeed: 254, pierceTime: 0.5, machineRate: 60, passes: 1, own: false };
+  let getCutRates = () => machine;
+  const service = window.NestExportService.createExportService({
+    state, dom, getCurrentNestingSettings: () => state.settings, getCutRates: id => getCutRates(id),
+  });
   service.bind();
   const open = async () => { dom.openExportBtn.click(); await new Promise(setImmediate); };
   const choose = async report => {
@@ -184,8 +160,37 @@ async function testPrinting() {
   await choose('estimate');
   assert.ok((await print(payload)).includes('S$2.02'));
 
+  // The machine's own values win, per sheet; its defaults fill the gaps.
+  const [first, second] = state.nestResult.strips;
+  Object.assign(second, { stock_id: 'gone', stock_material: 'Oak <1>', stock_material_id: 'oak' });
+  Object.assign(state.sheets[0], { material: 'Steel', materialId: 'steel' });
+  let spare = 254;
+  getCutRates = id => ({ machine: 'Laser A', machineRate: 120, cutSpeed: spare, pierceTime: 0.5, passes: 1, own: false,
+    ...(id === 'steel' ? { cutSpeed: 508, pierceTime: 3, own: true } : id === 'oak' ? { cutSpeed: 1016, passes: 2, own: true } : {}) });
+  dom.exportTableBody.querySelectorAll = () => [];
+  state.nestResult = { strips: [first, second] };
+  await open();
+  // 254/508 min + 3 s, and 2 × 508/1016 min + 2 × 0.5 s.
+  assert.equal(dom.exportSummaryTime.textContent, '1 min 34 s');
+  assert.match(dom.exportSummaryTimeItem.title, /Steel: 20 in\/min \(Laser A\)\nOak <1>: 40 in\/min/);
+  await choose('estimate');
+  const mixed = await print(payload);
+  assert.ok(mixed.includes('S$3.13'), 'the hourly rate is the machine’s');
+  assert.match(mixed, /Laser A/);
+  assert.match(mixed, /<dt>Oak &lt;1&gt;<\/dt>\s*<dd>Cutting speed: 40 in\/min · Passes: 2 · Time per pierce: 0\.5 s/);
+  state.stockSheets = [{ id: 'gone', material: 'Pine' }];
+  await open();
+  assert.match(dom.exportSummaryTimeItem.title, /Pine: 10 in\/min \(Laser A, default value\)/);
+  spare = null;
+  await open();
+  assert.equal(dom.exportSummaryTime.textContent, '—');
+  assert.match(dom.exportSummaryTimeItem.title, /sheets: 2\./, 'names the sheet without a speed');
+  assert.doesNotMatch(dom.printReportBtn.innerHTML, /export-print-caret/);
+  state.stockSheets = [];
+  getCutRates = () => machine;
+
   // Without a rate, Print prints the sheet report straight away.
-  state.settings.machineRate = 0;
+  machine.machineRate = null;
   await open();
   assert.doesNotMatch(dom.printReportBtn.innerHTML, /export-print-caret/);
   dom.printReportBtn.click();
@@ -193,7 +198,7 @@ async function testPrinting() {
   assert.notEqual(dom.printMenu.hidden, false);
   assert.equal(payload.report, 'sheets');
   assert.equal(dom.exportSummaryTimeItem.hidden, false);
-  state.settings.cutSpeed = 0;
+  getCutRates = () => ({});
   await open();
   assert.equal(dom.exportSummaryTimeItem.hidden, true);
 

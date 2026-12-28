@@ -85,7 +85,8 @@ function bridgeParts(groups, parts, options, transformPoint, space, info) {
     for (const second of outlines.slice(i + 1)) {
       const [a, b, c, d] = first.box, [e, f, g, h] = second.box;
       if (e > c + MAX_GAP || g < a - MAX_GAP || f > d + MAX_GAP || h < b - MAX_GAP) continue;
-      if ((first.record.entity.layer || '0') !== (second.record.entity.layer || '0')) continue;
+      if ((first.record.entity.layer || '0') !== (second.record.entity.layer || '0')
+        || first.record.entity.layerKey !== second.record.entity.layerKey) continue;
       spots.push(...candidates(first, second, width));
     }
   });

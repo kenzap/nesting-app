@@ -662,15 +662,15 @@
   // doesn't expose (handle, ACI color, true color, extrusion vector).
   // dxf-parser also drops group 420 from the layer table.
   function parseRawMeta(raw) {
-    const entities = new Map(), layerColors = new Map();
-    if (!raw) return { entities, layerColors };
+    const entities = new Map(), layerColors = new Map(), unhandled = new Map();
+    if (!raw) return { entities, layerColors, unhandled };
     const lines = raw.split(/\r\n|\r|\n/g);
     let i = 0;
     let inEntities = false;
     while (i < lines.length - 1) {
       const code = lines[i].trim();
-      const value = lines[i + 1];
-      if (code === '0' && value === 'SECTION' && lines[i + 2]?.trim() === '2' && lines[i + 3] === 'ENTITIES') {
+      const value = lines[i + 1].trim();
+      if (code === '0' && value === 'SECTION' && lines[i + 2]?.trim() === '2' && lines[i + 3]?.trim() === 'ENTITIES') {
         inEntities = true;
         i += 4;
         continue;
@@ -693,6 +693,12 @@
           i += 2;
         }
         if (inEntities && entity.handle) entities.set(entity.handle, entity);
+        else if (inEntities) {
+          // The parser assigns numeric handles to records missing group 5.
+          // Keep order within each type so ignored entity types cannot shift colors.
+          if (!unhandled.has(entity.type)) unhandled.set(entity.type, []);
+          unhandled.get(entity.type).push(entity.trueColor);
+        }
         if (!inEntities && entity.name && Number.isInteger(entity.trueColor)) {
           layerColors.set(entity.name, entity.trueColor);
         }
@@ -700,7 +706,7 @@
       }
       i += 2;
     }
-    return { entities, layerColors };
+    return { entities, layerColors, unhandled };
   }
 
   // When an entity's extrusion Z is negative it was drawn on a mirrored UCS.
@@ -731,9 +737,16 @@
   // Merges raw-text metadata (color, extrusion) back onto the parsed entity
   // objects by matching entity handles. Also triggers the mirroring fix for
   // any entity whose extrusion Z came back negative.
-  function enrichEntitiesFromRaw(entities, rawMeta) {
-    if (!rawMeta.size) return entities;
+  function enrichEntitiesFromRaw(entities, { entities: rawMeta, unhandled }) {
+    const offsets = new Map();
     return entities.map(entity => {
+      if (typeof entity.handle !== 'string') {
+        const i = offsets.get(entity.type) || 0;
+        offsets.set(entity.type, i + 1);
+        const rgb = unhandled.get(entity.type)?.[i];
+        if (Number.isInteger(rgb)) entity.rawTrueColor = rgb;
+        return entity;
+      }
       const info = rawMeta.get(entity.handle);
       if (!info) return entity;
       const extrusion = {
@@ -764,10 +777,10 @@
     const normalized = global.NestDxfUnits.normalizeEntities(dxf.entities, dxf.header,
       fallbackSystem || settings.measurementSystem);
     const rawMeta = parseRawMeta(raw);
-    const entities = enrichEntitiesFromRaw(normalized.entities, rawMeta.entities);
+    const entities = enrichEntitiesFromRaw(normalized.entities, rawMeta);
     const layerTable = (dxf.tables && dxf.tables.layer && dxf.tables.layer.layers) || {};
     const layerOrder = Object.keys(layerTable);
-    const { layerColor, resolveEntityColor } = createLayerResolver(layerTable);
+    const { layerColor, resolveEntityColor, layerInfo } = createLayerResolver(layerTable, rawMeta.layerColors);
     const renderableEntities = entities.filter(entity => {
       if (!entity?.type) return false;
       if (['HATCH', 'TEXT', 'MTEXT', 'DIMENSION', 'INSERT', 'POINT'].includes(entity.type)) return false;
@@ -830,18 +843,8 @@
     if (!shapes.length) return null;
 
     const usedLayers = [...new Set(shapes.flatMap(shape => shape.involvedLayers || [shape.layer]))];
-    const layerMap = new Map(usedLayers.map(name => [name, layerColor(name)]));
-    // Keep source RGB separate from the theme-friendly preview palette.
-    // ACI 7 is adaptive foreground, drawn black on a white SVG page.
-    const orderedLayers = layerOrder.filter(name => name && layerMap.has(name)).map(name => {
-      const def = layerTable[name];
-      const sourceColor = rawMeta.layerColors.get(name) ?? def.trueColor ?? (def.colorIndex === 7 ? 0 : def.color);
-      return { name, color: layerColor(name), sourceColor };
-    });
-    const extraLayers = [...layerMap.entries()]
-      .filter(([name]) => !layerOrder.includes(name))
-      .map(([name, color]) => ({ name, color }));
-    const layers = [...orderedLayers, ...extraLayers];
+    const layers = [...layerOrder.filter(name => usedLayers.includes(name)),
+      ...usedLayers.filter(name => !layerOrder.includes(name))].map(layerInfo);
 
     return { shapes, layers, dxfUnits: normalized.units };
   }

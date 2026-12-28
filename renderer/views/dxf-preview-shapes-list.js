@@ -70,7 +70,7 @@
           adjustSvgTextForTheme(item.svg.replace(/stroke-width="([^"]+)"/g, (_, value) => `stroke-width="${f(+value / scale)}"`))).join('');
         const dynamicColor = adjustHexColorForTheme(shape.layerColor);
         const thumb = `<svg viewBox="0 0 ${f(shape.bbox.w)} ${f(shape.bbox.h)}" width="${thumbWidth}" height="${thumbHeight}">
-          ${!shape.hasSyntheticOuter && !shape.mixedOuterLayers ? `<path d="${shape.pathData}" fill="${dynamicColor}" fill-opacity="${shape.selectionFillAllowed ? (shape.mixedOuterLayers ? '1' : '0.18') : '0'}" fill-rule="${shape.fillRule}" stroke="${dynamicColor}" stroke-width="${f(1.6 / scale)}" stroke-linejoin="round"/>` : ''}
+          ${!shape.hasSyntheticOuter && !shape.mixedOuterLayers && !scaledBoundary ? `<path d="${shape.pathData}" fill="${dynamicColor}" fill-opacity="${shape.selectionFillAllowed ? (shape.mixedOuterLayers ? '1' : '0.18') : '0'}" fill-rule="${shape.fillRule}" stroke="${dynamicColor}" stroke-width="${f(1.6 / scale)}" stroke-linejoin="round"/>` : ''}
           ${scaledBoundary}
           ${scaledDecor}
         </svg>`;

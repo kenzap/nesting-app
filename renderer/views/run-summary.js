@@ -44,7 +44,7 @@
       const time = durationMs == null ? null : clock(durationMs);
       const known = Number.isFinite(use);
       show([sheets, known && `${Math.round(use * 100)}%`, time].filter(Boolean).join(' · '),
-        [sheets, known && t('canvas.utilization', { value: `${(use * 100).toFixed(1)}%` }),
+        [sheets, known && t('canvas.utilization', { value: `${globalScope.NestUnits.localNumber((use * 100).toFixed(1))}%` }),
           time && t('app.status.elapsed', { time })].filter(Boolean).join(' · '));
     }
 

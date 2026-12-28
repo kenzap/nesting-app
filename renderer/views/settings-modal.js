@@ -1,7 +1,7 @@
 'use strict';
 
 (function defineSettingsModal(globalScope) {
-  function createSettingsModal({ state, dom, onSettingsApplied }) {
+  function createSettingsModal({ state, dom, onSettingsApplied, onProfilesSaved, enhanceSelects, contactSupport }) {
     const { SETTINGS_DEFAULTS, normalizeSettings } = globalScope.NestSettings;
     const {
       resolveMeasurementSystem,
@@ -10,29 +10,14 @@
       formatInputLength,
     } = globalScope.NestUnits;
     const settingsFields = dom.settingsFields;
-    // cutSpeed is mm/min, so it converts like a length (in/min in imperial).
-    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin', 'cutSpeed']);
+    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin']);
     const measurementSystemField = settingsFields.find(field => field.dataset.settingKey === 'measurementSystem');
-    let displayedSpeed = null;
     const currencyField = settingsFields.find(field => field.dataset.settingKey === 'costCurrency');
     if (currencyField) {
       for (const code of globalScope.NestSettings.COST_CURRENCIES) {
         const symbol = globalScope.NestUnits.currencySymbol(code);
         currencyField.add(new Option(symbol === code ? code : `${code} (${symbol})`, code));
       }
-    }
-    const pierceTimeField = settingsFields.find(field => field.dataset.settingKey === 'pierceTime');
-    const pierceTimePreset = document.getElementById('pierceTimePreset');
-
-    // The pierce time is stored in its number field; the select picks a
-    // per-material preset for it, or "Custom" to type one.
-    function showPierceTimePreset() {
-      if (!pierceTimeField || !pierceTimePreset) return;
-      const value = Number(pierceTimeField.value);
-      const preset = [...pierceTimePreset.options].find(option => option.value !== 'custom' && Number(option.value) === value);
-      pierceTimePreset.value = preset ? preset.value : 'custom';
-      pierceTimePreset._syncCustomSelect?.();
-      document.getElementById('pierceTimeCustom').hidden = !!preset;
     }
     const sharedEdgesField = settingsFields.find(field => field.dataset.settingKey === 'favorSharedEdges');
     const exactFitField = settingsFields.find(field => field.dataset.settingKey === 'exactFitAssist');
@@ -50,9 +35,6 @@
       if (field.type === 'checkbox') return field.checked;
       if (field.type === 'number') {
         if (field.value === '') return '';
-        // An unchanged imperial field is only a rounded view of the stored mm/min.
-        if (field.dataset.settingKey === 'cutSpeed' && displayedSpeed?.system === unitSystem
-            && displayedSpeed.text === field.value) return displayedSpeed.mm;
         const displayNumeric = Number(field.value);
         const numeric = lengthSettingKeys.has(field.dataset.settingKey)
           ? fromDisplayLength(displayNumeric, unitSystem)
@@ -77,9 +59,6 @@
       field.value = lengthSettingKeys.has(field.dataset.settingKey)
         ? formatInputLength(value, unitSystem)
         : `${value}`;
-      if (field.dataset.settingKey === 'cutSpeed') {
-        displayedSpeed = { system: unitSystem, text: field.value, mm: value };
-      }
       if (typeof field._syncCustomSelect === 'function') field._syncCustomSelect();
     }
 
@@ -113,30 +92,12 @@
       return normalized;
     }
 
-    function updatePierceLabels() {
-      if (!pierceTimePreset) return;
-      const limits = {
-        thin: formatInputLength(3, dialogUnitSystem),
-        thick: formatInputLength(6, dialogUnitSystem),
-        unit: unitLabel(dialogUnitSystem),
-      };
-      for (const option of pierceTimePreset.options) {
-        if (option.dataset.presetLabel) option.textContent = t(option.dataset.presetLabel, limits);
-      }
-      pierceTimePreset._syncCustomSelect?.();
-    }
-
     function updateLengthFieldPresentation() {
-      updatePierceLabels();
       const label = unitLabel(dialogUnitSystem);
       document.querySelectorAll('#settingsModal [data-length-unit]').forEach(node => {
         node.textContent = label;
       });
       settingsFields.forEach(field => {
-        if (field.dataset.settingKey === 'cutSpeed') {
-          field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '1' : '100';
-          return;
-        }
         if (!lengthSettingKeys.has(field.dataset.settingKey)) return;
         field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.5';
         // Inches are typed to 0.001 but stepped by 0.01 with − / +.
@@ -157,7 +118,6 @@
       });
       updateSharedEdgesAvailability();
       updateExactFitAvailability();
-      showPierceTimePreset();
       if (cutoutField) cutoutField.disabled = state.supportsCutoutNesting === false;
       const cutoutHint = document.getElementById('cutoutUnavailableHint');
       if (cutoutHint) cutoutHint.hidden = state.supportsCutoutNesting !== false;
@@ -179,7 +139,7 @@
       hint.hidden = !inactive;
       if (inactive && hintText) {
         hintText.textContent = t('settings.favorSharedEdgesInactive', {
-          value: `${partSpacingField.value} ${unitLabel(dialogUnitSystem)}`,
+          value: `${globalScope.NestUnits.localNumber(partSpacingField.value)} ${unitLabel(dialogUnitSystem)}`,
         });
       }
     }
@@ -211,6 +171,27 @@
     const pages = () => Array.from(modalRoot?.querySelectorAll?.('[data-settings-page]') || []);
     const searchField = () => document.getElementById('settingsSearch');
     let currentPage = 'general';
+    let initialForm;
+    function showError(message) {
+      const node = document.getElementById('settingsError');
+      if (!node) return;
+      node.textContent = message;
+      node.hidden = !message;
+    }
+
+    const profiles = globalScope.NestSettingsProfiles?.createEditor({
+      system: () => dialogUnitSystem,
+      currency: () => currencyField?.value || '',
+      error: showError,
+      enhanceSelects,
+      contactSupport,
+      machinesChanged: machines => offerNce(machines.some(item => item.controller === 'weihong')),
+      reveal(page) { clearSearch(); if (page !== currentPage) showPage(page); },
+      refreshSearch() {
+        const query = searchField()?.value;
+        if (query) applySearch(query);
+      },
+    });
 
     function showPage(name, { focus = false } = {}) {
       if (!pages().some(page => page.dataset.settingsPage === name)) return;
@@ -224,13 +205,16 @@
       pages().forEach(page => { page.hidden = page.dataset.settingsPage !== name; });
       const content = document.getElementById('settingsContent');
       if (content) content.scrollTop = 0;
+      profiles?.home(name);
     }
 
-    const searchText = node => (node?.textContent || '').toLocaleLowerCase();
+    const searchText = node => `${node?.textContent || ''} ${node?.dataset?.search || ''}`.toLocaleLowerCase();
 
     function applySearch(rawQuery) {
       const query = String(rawQuery || '').trim().toLocaleLowerCase();
       const layout = modalRoot?.querySelector?.('.settings-layout');
+      // Results come from the machine and material lists, not one that is open.
+      if (query) profiles?.home(currentPage);
       layout?.classList.toggle('is-searching', !!query);
       let matches = 0;
       pages().forEach(page => {
@@ -239,14 +223,15 @@
         page.querySelectorAll('.settings-group').forEach(group => {
           const groupHit = pageHit || (!!query && searchText(group.querySelector('.settings-group-title')).includes(query));
           let groupMatches = 0;
-          group.querySelectorAll('.setting-row').forEach(row => {
-            const label = row.querySelector('label, .setting-label');
+          group.querySelectorAll('.setting-row, .profile-hit').forEach(row => {
+            const label = row.classList.contains('profile-hit') ? row : row.querySelector('label, .setting-label') || row.querySelector('button');
             const hit = !query || groupHit || searchText(label).includes(query);
             row.classList.toggle('is-search-miss', !hit);
             if (hit && !row.hidden && !row.style?.display) groupMatches += 1;
           });
           group.classList.toggle('is-search-miss', !!query && !groupMatches);
-          pageMatches += groupMatches;
+          if (query && groupMatches && group.tagName === 'DETAILS') group.open = true;
+          if (!group.hidden) pageMatches += groupMatches;
         });
         page.classList.toggle('is-search-miss', !!query && !pageMatches);
         matches += pageMatches;
@@ -268,6 +253,7 @@
         values[key] = defaults[key];
       });
       applySettingsToDialog(values);
+      profiles?.render();
     }
 
     function clearSearch() {
@@ -308,13 +294,47 @@
       });
     }
 
+    // NCE files are only for Weihong machines. Without one the choice is gone
+    // and DXF takes its place; Undo of the removal brings both back.
+    const formatField = settingsFields.find(field => field.dataset.settingKey === 'exportFormat');
+    const nceOption = formatField?.querySelector?.('[value="nce"]');
+    let nceDropped = false;
+    formatField?.addEventListener?.('change', () => { nceDropped = false; });
+    function offerNce(offered) {
+      if (!nceOption || offered === nceOption.isConnected) return;
+      let format = formatField.value;
+      if (offered) {
+        formatField.append(nceOption); // selects itself if it was before
+        if (nceDropped) format = 'nce';
+      } else {
+        nceDropped = format === 'nce';
+        nceOption.remove();
+        if (nceDropped) format = 'dxf';
+      }
+      applySettingFieldValue(formatField, format);
+    }
+
     function openSettingsDialog() {
+      nceDropped = false;
+      offerNce(true); // until the machines are read
       applySettingsToDialog(currentNestingSettings());
+      initialForm = JSON.stringify(collectSettingsFromDialog());
+      showError('');
+      const ready = profiles?.open();
       clearSearch();
       dom.settingsModal.classList.add('open');
+      return ready;
+    }
+
+    async function openLayers() {
+      const ready = openSettingsDialog();
+      showPage('machine');
+      await ready;
+      profiles?.showLayers();
     }
 
     function closeSettingsDialog() {
+      profiles?.close();
       dom.settingsModal.classList.remove('open');
     }
 
@@ -339,17 +359,17 @@
       }
     }
 
-    // Reads the form, normalises the values, saves them to state, and writes through to disk via Electron IPC.
+    // Commit the normalized form to state only after persistence succeeds.
     // Throws if the IPC bridge reports a failure so the caller can surface the error.
     async function persistCurrentSettings() {
-      state.settings = normalizeDialogSettings({ ...state.settings, ...collectSettingsFromDialog() });
+      const next = normalizeDialogSettings({ ...state.settings, ...collectSettingsFromDialog() });
+      if (window.electronAPI?.saveAppSettings) {
+        const result = await window.electronAPI.saveAppSettings(next);
+        if (!result?.success) throw new Error(result?.error || t('settings.saveFailed'));
+      }
+      state.settings = next;
       applySettingsToDialog(state.settings);
       window.dispatchEvent(new CustomEvent('nest-cutout-input-changed'));
-      if (!window.electronAPI?.saveAppSettings) return;
-      const result = await window.electronAPI.saveAppSettings(state.settings);
-      if (!result?.success) {
-        throw new Error(result?.error || globalScope.NestI18n.t('settings.saveFailed'));
-      }
     }
 
     // Loads saved settings from disk on startup and populates the form.
@@ -415,22 +435,12 @@
         updateExactFitAvailability();
       });
       strategyField?.addEventListener('change', updateExactFitAvailability);
-      pierceTimePreset?.addEventListener('change', () => {
-        const custom = pierceTimePreset.value === 'custom';
-        document.getElementById('pierceTimeCustom').hidden = !custom;
-        if (custom) {
-          pierceTimeField.focus();
-        } else {
-          pierceTimeField.value = pierceTimePreset.value;
-          pierceTimeField.nestStepper?.refresh();
-        }
-      });
       document.getElementById('sharedEdgesHintAction')?.addEventListener('click', setSpacingToZeroForSharedEdges);
       bindPages();
       // Refresh dynamic text alongside the static data-i18n nodes.
       globalScope.addEventListener('nest-language-changed', () => {
         updateSharedEdgesAvailability();
-        updatePierceLabels();
+        profiles?.render();
         applySearch(searchField()?.value);
       });
       dom.openSettings.addEventListener('click', openSettingsDialog);
@@ -446,16 +456,34 @@
           applySettingFieldValue(field, value, dialogUnitSystem);
           field.nestStepper?.refresh();
         });
+        profiles?.render();
         updateSharedEdgesAvailability();
       });
       dom.applySettings.addEventListener('click', async () => {
+        if (dom.applySettings.disabled) return;
+        dom.applySettings.disabled = true;
+        dom.settingsModal.inert = true;
+        showError('');
         try {
+          if (profiles && !await profiles.save()) return;
+          await onProfilesSaved?.();
+          // Editing the library alone must not rewrite rounded settings, refresh
+          // a finished layout or change the current CAM plan.
+          if (profiles && initialForm === JSON.stringify(collectSettingsFromDialog())) {
+            closeSettingsDialog();
+            return;
+          }
           await persistCurrentSettings();
           await applyAppearanceSettings();
           closeSettingsDialog();
           if (typeof onSettingsApplied === 'function') onSettingsApplied();
         } catch (err) {
           console.error('[Settings] Failed to persist settings:', err);
+          showError(t('settings.saveFailed'));
+        } finally {
+          dom.settingsModal.inert = false;
+          dom.applySettings.disabled = false;
+          modalRoot?.querySelector?.('[aria-invalid="true"]')?.focus();
         }
       });
       // Each page's reset puts that page's defaults in the form; nothing is
@@ -472,6 +500,7 @@
       persistCurrentSettings,
       applySettingsToDialog,
       open: openSettingsDialog,
+      openLayers,
       showPage,
       close: closeSettingsDialog,
       bind,

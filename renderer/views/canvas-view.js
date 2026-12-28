@@ -790,7 +790,7 @@
       const sheet = currentSheetConfig();
       const placed = Number(strip.item_count) || 0;
       const densityValue = displayStripDensity(strip, sheet);
-      const density = Number.isFinite(densityValue) ? `${(densityValue * 100).toFixed(1)}%` : null;
+      const density = Number.isFinite(densityValue) ? `${globalScope.NestUnits.localNumber((densityValue * 100).toFixed(1))}%` : null;
       const isPreview = !!(strip.is_preview || state.nestResult.is_preview);
       setNestStatsTone('');
       const partsText = placed > 0 || strip.manual_edits !== undefined ? t('canvas.partsPlaced', { count: placed }) : '';

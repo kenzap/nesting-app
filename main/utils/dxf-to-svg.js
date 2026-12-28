@@ -19,6 +19,7 @@ function sourceColor(entity, layer) {
   if (override) return override;
   const aci = entity.colorNumber ?? entity.colorIndex ?? entity.aci;
   if (aci && aci !== 256) return undefined;
+  if (layer?.aci === 7 && layer.trueColor == null) return '#000000';
   if (layer?.sourceColor != null) return hex(layer.sourceColor);
   return hex(layer?.trueColor) ?? hex(layer?.color);
 }

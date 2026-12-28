@@ -15,7 +15,7 @@
     return observer;
   }
 
-  function create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, t }) {
+  function create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, layerTool = {}, t }) {
     const panel = document.getElementById('camPanel');
     const canvas = document.getElementById('svgContainer');
     const units = root.NestUnits;
@@ -32,6 +32,7 @@
     const severalSheets = () => state.nestResult.strips.length > 1;
     const change = patch => editor.setCam(patch, allSheets);
     const changeSheet = patch => editor.setCam(patch);
+    const layers = root.NestCamLayers?.create({ state, editor, panel, canvas, currentStrip, watchScale, t, formatSize: format, ...layerTool });
     let generation = 0, animation = 0, timer = null;
     let cached = null;
     let renderedTool = null, startPlaying = false;
@@ -103,7 +104,7 @@
         });
         if (leadType() === 'none') {
           if (lastType) {
-            const length = `${units.formatInputLength(lastLength, system())} ${units.unitLabel(system())}`;
+            const length = `${units.localNumber(units.formatInputLength(lastLength, system()))} ${units.unitLabel(system())}`;
             button(t('cam.useLast', { lead: `${t(`cam.${lastType}`)}, ${length}` }),
               () => change({ leadType: lastType, leadLength: lastLength, leadHoles: lastHoles }));
           }
@@ -143,6 +144,7 @@
           size => change({ bridgeGroup: Number(size) }));
         if (cam().bridgeGroup) dimension(translate('sheet.width'), 'bridgeWidth', 5);
       },
+      layers() {},
       preview() {},
     };
 
@@ -191,7 +193,7 @@
       if (editor.getTool() === 'order' && cam().order === 'manual') changeSheet({ sequence: toggle(cam().sequence) });
     });
 
-    // The planned linework stays faint and turns green as it is cut. The fresh
+    // The planned linework stays faint until it is cut in its machine layer color. The fresh
     // cut glows behind the head and cools down; a dashed line shows the head,
     // beam off, moving to the next cut. A part lights up once it is cut free.
     // Time follows distance, with moves between cuts faster than cutting.
@@ -214,8 +216,9 @@
 
       let clock = 0, cut = 0, from = null;
       const byElement = new Map();
-      const steps = paths.map(({ el, kind, index }) => {
+      const steps = paths.map(({ el, kind, index, color }) => {
         planned.append(el.cloneNode());
+        if (color) el.style.stroke = color;
         done.append(el);
         el.classList.toggle('is-mark', kind === 'mark');
         const matrix = el.transform.baseVal.consolidate()?.matrix;
@@ -260,12 +263,12 @@
       const slider = control('input', t('cam.preview'), { type: 'range', min: 0, max: 1000, value: 0 });
       const readout = control('span', translate('report.cutLength'), { className: 'cam-readout' });
       const speed = select(t('cam.speed'), playbackSpeed,
-        Object.fromEntries(['0.25', '0.5', '1.0', '2.0', '4.0', '8.0'].map(n => [n, `${Number(n)}x`])), value => { playbackSpeed = value; });
+        Object.fromEntries(['0.25', '0.5', '1.0', '2.0', '4.0', '8.0'].map(n => [n, `${units.localNumber(Number(n))}x`])), value => { playbackSpeed = value; });
       // Whole millimetres, or metres for a long cut, with steady decimals.
       const [unit, perUnit, decimals] = system() === 'imperial'
         ? cutLength < 3048 ? ['in', 25.4, 1] : ['ft', 304.8, 1]
         : cutLength < 1000 ? ['mm', 1, 0] : ['m', 1000, 2];
-      const amount = mm => (mm / perUnit).toFixed(decimals);
+      const amount = mm => units.localNumber((mm / perUnit).toFixed(decimals));
       const duration = Math.min(60000, Math.max(6000, steps.length * 120));
       let previous = steps.length, progress = 0, last;
       function seek(value) {
@@ -458,7 +461,7 @@
         for (const [a, b] of lines) draw(group, 'path', { d: `M${a.x},${height - a.y} L ${b.x},${height - b.y}`, class: 'cam-scrap' });
         const mode = cam().skeleton;
         const noOffcut = mode !== 'slice' && !offcut;
-        editor.announce([noOffcut ? t('cam.offcutNone') : offcut && t('cam.offcutSize', { size: `${units.formatInputLength(offcut.width, system())} × ${format(offcut.height)}` }),
+        editor.announce([noOffcut ? t('cam.offcutNone') : offcut && t('cam.offcutSize', { size: `${units.localNumber(units.formatInputLength(offcut.width, system()))} × ${format(offcut.height)}` }),
           mode !== 'offcut' && t('cam.cutCount', { number: lines.length })].filter(Boolean).join(' · '), noOffcut ? 'warning' : '');
       } else if (tool === 'bridges') {
         const bridges = plan.bridges || [];
@@ -479,7 +482,7 @@
             if (source.hasAttribute(attr)) el.setAttribute(attr, source.getAttribute(attr));
           }
           el.setAttribute('pathLength', '1');
-          paths.push({ el, kind, index });
+          paths.push({ el, kind, index, color: plan.colors?.[index] });
         }
         if (tool === 'preview') {
           svg.classList.add('cam-playing');
@@ -510,11 +513,14 @@
       canvas.querySelectorAll('.cam-skipped').forEach(el => el.classList.remove('cam-skipped'));
       canvas.querySelectorAll('.cam-cut-free').forEach(el => el.classList.remove('cam-cut-free'));
       canvas.querySelectorAll('.cam-playing').forEach(el => el.classList.remove('cam-playing'));
+      if (tool !== 'layers') layers?.hide();
       panel.replaceChildren();
       panel.hidden = !controls[tool];
+      panel.classList.toggle('is-layers', tool === 'layers');
       canvas.classList.toggle('cam-pick', picking(tool));
       if (!picking(tool)) highlight(null);
       if (panel.hidden) return;
+      if (tool === 'layers') { layers.show(); return; }
       editor.toolHint(tool === 'tabs' && cam().tabCount ? t('cam.toggleTabs')
         : tool === 'bridges' && cam().bridgeGroup ? t('cam.toggleBridges')
         : tool === 'order' && cam().order === 'manual' ? t('cam.clickOrder')
@@ -561,7 +567,8 @@
       event.preventDefault();
       togglePlayback();
     });
-    return { render };
+    // What was worked out no longer holds: the machine or its layers changed.
+    return { render, forget() { cached = null; } };
   }
   root.NestCamPanels = { create, watchScale };
 })(window);

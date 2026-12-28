@@ -12,6 +12,8 @@ const {
   formatMinutes,
   formatCutCost,
   formatInputLength,
+  localNumber,
+  localMaterial,
 } = require('../../shared/units');
 const { COST_CURRENCIES } = require('../../shared/settings');
 const { t, getLocalizationState } = require('../i18n');
@@ -28,7 +30,7 @@ function escapeHtml(value) {
 function formatUtilization(density) {
   const numeric = Number(density);
   return Number.isFinite(numeric) && numeric > 0
-    ? `${(numeric * 100).toFixed(1)}%`
+    ? `${localNumber((numeric * 100).toFixed(1))}%`
     : '—';
 }
 
@@ -123,13 +125,24 @@ function buildEstimateHtml({ jobName, strips, summary, rates, measurementSystem 
   const lengthUnit = unitLabel(measurementSystem);
   const money = value => formatCutCost(value, rates.costCurrency, language);
   const count = value => (Number.isFinite(value) ? String(value) : '—');
-  const number = value => {
-    try {
-      return new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(value);
-    } catch {
-      return String(value);
-    }
-  };
+  const speed = ({ cutSpeed, passes }) => `${localNumber(formatInputLength(cutSpeed, measurementSystem))} ${lengthUnit}/min`
+    + (passes > 1 ? ` · ${t('profiles.passes')}: ${passes}` : '');
+  const pierce = ({ pierceTime }) => `${localNumber(Number(pierceTime.toFixed(3)))} s`;
+  const line = (label, value) => `
+              <dt>${escapeHtml(label)}</dt>
+              <dd>${escapeHtml(value)}</dd>`;
+  // One speed for the whole job, or one line per material that differs.
+  // With several layers each one's speed and share of the time.
+  const layerBasis = ({ cutLayers }) => cutLayers
+    .map(layer => `${layer.name}: ${speed(layer)}${layer.pierceTime > 0 ? ` · ${t('settings.pierceTime')}: ${pierce(layer)}` : ''} · ${formatMinutes(layer.minutes)}`);
+  const values = strip => (strip.cutLayers ? layerBasis(strip).join('|') : `${speed(strip.cut)}|${pierce(strip.cut)}`);
+  const basis = strips.some(strip => strip.cutLayers)
+    ? strips.map((strip, i) => line(`${strip.sheetNumber ?? i + 1} · ${strip.material}`, strip.cutLayers ? layerBasis(strip).join('\n')
+      : `${t('settings.cutSpeed')}: ${speed(strip.cut)} · ${t('settings.pierceTime')}: ${pierce(strip.cut)}`)).join('')
+    : new Set(strips.map(values)).size === 1
+    ? line(t('settings.cutSpeed'), speed(strips[0].cut)) + line(t('settings.pierceTime'), pierce(strips[0].cut))
+    : strips.filter((strip, i) => strips.findIndex(other => other.material === strip.material && values(other) === values(strip)) === i)
+      .map(({ material, cut }) => line(material, `${t('settings.cutSpeed')}: ${speed(cut)} · ${t('settings.pierceTime')}: ${pierce(cut)}`)).join('');
   const rows = strips.map((strip, index) => `
     <tr>
       <td class="sheet-no">${strip.sheetNumber ?? index + 1}</td>
@@ -180,7 +193,7 @@ function buildEstimateHtml({ jobName, strips, summary, rates, measurementSystem 
             margin: 0 0 6px;
           }
           .basis dt { color: var(--muted); }
-          .basis dd { margin: 0; font-variant-numeric: tabular-nums; }
+          .basis dd { margin: 0; white-space: pre-line; font-variant-numeric: tabular-nums; }
           .basis p { margin: 0; color: var(--muted); }
     `,
     body: `
@@ -221,13 +234,7 @@ function buildEstimateHtml({ jobName, strips, summary, rates, measurementSystem 
           </table>
           <section class="basis">
             <h2>${escapeHtml(t('report.basis'))}</h2>
-            <dl>
-              <dt>${escapeHtml(t('settings.cutSpeed'))}</dt>
-              <dd>${escapeHtml(`${formatInputLength(rates.cutSpeed, measurementSystem)} ${lengthUnit}/min`)}</dd>
-              <dt>${escapeHtml(t('settings.pierceTime'))}</dt>
-              <dd>${escapeHtml(`${number(rates.pierceTime)} s`)}</dd>
-              <dt>${escapeHtml(t('settings.machineRate'))}</dt>
-              <dd>${escapeHtml(t('report.ratePerHour', { rate: money(rates.machineRate) }))}</dd>
+            <dl>${rates.machine ? line(t('profiles.name'), rates.machine) : ''}${basis}${line(t('settings.machineRate'), t('report.ratePerHour', { rate: money(rates.machineRate) }))}
             </dl>
             <p>${escapeHtml(t('report.estimateMethod'))}</p>
           </section>`,
@@ -539,11 +546,30 @@ function registerExportReportIpc() {
         sheetWidth: Number(strip.strip_height) || 0,
         sheetLength: Number(strip.sheet_width ?? strip.strip_width) || 0,
         parts: Math.max(0, Number(strip.item_count) || 0),
-        material: String(strip.material || sheetMaterial || '').trim() || '—',
+        material: localMaterial(String(strip.material || sheetMaterial || '').trim()) || '—',
         density: Number(strip.density),
         estimatedCutLengthMm: strip.estimatedCutLengthMm,
         estimatedPierces: strip.estimatedPierces,
+        cut: {
+          cutSpeed: Number(strip.cut?.cutSpeed),
+          pierceTime: Math.max(0, Number(strip.cut?.pierceTime) || 0),
+          passes: Math.max(1, Math.trunc(Number(strip.cut?.passes)) || 1),
+        },
+        // Cut time per layer, when one speed doesn't say it all.
+        cutLayers: Array.isArray(strip.cutLayers) && strip.cutLayers.length ? strip.cutLayers.map(layer => ({
+          name: String(layer.name || ''),
+          cutSpeed: Number(layer.cutSpeed),
+          pierceTime: Math.max(0, Number(layer.pierceTime) || 0),
+          passes: Math.max(1, Math.trunc(Number(layer.passes)) || 1),
+          minutes: Number.isFinite(layer.minutes) ? layer.minutes : NaN,
+        })) : null,
       }));
+      for (const strip of normalizedStrips) {
+        strip.cutMinutes = strip.cutLayers
+          ? strip.cutLayers.reduce((sum, layer) => sum + layer.minutes, 0)
+          : cutMinutes(strip.estimatedCutLengthMm, strip.estimatedPierces, strip.cut);
+        if (!Number.isFinite(strip.cutMinutes)) strip.cutMinutes = null;
+      }
 
       if (!normalizedStrips.length) {
         return { success: false, error: t('report.noSheets') };
@@ -566,22 +592,21 @@ function registerExportReportIpc() {
       summary.pierces = normalizedStrips.every(strip => Number.isFinite(strip.estimatedPierces))
         ? normalizedStrips.reduce((sum, strip) => sum + strip.estimatedPierces, 0) : null;
       const rates = {
-        cutSpeed: Number(costSettings.cutSpeed),
-        pierceTime: Math.max(0, Number(costSettings.pierceTime) || 0),
+        machine: String(costSettings.machine || '').trim(),
         machineRate: Number(costSettings.machineRate),
         costCurrency: COST_CURRENCIES.includes(costSettings.costCurrency) ? costSettings.costCurrency : '',
       };
-      summary.cutMinutes = cutMinutes(summary.estimatedCutLengthMm, summary.pierces, rates);
+      summary.cutMinutes = normalizedStrips.every(strip => Number.isFinite(strip.cutMinutes))
+        ? normalizedStrips.reduce((sum, strip) => sum + strip.cutMinutes, 0) : null;
       const reportJobName = String(jobName || '').trim() || t('report.defaultJob');
 
       // Prices go only into the estimate the user picked, and only when it
       // carries the explicit consent flag and a usable rate.
       const estimate = report === 'estimate' && costSettings.includeCost === true &&
-        rates.cutSpeed > 0 && rates.machineRate > 0;
+        normalizedStrips.every(strip => strip.cut.cutSpeed > 0) && rates.machineRate > 0;
       let html;
       if (estimate) {
         for (const strip of normalizedStrips) {
-          strip.cutMinutes = cutMinutes(strip.estimatedCutLengthMm, strip.estimatedPierces, rates);
           strip.cutCost = cutCost(strip.cutMinutes, rates.machineRate);
         }
         summary.cutCost = cutCost(summary.cutMinutes, rates.machineRate);

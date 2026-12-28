@@ -1,0 +1,13 @@
+{
+  "name": { "kind": "text", "label": "profiles.entryName" },
+  "operation": { "kind": "select", "default": "cut" },
+  "color": { "kind": "color", "default": "#4285f4" },
+  "enabled": { "kind": "select", "choices": ["yes", "no"], "default": "yes" },
+  "rule": { "kind": "select", "choices": ["auto", "holes", "every", "hand"], "default": "auto", "advanced": true },
+  "maxSize": { "kind": "length", "positive": true, "default": 10, "advanced": true },
+  "sourceLayer": { "kind": "text", "maxLength": 1000, "advanced": true },
+  "dxfLayer": { "kind": "text", "advanced": true },
+  "index": { "kind": "number", "integer": true, "advanced": true },
+  "compensation": { "kind": "select", "choices": ["", "inside", "outside", "none"], "operations": ["cut", "precision"], "advanced": true },
+  "sourceColors": { "kind": "text", "maxLength": 1000, "advanced": true }
+}

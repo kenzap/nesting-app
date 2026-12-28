@@ -52,7 +52,7 @@ Object.assign(window, {
   NestSettings: settings,
   NestUnits: {
     resolveMeasurementSystem: () => 'metric', unitLabel: () => 'mm',
-    fromDisplayLength: n => n, formatInputLength: String,
+    fromDisplayLength: n => n, formatInputLength: String, localNumber: String,
   },
   NestI18n: { t: (key, options = {}) => `${language}:${key}|${options.value ?? ''}` },
   addEventListener(type, fn) { windowListeners[type] = fn; },

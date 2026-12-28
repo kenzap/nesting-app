@@ -32,7 +32,7 @@
   const IMPERIAL_DEFAULT_WIDTH_MM = 48 * 25.4;
   const IMPERIAL_DEFAULT_LENGTH_MM = 96 * 25.4;
 
-  function createSheetModal({ state, dom, schedulePersistJobState, renderSheets, getStock = () => null }) {
+  function createSheetModal({ state, dom, schedulePersistJobState, renderSheets, materialPicker, getStock = () => null }) {
     const i18n = globalScope.NestI18n;
     const t = i18n.t;
     const tf = (key, fallback, vars) => {
@@ -89,9 +89,9 @@
       const system = measurementSystem();
       if (approx) {
         const v = system === 'imperial' ? Math.round((mm / 25.4) * 2) / 2 : Math.round(mm / 10) * 10;
-        return `≈ ${v} ${unitLabel(system)}`;
+        return `≈ ${globalScope.NestUnits.localNumber(v)} ${unitLabel(system)}`;
       }
-      return `${formatInputLength(mm, system, { imperialPrecision: 2 })} ${unitLabel(system)}`;
+      return `${globalScope.NestUnits.localNumber(formatInputLength(mm, system, { imperialPrecision: 2 }))} ${unitLabel(system)}`;
     }
 
     function setDimensions(widthMm, lengthMm) {
@@ -131,7 +131,7 @@
         state.settings?.defaultSheetHeight || (imperial ? IMPERIAL_DEFAULT_WIDTH_MM : DEFAULT_WIDTH_MM),
         state.settings?.defaultSheetLength || (imperial ? IMPERIAL_DEFAULT_LENGTH_MM : DEFAULT_LENGTH_MM),
       );
-      dom.sheetMaterial.value = state.settings?.material || '';
+      materialPicker.set({ material: state.settings?.material || '' });
       dom.confirmSheet.textContent = t('sheet.add');
       if (removeBtn) removeBtn.hidden = true;
       pushStage();
@@ -254,7 +254,7 @@
       quantityInput.value = '1';
       setWidthMode(sheet.widthMode || 'fixed');
       setDimensions(sheet.height ?? DEFAULT_WIDTH_MM, sheet.width ?? (state.settings?.defaultSheetLength || DEFAULT_LENGTH_MM));
-      dom.sheetMaterial.value = sheet.material || '';
+      materialPicker.set(sheet);
       // From the "+" menu it reads as adding that kind of sheet, which takes
       // the automatic sheet's place (one is supported).
       dom.confirmSheet.textContent = fromMenu ? t('sheet.add') : t('sheet.save');
@@ -279,7 +279,7 @@
       optCheck.checked = false;
       setWidthMode('fixed');
       setDimensions(sheet.height, sheet.width);
-      dom.sheetMaterial.value = sheet.material || '';
+      materialPicker.set(sheet);
       dom.confirmSheet.textContent = t('sheet.save');
       if (removeBtn) removeBtn.hidden = false;
       syncCount();
@@ -397,7 +397,7 @@
         const mode = dom.sheetWidthMode.value;
         const w = mode === 'unlimited' ? null : readLengthInput(dom.sheetWidth);
         const h = readLengthInput(dom.sheetHeight);
-        const mat = dom.sheetMaterial.value.trim();
+        const material = materialPicker.get();
         if (!h || (mode !== 'unlimited' && !w)) return;
 
         // With a quantity: a sheet on hand by size. An automatic sheet
@@ -413,12 +413,12 @@
             state.sheets = state.sheets.filter(sheet => sheet.id !== automaticId);
             schedulePersistJobState();
           }
-          await stockApi.putBySize({ id, width: w, height: h, quantity, material: mat });
+          await stockApi.putBySize({ id, width: w, height: h, quantity, ...material });
           renderSheets();
           return;
         }
 
-        const sheetData = { width: w, height: h, widthMode: mode, material: mat };
+        const sheetData = { width: w, height: h, widthMode: mode, ...material };
 
         // A sheet on hand switched to "as needed" becomes the automatic
         // sheet, in place of the one there was (the hint said so).

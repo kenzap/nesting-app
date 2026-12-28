@@ -12,6 +12,7 @@ function removeFileIfExists(filePath) {
   }
 }
 
+// Text, or the bytes of a Buffer.
 function overwriteTextFile(targetPath, contents) {
   const tempPath = path.join(path.dirname(targetPath), `.nest-export-${randomUUID()}.tmp`);
   const fd = fs.openSync(tempPath, 'wx');

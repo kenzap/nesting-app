@@ -1,0 +1,19 @@
+{
+  "name": { "kind": "text" },
+  "type": { "kind": "select" },
+  "controller": { "kind": "select" },
+  "widthMm": { "kind": "length", "positive": true },
+  "heightMm": { "kind": "length", "positive": true },
+  "powerW": { "kind": "number", "positive": true, "unit": "W" },
+  "manufacturer": { "kind": "text", "advanced": true },
+  "model": { "kind": "text", "advanced": true },
+  "version": { "kind": "text", "advanced": true },
+  "cuttingHead": { "kind": "text", "advanced": true, "requires": "cuttingHead" },
+  "lens": { "kind": "text", "advanced": true, "requires": "lens" },
+  "airAssist": { "kind": "select", "choices": ["", "yes", "no"], "advanced": true, "requires": "machineAir" },
+  "origin": { "kind": "select", "choices": ["", "bottomLeft", "bottomRight", "topLeft", "topRight"], "advanced": true },
+  "format": { "kind": "select", "choices": ["", "dxf", "svg", "pdf"], "advanced": true },
+  "cutSpeed": { "kind": "speed", "positive": true, "label": "settings.cutSpeed", "group": "estimates" },
+  "pierceTime": { "kind": "number", "unit": "s", "step": 0.1, "default": 0.5, "label": "settings.pierceTime", "group": "estimates" },
+  "rate": { "kind": "number", "step": 0.01, "group": "estimates" }
+}

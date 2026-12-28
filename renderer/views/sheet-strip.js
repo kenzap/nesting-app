@@ -123,7 +123,7 @@
         name: t('canvas.sheetNumber', { number: index + 1 }),
         figures: [
           count > 0 ? t('canvas.partsPlaced', { count }) : '',
-          Number.isFinite(density) ? t('canvas.utilization', { value: `${(density * 100).toFixed(1)}%` }) : '',
+          Number.isFinite(density) ? t('canvas.utilization', { value: `${globalScope.NestUnits.localNumber((density * 100).toFixed(1))}%` }) : '',
         ].filter(Boolean),
       };
     }

@@ -9,6 +9,7 @@ const {
   normalizeLanguagePreference,
   resolveLanguage,
 } = require('../shared/i18n');
+const { setRegion } = require('../shared/units');
 
 const i18n = createI18n('en');
 let languagePreference = 'auto';
@@ -32,6 +33,16 @@ function systemLocale() {
   }
 }
 
+// Where the computer is, for how numbers are written. Apart from the language:
+// English in Latvia has a decimal comma.
+function systemRegion() {
+  try {
+    return { locale: app.getSystemLocale(), countryCode: app.getLocaleCountryCode() };
+  } catch {
+    return { locale: systemLocale(), countryCode: '' };
+  }
+}
+
 function applyLanguage(preference = languagePreference) {
   languagePreference = normalizeLanguagePreference(preference);
   const language = resolveLanguage(languagePreference, systemLocale());
@@ -40,6 +51,8 @@ function applyLanguage(preference = languagePreference) {
 }
 
 function initializeMainI18n() {
+  const { locale, countryCode } = systemRegion();
+  setRegion(locale, countryCode);
   return applyLanguage(readLanguagePreference());
 }
 
@@ -48,6 +61,7 @@ function getLocalizationState() {
     preference: languagePreference,
     language: resolveLanguage(languagePreference, systemLocale()),
     systemLocale: systemLocale(),
+    region: systemRegion(),
   };
 }
 

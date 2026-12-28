@@ -1,0 +1,6 @@
+{
+  "name": { "kind": "text", "label": "sheet.material" },
+  "thicknessMm": { "kind": "length", "positive": true, "step": 0.1 },
+  "grade": { "kind": "text" },
+  "category": { "kind": "select", "choices": ["", "metal", "wood", "plastics", "leather", "foam", "cardboard", "composites", "rubber", "textile", "paper"] }
+}

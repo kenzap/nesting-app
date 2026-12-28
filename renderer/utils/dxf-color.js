@@ -1,112 +1,52 @@
 (function attachNestDxfColor(global) {
   'use strict';
 
-  // Lookup table mapping the most common AutoCAD Color Index (ACI) values to hex colours.
-  // Unknown values are rounded to the nearest ten to find the closest listed entry.
-  const ACI = {
-    1: '#FF4444', 2: '#FFFF44', 3: '#44DD44', 4: '#44DDDD',
-    5: '#4488FF', 6: '#DD44DD', 7: '#CCCCCC', 8: '#888888', 9: '#BBBBBB',
-    10: '#FF9999', 20: '#FFBB66', 30: '#FFCC55', 40: '#EEFF55',
-    50: '#BBFF55', 60: '#55FF88', 70: '#55FFDD', 80: '#55BBFF',
-    90: '#5588FF', 100: '#8866FF', 110: '#CC66FF', 120: '#FF66CC',
-    130: '#FF6688', 140: '#FF8855', 150: '#FFAA55',
-  };
-
-  // Converts an ACI number to a hex colour string by looking it up in the table.
-  // Returns null for the special DXF values 0 ("by block") and 256 ("by layer"),
-  // which don't represent actual colours.
-  function aciToHex(value) {
-    if (!value || value === 256 || value === 0) return null;
-    return ACI[value] || ACI[Math.round(value / 10) * 10] || null;
-  }
-
-  // Accepts any colour string and returns it in consistent #rrggbb format.
-  // Returns null if the input doesn't look like a valid hex colour, so callers
-  // can safely fall through to another colour source.
-  function normalizeHexColor(value) {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed;
-    if (/^[0-9a-f]{6}$/i.test(trimmed)) return `#${trimmed}`;
-    return null;
-  }
-
-  // Cleans up an ACI value that dxf-parser may return as a string, float, or
-  // negative number. Returns null for non-numeric input so downstream code
-  // can distinguish "no colour set" from colour index 0.
-  function normalizeAci(value) {
-    const num = Number(value);
-    if (!Number.isFinite(num)) return null;
-    const aci = Math.abs(Math.trunc(num));
-    return aci || 0;
-  }
-
-  // Converts a 24-bit packed RGB integer (DXF group code 420 true colour) into
-  // a #rrggbb hex string so it can be used alongside ACI-derived colours.
   function trueColorToHex(value) {
-    if (!Number.isFinite(value)) return null;
-    const n = value >>> 0;
-    const r = (n >> 16) & 255;
-    const g = (n >> 8) & 255;
-    const b = n & 255;
-    return `#${[r, g, b].map(part => part.toString(16).padStart(2, '0')).join('')}`;
+    return Number.isInteger(value) && value >= 0 && value <= 0xffffff
+      ? '#' + value.toString(16).padStart(6, '0') : null;
   }
 
-  // Keeps bright DXF colours readable when the UI is in light mode.
+  function normalizeHexColor(value) {
+    if (typeof value !== 'string' || !/^#?[0-9a-f]{6}$/i.test(value.trim())) return null;
+    return '#' + value.trim().replace(/^#/, '').toLowerCase();
+  }
+
+  // dxf-parser already supplies the full 255-entry ACI palette as packed RGB.
+  // Keep the index too: two indices can have the same RGB. A true color
+  // overrides its compatibility index, even for black or BYLAYER.
+  function sourceOf(item) {
+    const direct = item.rawTrueColor ?? item.trueColor ?? item.color24 ?? item.rgb24;
+    const exact = trueColorToHex(direct) || normalizeHexColor(direct);
+    if (exact) return { hex: exact, aci: null };
+    const index = Math.abs(item.rawAciColor ?? item.colorIndex ?? item.colorNumber ?? item.aci ?? item.aciColor);
+    if (index === 256) return null;
+    // At model-space level there is no enclosing INSERT to supply BYBLOCK.
+    if (index === 0 || index === 7) return { hex: '#ffffff', aci: 7 };
+    const aci = Number.isInteger(index) && index >= 1 && index <= 255 ? index : null;
+    const rgb = item.sourceColor ?? item.color ?? item.rgb;
+    const hex = trueColorToHex(rgb) || normalizeHexColor(rgb);
+    return hex || aci ? { hex, aci } : null;
+  }
+
+  // Theme contrast is applied only when drawing, never to the source used by CAM.
   function adjustHexColorForTheme(hex) {
     if (!hex) return hex;
-    const isLightTheme = typeof document !== 'undefined'
+    const light = typeof document !== 'undefined'
       && document.documentElement.getAttribute('data-theme') === 'light';
-    if (!isLightTheme) return hex;
-
-    const cleanHex = hex.replace('#', '');
-    let r = 0;
-    let g = 0;
-    let b = 0;
-    if (cleanHex.length === 3) {
-      r = Number.parseInt(cleanHex[0] + cleanHex[0], 16);
-      g = Number.parseInt(cleanHex[1] + cleanHex[1], 16);
-      b = Number.parseInt(cleanHex[2] + cleanHex[2], 16);
-    } else if (cleanHex.length === 6) {
-      r = Number.parseInt(cleanHex.slice(0, 2), 16);
-      g = Number.parseInt(cleanHex.slice(2, 4), 16);
-      b = Number.parseInt(cleanHex.slice(4, 6), 16);
-    } else {
-      return hex;
-    }
-
-    const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-    if (luminance <= 0.7) return hex;
-
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    if (max - min < 30) {
-      return '#1a1d28';
-    }
-
-    const factor = 0.55;
-    const nr = Math.round(r * factor);
-    const ng = Math.round(g * factor);
-    const nb = Math.round(b * factor);
-    return `#${[nr, ng, nb].map(part => Math.min(255, Math.max(0, part)).toString(16).padStart(2, '0')).join('')}`;
+    const color = normalizeHexColor(hex);
+    if (!color) return hex;
+    const [r, g, b] = color.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+    if (!light) return Math.max(r, g, b) < 48 ? '#cccccc' : hex;
+    if ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 <= 0.7) return hex;
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 30) return '#1a1d28';
+    return '#' + [r, g, b].map(part => Math.round(part * 0.55).toString(16).padStart(2, '0')).join('');
   }
 
   function adjustSvgTextForTheme(svgText) {
-    if (!svgText) return svgText;
-    const isLightTheme = typeof document !== 'undefined'
-      && document.documentElement.getAttribute('data-theme') === 'light';
-    if (!isLightTheme) return svgText;
-
-    return svgText.replace(/#[0-9a-fA-F]{6}/g, hex => adjustHexColorForTheme(hex));
+    return svgText?.replace(/#[0-9a-fA-F]{6}/g, adjustHexColorForTheme);
   }
 
-  global.NestDxfColor = {
-    ACI,
-    aciToHex,
-    normalizeHexColor,
-    normalizeAci,
-    trueColorToHex,
-    adjustHexColorForTheme,
-    adjustSvgTextForTheme,
-  };
-})(window);
+  const api = { sourceOf, normalizeHexColor, trueColorToHex, adjustHexColorForTheme, adjustSvgTextForTheme };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else global.NestDxfColor = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -52,6 +52,8 @@
         applyTranslations();
         return { language, preference };
       }
+      const units = globalScope.NestUnits;
+      units?.setRegion?.(result.region?.locale, result.region?.countryCode);
       const initialState = pendingState || result;
       language = initialState.language || result.language || language;
       preference = initialState.preference || result.preference || preference;
@@ -63,7 +65,7 @@
         resources: Object.fromEntries(
           supportedLanguages.map(code => [code, { translation: result.resources[code] }]),
         ),
-        interpolation: { escapeValue: false },
+        interpolation: { escapeValue: false, defaultVariables: { tolerance: units?.localNumber?.('0.001') ?? '0.001' } },
         showSupportNotice: false,
         returnNull: false,
       });

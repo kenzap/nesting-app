@@ -234,9 +234,9 @@
       return String(Math.round(v * p) / p);
     }
     function formatWithUnit(mm, { approx = false } = {}) {
-      if (!approx) return `${formatNumber(mm)} ${unit === 'imperial' ? 'in' : 'mm'}`;
+      if (!approx) return `${globalScope.NestUnits.localNumber(formatNumber(mm))} ${unit === 'imperial' ? 'in' : 'mm'}`;
       const v = unit === 'imperial' ? Math.round((mm / 25.4) * 2) / 2 : Math.round(mm / 10) * 10;
-      return `≈ ${v} ${unit === 'imperial' ? 'in' : 'mm'}`;
+      return `≈ ${globalScope.NestUnits.localNumber(v)} ${unit === 'imperial' ? 'in' : 'mm'}`;
     }
 
     function renderDimInputs() {
@@ -420,6 +420,7 @@
         height: state.settings.defaultSheetHeight,
         widthMode: state.settings.defaultSheetWidthMode,
         material: selectedMaterial,
+        materialId: undefined,
       };
       if (state.sheets.length > 0) {
         state.sheets[0] = { ...state.sheets[0], ...sheetData };

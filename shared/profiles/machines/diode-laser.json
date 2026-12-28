@@ -1,0 +1,6 @@
+{
+  "id": "diode",
+  "controllers": ["generic", "grbl"],
+  "capabilities": ["machineAir", "passes", "airAssist", "scan"],
+  "operations": ["cut", "mark", "engrave", "score"]
+}

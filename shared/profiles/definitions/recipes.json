@@ -1,0 +1,17 @@
+{
+  "speed": { "kind": "speed", "label": "cam.speed", "positive": true },
+  "power": { "kind": "number", "max": 100, "unit": "%" },
+  "kerf": { "kind": "length", "step": 0.01, "operations": ["cut", "precision"] },
+  "passes": { "kind": "number", "positive": true, "integer": true, "requires": "passes" },
+  "gas": { "kind": "text", "requires": "gas" },
+  "pressure": { "kind": "number", "unit": "bar", "step": 0.1, "requires": "gas" },
+  "airAssist": { "kind": "select", "choices": ["", "yes", "no"], "requires": "airAssist" },
+  "minPower": { "kind": "number", "max": 100, "unit": "%", "advanced": true, "requires": "minPower" },
+  "focus": { "kind": "length", "step": 0.1, "signed": true, "advanced": true, "requires": "focus" },
+  "frequency": { "kind": "number", "unit": "Hz", "positive": true, "advanced": true, "requires": "frequency" },
+  "duty": { "kind": "number", "max": 100, "unit": "%", "advanced": true, "requires": "dutyCycle" },
+  "pierceTime": { "kind": "number", "unit": "s", "step": 0.1, "label": "settings.pierceTime", "operations": ["cut", "precision"], "requires": "piercing" },
+  "scan": { "kind": "length", "positive": true, "step": 0.01, "operations": ["engrave"], "advanced": true, "requires": "scan" },
+  "leadLength": { "kind": "length", "step": 0.1, "operations": ["cut", "precision"], "advanced": true },
+  "tabWidth": { "kind": "length", "step": 0.1, "operations": ["cut", "precision"], "advanced": true }
+}

@@ -4,6 +4,8 @@
   const MM_PER_INCH = 25.4;
   const IMPERIAL_REGIONS = new Set(['US', 'LR', 'MM']);
   let configuredSystemLocales = null;
+  // How the computer's region writes numbers; null until setRegion().
+  let separators = null;
 
   function normalizeMeasurementSystem(value) {
     const normalized = String(value || '').toLowerCase();
@@ -72,6 +74,39 @@
     return resolveMeasurementSystem(system) === 'imperial' ? numeric * MM_PER_INCH : numeric;
   }
 
+  // The system language as written in the region if there are rules for that,
+  // else the region's own language: English in Latvia, or Portuguese in Brazil
+  // when the computer is set to English and Brazil.
+  function setRegion(locale, countryCode) {
+    separators = null;
+    try {
+      const language = String(locale || '').split(/[-_@]/)[0] || 'en';
+      const region = String(countryCode || '').toUpperCase() || localeRegion(locale);
+      if (!region) return;
+      const known = new Intl.NumberFormat(`${language}-${region}`).resolvedOptions().locale;
+      const spoken = known.split('-').includes(region) ? language : new Intl.Locale(`und-${region}`).maximize().language;
+      const parts = new Intl.NumberFormat(`${spoken}-${region}`, { numberingSystem: 'latn' }).formatToParts(1234567.8);
+      const part = type => parts.find(item => item.type === type)?.value;
+      separators = { decimal: part('decimal') || '.', group: part('group') || '' };
+    } catch {
+      // Unknown region: numbers keep the dot.
+    }
+  }
+
+  // A number, or one already written with a dot, as people read it. Only for
+  // text on screen and in reports: files, saved data and the value of an
+  // <input type="number"> need the dot.
+  function localNumber(value) {
+    return String(value).replace('.', separators?.decimal || '.');
+  }
+
+  // The text a sheet keeps for its material ("Stainless 1.4301, 1.5 mm").
+  // It is saved and compared, so it has a dot; only the thickness is a decimal.
+  function localMaterial(text) {
+    return String(text ?? '').replace(/, \d+\.\d+(?= (mm|in)$)/, localNumber);
+  }
+
+  // With a dot, whatever the region.
   function formatNumber(value, precision) {
     if (!Number.isFinite(value)) return '—';
     return value.toFixed(precision).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
@@ -86,7 +121,7 @@
     const resolved = resolveMeasurementSystem(system);
     const converted = toDisplayLength(mm, resolved);
     const precision = resolved === 'imperial' ? imperialPrecision : metricPrecision;
-    const value = formatNumber(converted, precision);
+    const value = localNumber(formatNumber(converted, precision));
     return includeUnit && value !== '—' ? `${value} ${unitLabel(resolved)}` : value;
   }
 
@@ -98,6 +133,7 @@
     return `${width} × ${height}${suffix}`;
   }
 
+  // For an input; localNumber() makes it text.
   function formatInputLength(mm, system = 'metric', { imperialPrecision = 3, metricPrecision = 3 } = {}) {
     const resolved = resolveMeasurementSystem(system);
     const precision = resolved === 'imperial' ? imperialPrecision : metricPrecision;
@@ -109,8 +145,8 @@
     if (!Number.isFinite(numeric) || numeric <= 0) return 'n/a';
     const resolved = resolveMeasurementSystem(system);
     return resolved === 'imperial'
-      ? `${(numeric / 304.8).toFixed(2)} ft`
-      : `${(numeric / 1000).toFixed(2)} m`;
+      ? `${localNumber((numeric / 304.8).toFixed(2))} ft`
+      : `${localNumber((numeric / 1000).toFixed(2))} m`;
   }
 
   function currencyParts(value, currency, language) {
@@ -128,14 +164,25 @@
     },
     formatCutLength(mm, system) {
       if (!Number.isFinite(mm)) return '—';
-      if (mm === 0) return resolveMeasurementSystem(system) === 'imperial' ? '0.00 ft' : '0.00 m';
+      if (mm === 0) return resolveMeasurementSystem(system) === 'imperial' ? `${localNumber('0.00')} ft` : `${localNumber('0.00')} m`;
       return formatLongLength(mm, system);
     },
     // Machine time: the cut length at cutSpeed (mm/min) plus pierceTime
-    // seconds per pierce. null without a speed or with an unknown input.
-    cutMinutes(lengthMm, pierces, { cutSpeed, pierceTime = 0 } = {}) {
+    // seconds per pierce; more than one pass cuts the length again. null without a speed or with an unknown input.
+    cutMinutes(lengthMm, pierces, { cutSpeed, pierceTime = 0, passes = 1 } = {}) {
       if (!Number.isFinite(cutSpeed) || cutSpeed <= 0 || !Number.isFinite(lengthMm) || !Number.isFinite(pierces)) return null;
-      return lengthMm / cutSpeed + pierces * Math.max(0, Number(pierceTime) || 0) / 60;
+      return lengthMm * Math.max(1, Number(passes) || 1) / cutSpeed + pierces * Math.max(0, Number(pierceTime) || 0) / 60;
+    },
+    // The same per layer: `runs` from the export worker (main/utils/cam/layers.js),
+    // `layers` as sent to it, `general` the values for lines without a layer.
+    // Leaves out layers that don't cut and have no speed.
+    layerMinutes(runs, layers, general) {
+      return (runs || []).flatMap(({ layer: id, length, pierces }) => {
+        const layer = id === null ? { cuts: true, ...general } : (layers || []).find(item => item.id === id);
+        if (!layer || (!layer.cuts && !(layer.cutSpeed > 0))) return [];
+        const { name = '', cutSpeed, pierceTime, passes } = layer;
+        return [{ id, name, cutSpeed, pierceTime, passes, minutes: unitsApi.cutMinutes(length, pierces, layer) }];
+      });
     },
     formatMinutes(minutes) {
       if (!Number.isFinite(minutes) || minutes < 0) return '—';
@@ -155,13 +202,16 @@
     },
     formatCutCost(value, currency, language = 'en') {
       if (!Number.isFinite(value)) return '—';
-      if (!currency) return value.toFixed(2);
-      return currencyParts(value, currency, language).map(part => part.value).join('');
+      if (!currency) return localNumber(value.toFixed(2));
+      return currencyParts(value, currency, language).map(part => separators?.[part.type] ?? part.value).join('');
     },
     MM_PER_INCH,
     IMPERIAL_REGIONS,
     normalizeMeasurementSystem,
     setSystemLocales,
+    setRegion,
+    localNumber,
+    localMaterial,
     localeRegion,
     detectMeasurementSystem,
     resolveMeasurementSystem,

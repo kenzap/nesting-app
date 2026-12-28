@@ -1,0 +1,6 @@
+{
+  "id": "fiber",
+  "controllers": ["generic", "weihong", "friendess"],
+  "capabilities": ["cuttingHead", "gas", "focus", "piercing", "frequency"],
+  "operations": ["cut", "precision", "mark", "engrave"]
+}

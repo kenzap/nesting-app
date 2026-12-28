@@ -6,7 +6,7 @@
 // (main/ipc/sheet-stock.js) and filled before the automatic sheet in every
 // nest of the same material (main/utils/stock-fill.js).
 //
-// A stock sheet: { id, kind: 'size' | 'dxf', name, material, width, height,
+// A stock sheet: { id, kind: 'size' | 'dxf', name, material, materialId?, width, height,
 // outline, voids, quantity, createdAt }. width runs along X (the sheet's
 // length, as sheet.width does for the automatic sheet), height along Y.
 // outline is null for a rectangle; a DXF sheet keeps its outer ring and
@@ -76,11 +76,14 @@
     const kind = sheet.kind === 'dxf' ? 'dxf' : 'size';
     const id = String(sheet.id || '').replace(/[^\w-]/g, '').slice(0, 40);
     if (!id) return null;
+    // The entry in Settings → Materials the sheet was given, if any.
+    const materialId = String(sheet.materialId || '').replace(/[^\w-]/g, '').slice(0, 100);
     const base = {
       id,
       kind,
       name: String(sheet.name ?? '').trim().slice(0, 80),
       material: normalizeMaterial(sheet.material),
+      ...(materialId ? { materialId } : {}),
       quantity: clampQuantity(sheet.quantity),
       createdAt: Number.isFinite(Number(sheet.createdAt)) ? Number(sheet.createdAt) : 0,
     };
@@ -103,8 +106,8 @@
     return `s${now.toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function sheetBySize({ width, height, quantity = 1, material = '', now = Date.now() }) {
-    return validSheet({ id: newId(now), kind: 'size', width, height, quantity, material, createdAt: now });
+  function sheetBySize({ width, height, quantity = 1, material = '', materialId, now = Date.now() }) {
+    return validSheet({ id: newId(now), kind: 'size', width, height, quantity, material, materialId, createdAt: now });
   }
 
   // From a drawing's contours (largest first is not required): the largest

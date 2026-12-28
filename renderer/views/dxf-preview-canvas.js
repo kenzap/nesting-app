@@ -119,7 +119,7 @@
         const isSelected = shape.id === selectedId;
         const fitWarning = getFitWarning?.(shape.id) || null;
         const hasActiveLayer = activeLayer !== null;
-        const renderSyntheticPath = !shape.hasSyntheticOuter;
+        const renderSyntheticPath = !shape.hasSyntheticOuter && !shape.outerBoundaryItems?.length;
         const selectableLayers = shape.ownerLayers || [shape.layer];
         const layerMatch = !hasActiveLayer || selectableLayers.includes(activeLayer);
         const isDimmed = !shape.visible || !layerMatch;

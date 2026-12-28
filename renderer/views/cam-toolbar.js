@@ -12,14 +12,14 @@
 (function defineCamToolbar(root) {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   // Tools that draw on the parts; the preview fades them itself.
-  const FOCUS_TOOLS = new Set(['shared', 'leads', 'tabs', 'marks', 'order', 'preview', 'skeleton', 'bridges']);
+  const FOCUS_TOOLS = new Set(['shared', 'layers', 'leads', 'tabs', 'marks', 'order', 'preview', 'skeleton', 'bridges']);
   // The tools in the More menu, with their icons.
   const MORE_TOOLS = {
     skeleton: '<path d="M2.500 2.500h13v13h-13zM12 2.500v13"/><path d="M2.500 9H12" stroke-dasharray="2 2.200"/>',
     bridges: '<path d="M7 7.200V4H2v10h5v-3.200M11 7.200V4h5v10h-5v-3.200M7 7.200h4M7 10.800h4"/>',
   };
 
-  function createCamToolbar({ state, editor, findSharedEdges, getSettings, saveSetting, previewCam }) {
+  function createCamToolbar({ state, editor, findSharedEdges, getSettings, saveSetting, previewCam, viewLayers, hasMachine, manageLayers, linkLayer }) {
     const byId = id => document.getElementById(id);
     const t = (key, options) => root.NestI18n.t(key, options);
     const topbar = byId('topbar');
@@ -38,7 +38,8 @@
 
     const currentStrip = () => state.nestResult?.strips?.[state.activeStripIndex || 0];
     const toolActive = name => editor.isActive() && editor.getTool() === name;
-    const panels = root.NestCamPanels.create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, t });
+    const panels = root.NestCamPanels.create({ state, editor, previewCam, getSettings, saveSetting, currentStrip, t,
+      layerTool: { viewLayers, hasMachine, manageLayers, linkLayer } });
 
     function clearOverlay() {
       scaleObserver?.disconnect();
@@ -262,6 +263,10 @@
       });
       ['nest-layout-edit-changed', 'nest-canvas-rendered', 'nest-language-changed', 'nest-units-changed']
         .forEach(type => root.addEventListener(type, render));
+      root.addEventListener('nest-machine-changed', () => {
+        panels.forget();
+        if (editor.isActive()) render();
+      });
       render();
     }
 

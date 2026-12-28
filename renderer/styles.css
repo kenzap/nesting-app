@@ -453,6 +453,19 @@ body.platform-linux .linux-menubar {
   border: 1px solid var(--border); border-radius: var(--radius-sm);
   padding: 0 8px; height: 28px; cursor: pointer;
 }
+/* Layers (cam-layers.js): names with counts, and links beside them. */
+.cam-panel.is-layers { display: flex; align-items: center; gap: 6px; }
+.cam-panel .cam-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 9px; border-radius: 20px; color: var(--text-dim); }
+.cam-panel .cam-chip em { color: var(--text-muted); font-style: normal; font-variant-numeric: tabular-nums; }
+.cam-panel .cam-chip.is-unknown { border-style: dashed; border-color: var(--text-muted); }
+.cam-panel .cam-chip:is([aria-pressed="true"], [aria-expanded="true"]) { border-color: var(--accent); background: var(--accent-glow); color: var(--text); }
+.cam-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.cam-dot.is-dashed { box-sizing: border-box; border: 1.5px dashed var(--text-muted); }
+.cam-panel .cam-order-play { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+:is(.cam-panel, .cam-line-menu) .cam-link { flex: none; height: auto; padding: 4px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 12px; cursor: pointer; }
+:is(.cam-panel, .cam-line-menu) .cam-link:is(:hover, [aria-pressed="true"]) { color: var(--accent); }
+:is(.cam-panel, .cam-line-menu) .cam-link.is-main { color: var(--accent); }
+.cam-panel-note { color: var(--text-dim); }
 /* The dropdowns of Settings, at the height of this row. */
 .cam-panel select {
   max-width: 170px; field-sizing: content; appearance: none; outline: none;
@@ -523,6 +536,44 @@ body.platform-linux .linux-menubar {
 }
 .cam-focus .manual-placement.cam-hover > use { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent); }
 .cam-focus .placement-selection-overlay { display: none; }
+/* Layers (cam-layers.js): a line in its last layer's color, over a wide band
+   for each layer that runs there before. */
+.cam-overlay.cam-lines { pointer-events: auto; }
+.cam-line { cursor: pointer; }
+.cam-line > * { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.cam-line > .cam-line-hit { stroke: transparent; stroke-width: 11px; pointer-events: stroke; }
+.cam-line.is-small > .cam-line-hit { pointer-events: all; }
+.cam-line-halo { stroke: transparent; stroke-width: 9px; }
+.cam-line-under { stroke-width: 6px; opacity: .4; }
+.cam-line-main { stroke-width: 1.75px; }
+.cam-line:hover > .cam-line-main { stroke-width: 3px; }
+.cam-line.is-selected > .cam-line-halo { stroke: var(--text); opacity: .28; }
+.cam-line.is-selected > .cam-line-main { stroke-width: 3px; }
+.cam-line.is-plain > .cam-line-main { stroke: var(--text-dim); stroke-dasharray: 5 4; }
+.cam-line.is-skipped > .cam-line-main { stroke: var(--text-muted); stroke-dasharray: 1 5; }
+.cam-lines.is-isolated .cam-line:not(.is-lit) > .cam-line-main { opacity: .16; }
+.cam-lines.is-isolated .cam-line:not(.is-lit) > .cam-line-under { opacity: .05; }
+.cam-lines.is-playing .cam-line { pointer-events: none; }
+.cam-lines.is-playing :is(.cam-line-main, .cam-line-under) { opacity: .1; }
+.cam-lines.is-playing .cam-line-main.is-done { opacity: 1; }
+.cam-lines.is-playing .cam-line-under.is-done { opacity: .4; }
+/* What a click on a line opens. */
+.cam-line-menu { width: 270px; padding: 6px; color: var(--text); font-size: 12.5px; }
+.cam-line-menu header { padding: 5px 8px 8px; }
+.cam-line-menu header strong { display: block; font-weight: 600; }
+.cam-line-menu header small { display: block; margin-top: 1px; color: var(--text-dim); font-size: 11.5px; overflow-wrap: anywhere; }
+.cam-option { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.cam-option:hover { background: var(--surface3); }
+.cam-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cam-option-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cam-option small { color: var(--text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.cam-tick { display: grid; place-items: center; flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 1px solid var(--border-light); border-radius: 4px; }
+.cam-tick svg { width: 12px; height: 12px; visibility: hidden; }
+.cam-option[aria-checked="true"] .cam-tick { border-color: var(--accent); background: var(--accent); color: #fff; }
+.cam-option[aria-checked="true"] .cam-tick svg { visibility: visible; }
+.cam-option[aria-checked="mixed"] .cam-tick { background: linear-gradient(var(--accent), var(--accent)) center / 8px 2px no-repeat; }
+.cam-line-menu hr { height: 1px; margin: 6px 2px; border: 0; background: var(--border); }
+.cam-line-menu footer { display: flex; justify-content: space-between; gap: 12px; padding: 4px 4px 2px; }
 /* Leads (cam-panels.js). --pixel: millimetres per screen pixel. */
 .cam-lead path { fill: none; stroke: var(--text); stroke-width: 1.75px; vector-effect: non-scaling-stroke; }
 .cam-lead .cam-lead-halo { stroke: var(--surface); stroke-width: 5px; stroke-linecap: round; opacity: .85; }
@@ -863,7 +914,7 @@ body.platform-linux .linux-menubar {
 .sidebar-section:first-child {
   flex: 1 1 64%;
 }
-.sidebar-section:last-child {
+.sidebar-section:not(:first-child) {
   border-bottom: none;
   flex: 0 0 30%;
   overflow: hidden;
@@ -885,6 +936,21 @@ body.platform-linux .linux-menubar {
 }
 
 .sidebar-actions { display: flex; gap: 4px; }
+
+/* The machine in use, in line with the status bar beside it. */
+.sidebar:has(> .machine-picker:not([hidden])) { padding-bottom: 0; }
+.machine-picker {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 38px; box-sizing: border-box; padding: 0 14px;
+  border: 0; border-top: 1px solid var(--border); background: none; color: var(--text-muted);
+  font: inherit; font-size: 12px; text-align: start; cursor: pointer;
+}
+.machine-picker[hidden] { display: none; }
+.machine-picker > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.machine-picker > svg { flex: none; }
+.machine-picker-caret { opacity: 0; transition: opacity .15s ease; }
+.machine-picker:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--text); }
+.machine-picker:is(:hover, :focus-visible, [aria-expanded="true"]) .machine-picker-caret { opacity: 1; }
+.machine-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: var(--radius-sm); }
 
 /* ── Parts history — button + popover ──────────────────── */
 .parts-history-btn:disabled { opacity: 0.35; pointer-events: none; }
@@ -2446,7 +2512,7 @@ body.platform-linux .linux-menubar {
   overflow: hidden;
 }
 /* A group whose rows are all hidden (developer-only rows) disappears. */
-.settings-group:not(:has(.setting-row:not([hidden]):not([style*="display: none"]))) { display: none; }
+.settings-group:not(.profile-group):not(:has(.setting-row:not([hidden]):not([style*="display: none"]))) { display: none; }
 
 .setting-row {
   display: flex;
@@ -2482,7 +2548,6 @@ body.platform-linux .linux-menubar {
 /* Dropdowns share one width so the right edge lines up; number fields
    fit their value ("− + 0 mm") and sit at that same right edge. */
 .settings-card select,
-.settings-card .pierce-time-control,
 .platform-linux .settings-card .custom-select {
   flex: 0 0 auto;
   width: var(--settings-control-w);
@@ -2490,8 +2555,6 @@ body.platform-linux .linux-menubar {
   max-width: none;
 }
 .settings-card .input-with-unit { flex: 0 0 auto; }
-.settings-card .pierce-time-control > select,
-.platform-linux .settings-card .pierce-time-control > .custom-select { width: 100%; }
 /* Controls sit a step above the card so they read as fields. */
 .modal-body .settings-card select,
 .modal-body .settings-card .input-with-unit { background-color: var(--surface); }
@@ -2503,6 +2566,157 @@ body.platform-linux .linux-menubar {
   text-overflow: ellipsis;
 }
 [dir="rtl"] .modal-body .settings-card select { background-position: left 10px center; padding-right: 10px; padding-left: 28px; }
+
+/* Settings → Machines and Materials (views/settings-profiles.js). The opened
+   machine takes the page; the estimate settings show under the list only. */
+.settings-layout.is-searching :is(.profile-add, .profile-empty) { display: none; }
+
+#settingsError {
+  color: var(--danger);
+  font-size: 12px;
+  align-self: center;
+  margin-inline-end: auto;
+}
+.settings-note { display: flex; align-items: center; gap: 12px; min-width: 0; margin-inline-end: auto; font-size: 12px; color: var(--text-dim); }
+#settingsError:not([hidden]) + .settings-note { display: none; }
+
+.profile-page button, .settings-note button { font-family: inherit; }
+.profile-icon { display: flex; flex: 0 0 auto; color: var(--text-muted); }
+[dir="rtl"] :is(.profile-machine > .profile-icon:last-child, .profile-back .profile-icon) { transform: scaleX(-1); }
+.profile-grow { flex: 1; min-width: 0; }
+.profile-badge { flex: 0 0 auto; padding: 3px 8px; border-radius: 20px; background: var(--accent-glow); color: var(--accent); font-size: 11.5px; font-weight: 500; }
+.profile-link { padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 12.5px; cursor: pointer; }
+.profile-link:hover { text-decoration: underline; }
+.profile-link.is-quiet { flex: 0 0 auto; color: var(--text-dim); }
+.profile-link.is-quiet:is(:hover, [aria-expanded="true"]) { color: var(--accent); text-decoration: none; }
+.profile-small { min-height: 30px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
+/* The end of the last line of fields, level with their boxes. */
+.profile-grid > .profile-error { color: var(--danger); font-size: 12px; }
+.profile-empty { padding: 24px 14px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.profile-empty.profile-error { color: var(--danger); }
+:is(.profile-link, .profile-machine, .profile-add, .profile-back, .profile-dots):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-sm); }
+
+.profile-machine { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; }
+.profile-machine + .profile-machine,
+.settings-card > * + .profile-add { border-top: 1px solid var(--settings-divider); }
+.profile-machine:hover, .profile-add:hover { background: var(--surface3); }
+.profile-machine-icon { display: flex; flex: 0 0 auto; color: var(--text-dim); }
+.profile-machine-icon svg { width: 20px; height: 20px; }
+.profile-machine strong { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.profile-machine small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.profile-add { display: block; width: 100%; padding: 11px 14px; border: 0; background: none; color: var(--accent); font-size: 13px; text-align: start; cursor: pointer; }
+
+.profile-back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px; margin-inline-start: -6px; padding: 4px 8px 4px 5px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-dim); font-size: 13px; cursor: pointer; }
+.profile-back:hover { background: var(--surface3); color: var(--text); }
+/* Name, badge and actions on one line; the details below, at full width. */
+.profile-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 30px; margin-bottom: 18px; }
+.profile-head > .settings-page-desc { flex: 0 0 100%; }
+.profile-head:has(.profile-menu-wrap) > .settings-page-desc { margin-top: 0; }
+.profile-head .settings-page-title { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-head > .profile-menu-wrap { margin-inline-end: -8px; }
+.profile-menu-wrap { position: relative; flex: 0 0 auto; }
+.profile-dots { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.profile-dots:is(:hover, [aria-expanded="true"]) { background: var(--surface3); }
+.profile-dots .profile-icon { color: var(--text-dim); }
+.profile-menu { position: absolute; z-index: 5; inset-block-start: calc(100% + 4px); inset-inline-end: 0; min-width: 170px; padding: 5px; border: 1px solid var(--border-light); border-radius: var(--radius); background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .28); }
+.profile-menu.at-start { inset-inline: 0 auto; }
+.profile-menu button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font-size: 12.5px; text-align: start; white-space: nowrap; cursor: pointer; }
+.profile-menu button:is(:hover, :focus-visible) { background: var(--surface3); outline: none; }
+.profile-menu button.is-danger { color: var(--danger); }
+
+.profile-table { overflow: visible; } /* the menu of new layers reaches out of it */
+.profile-table > :last-child { border-end-start-radius: 9px; border-end-end-radius: 9px; }
+/* A machine's layers, in the order they run. */
+.profile-layer { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) 28px 16px; grid-template-rows: auto auto; align-items: center; gap: 1px 10px; padding: 9px 14px 9px 8px; color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
+[dir="rtl"] .profile-layer { padding: 9px 8px 9px 14px; }
+.profile-layer + .profile-layer::after { content: ''; position: absolute; inset-block-start: 0; inset-inline: 36px 0; height: 1px; background: var(--settings-divider); }
+.profile-layer:hover { background: var(--surface3); }
+.profile-layer.is-off > :not(.profile-switch, .profile-grip) { opacity: .5; }
+.profile-layer > :not(.profile-layer-name, .profile-layer-rule) { grid-row: 1 / 3; }
+.profile-layer > .profile-layer-name { grid-area: 1 / 2; }
+.profile-layer > .profile-layer-rule { grid-area: 2 / 2; padding-inline-start: 18px; overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+[dir="rtl"] .profile-layer > .profile-icon:last-child { transform: scaleX(-1); }
+.profile-layer:is(.is-before, .is-after)::before { content: ''; position: absolute; inset-inline: 0; top: -2px; height: 3px; background: var(--accent); pointer-events: none; }
+.profile-layer.is-after::before { top: auto; bottom: -2px; }
+.profile-layer-name { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; font-weight: 500; text-align: start; cursor: pointer; }
+:is(.profile-layer-name, .profile-dot-label) i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.profile-layer-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-grip { display: grid; place-items: center; width: 18px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: grab; }
+.profile-grip path { stroke-width: 2; }
+.profile-grip:disabled { visibility: hidden; }
+.profile-switch { position: relative; width: 28px; height: 16px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface3); cursor: pointer; transition: background .2s, border-color .2s; }
+.profile-switch::before { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); transition: transform .2s, background .2s; }
+.profile-switch[aria-checked="true"] { border-color: var(--accent); background: var(--accent); }
+.profile-switch[aria-checked="true"]::before { background: #fff; transform: translateX(12px); }
+[dir="rtl"] .profile-switch[aria-checked="true"]::before { transform: translateX(-12px); }
+:is(.profile-layer-name, .profile-grip, .profile-switch):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.profile-warning { margin: 0; padding: 10px 14px; border-top: 1px solid var(--settings-divider); color: var(--warning); font-size: 12.5px; line-height: 1.45; }
+.profile-add-layer { padding: 7px 14px; border-top: 1px solid var(--settings-divider); }
+
+.profile-edit { padding: 14px; border-top: 1px solid var(--settings-divider); background: color-mix(in srgb, var(--surface3) 35%, transparent); }
+/* One setting to a line, as on the other pages; the fields share the width
+   of the dropdowns. */
+.profile-line .profile-box { flex: 0 0 auto; width: var(--settings-control-w); }
+.profile-lines > .setting-row { position: relative; }
+.profile-lines > .setting-row::before { content: ''; position: absolute; inset-block-start: 0; inset-inline: 14px 0; height: 1px; background: var(--settings-divider); }
+.profile-open { width: 100%; border: 0; background: none; text-align: start; cursor: pointer; }
+.setting-row.profile-open > .setting-label { flex: 0 0 auto; max-width: 60%; }
+[dir="rtl"] .profile-open > .profile-icon { transform: scaleX(-1); }
+.profile-open.is-off > :not(.profile-icon) { opacity: .5; }
+.profile-dot-label { display: flex; align-items: center; gap: 9px; }
+.profile-dot-label small { display: block; margin-top: 1px; font-size: 12px; color: var(--text-muted); }
+.profile-line.is-colors { align-items: flex-start; }
+.profile-line.is-colors > .setting-label { padding-top: 7px; }
+.profile-line .profile-color-row { flex: 0 0 auto; flex-direction: column; align-items: stretch; width: var(--settings-control-w); }
+.profile-line .profile-color-row .profile-box { flex: none; }
+.profile-line .profile-color-row .profile-colors { justify-content: space-between; }
+.profile-summary { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: 12.5px; text-align: end; text-overflow: ellipsis; white-space: nowrap; }
+.settings-card > .profile-lines { position: relative; margin-top: -1px; }
+.profile-lines > summary { list-style: none; cursor: pointer; }
+.profile-lines > summary::-webkit-details-marker { display: none; }
+.profile-lines > summary .profile-icon { transform: rotate(90deg); transition: transform .15s; }
+.profile-lines[open] > summary .profile-icon { transform: rotate(-90deg); }
+:is(.profile-open, .profile-lines > summary).setting-row:hover { background: var(--surface3); }
+:is(.profile-open, .profile-lines > summary).setting-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+.profile-field { display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; min-width: 0; font-size: 12px; color: var(--text-dim); }
+.profile-field.is-wide { grid-column: span 2; }
+.profile-box { display: flex; align-items: center; height: 32px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; }
+.profile-box .unit { unicode-bidi: plaintext; }
+.profile-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.profile-box:has([aria-invalid="true"]) { border-color: var(--danger); }
+.modal-body :is(.profile-field, .profile-line) .profile-box :is(input, select) { flex: 1; width: 100%; min-width: 0; max-width: none; height: 100%; padding: 0 10px; border: 0; outline: 0; box-shadow: none; background-color: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.modal-body :is(.profile-field, .profile-line) .profile-box select { padding-inline-end: 26px; background-image: var(--select-caret); background-repeat: no-repeat; background-position: right 9px center; appearance: none; text-overflow: ellipsis; }
+[dir="rtl"] .modal-body :is(.profile-field, .profile-line) .profile-box select { background-position: left 9px center; }
+.profile-box select option { background: var(--surface); color: var(--text); }
+.profile-colors { display: flex; align-items: center; gap: 5px; height: 32px; }
+.profile-source-colors { grid-column: 1 / -1; }
+.profile-color-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.profile-color-row .profile-box { flex: 1 1 164px; }
+.profile-aci { width: 26px; height: 28px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-dim); background: var(--surface); font-size: 11px; cursor: pointer; }
+.profile-aci::before { content: ''; display: block; width: 10px; height: 10px; margin: 0 auto 1px; border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px var(--border); }
+.profile-aci[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-glow); color: var(--text); }
+.profile-aci:hover, .profile-aci:focus-visible { outline: 1px solid var(--accent); }
+.modal-body .profile-colors input { appearance: none; flex: 0 1 17px; min-width: 0; width: 17px; height: auto; aspect-ratio: 1; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--swatch); cursor: pointer; transition: transform .12s ease; }
+.modal-body .profile-colors input:hover { transform: scale(1.12); }
+.modal-body .profile-colors input:checked { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--swatch); }
+.modal-body .profile-colors input:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
+.profile-box input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.platform-linux .profile-box .custom-select { flex: 1; width: 100% !important; min-width: 0; }
+.platform-linux .profile-box .custom-select-trigger { height: 100%; border: 0; background: transparent; }
+/* Everything in an imported file: rows like the other settings, read-only. */
+.nce-values .setting-row { min-height: 38px; }
+.nce-values .setting-label { overflow-wrap: anywhere; }
+.nce-value { max-width: 60%; color: var(--text-dim); font-size: 12.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: end; white-space: pre-line; user-select: text; }
+.is-compared .nce-value { flex: 0 0 120px; }
+.nce-values .is-different .nce-value { color: var(--accent); }
+.nce-values .nce-head .nce-value { color: var(--text-muted); font-size: 11.5px; font-weight: 600; }
+.nce-values .is-long { flex-direction: column; align-items: stretch; gap: 4px; }
+.nce-values .is-long .nce-value { flex: none; max-width: none; line-height: 1.5; text-align: start; }
+.profile-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 7px; }
+.profile-group-head > .settings-group-title { margin: 0; }
+.profile-group-head .profile-link { padding: 0; }
+.profile-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
 
 .settings-page-footer { margin-top: 18px; padding-inline-start: 2px; }
 .settings-page-reset {
@@ -2547,6 +2761,7 @@ body.platform-linux .linux-menubar {
   color: var(--text-muted);
 }
 .settings-card > .setting-hint { margin: -6px 0 0; padding: 0 14px 10px; }
+.setting-hint.profile-note { margin: 12px 0 0; padding-inline: 2px; font-size: 12px; }
 .setting-hint[hidden] { display: none; }
 .setting-hint-action {
   display: inline;
@@ -3373,6 +3588,20 @@ body.platform-win select optgroup {
 }
 .modal-body .ob-num-text input { font-size: 15px; font-weight: 500; letter-spacing: 0; }
 .ob-num-text input::placeholder { color: color-mix(in srgb, var(--text-muted) 70%, transparent); font-weight: 400; }
+/* The material choice: the dropdown fills the field box, so it opens from
+   anywhere in it. The label lies on top and lets clicks through. */
+.ob-num-text:has(select) { cursor: pointer; }
+.ob-num-text:has(select) .ob-num-label { position: relative; z-index: 1; pointer-events: none; }
+.ob-num-text:has(select) .ob-num-row { position: static; }
+.modal-body .ob-num-text select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 26px 34px 8px 14px; border: 0; border-radius: 10.5px; box-shadow: none; background-color: transparent; background-image: var(--select-caret); background-repeat: no-repeat; background-position: right 16px top 34px; font: inherit; font-size: 15px; font-weight: 500; text-overflow: ellipsis; cursor: inherit; }
+[dir="rtl"] .platform-linux .ob-num-text .custom-select-trigger { background-position: left 16px top 34px; }
+[dir="rtl"] .modal-body .ob-num-text select { padding-inline: 14px 34px; background-position: left 16px top 34px; }
+.ob-num-text select option { background: var(--surface); color: var(--text); }
+.platform-linux .ob-num-text .custom-select { position: absolute; inset: 0; width: 100% !important; max-width: none; }
+.platform-linux .ob-num-text .custom-select-trigger { height: 100%; padding: 26px 14px 8px; border: 0; border-radius: 10.5px; background: var(--select-caret) no-repeat right 16px top 34px; font-family: inherit; font-size: 15px; font-weight: 500; }
+.platform-linux .ob-num-text .custom-select :is(.custom-select-trigger, .custom-select-trigger:focus) { box-shadow: none; }
+/* The link in a sheet dialog opens Settings over it. */
+#settingsModal { z-index: 1001; }
 
 .ob-dims {
   display: grid;
@@ -3580,6 +3809,12 @@ body.platform-win select optgroup {
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* A quiet link at the end of the note's first line. */
+.ob-footnote.has-link { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ob-footnote-link { flex: none; padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; cursor: pointer; transition: color .15s; }
+.ob-footnote-link:hover { color: var(--text); }
+.ob-footnote-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 /* Step transitions: slide in from the direction of travel, and stagger
    the step-3 blocks. `backwards` fill so nothing is pinned after the
@@ -4493,10 +4728,6 @@ body.platform-win select optgroup {
 
 
 @keyframes spin { to { transform: rotate(360deg); } }
-
-/* Pierce time: a per-material preset, or a typed value under "Custom". */
-.pierce-time-control { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-#pierceTimeCustom[hidden] { display: none; }
 
 /* ── Sheets on hand (views/sheet-stock.js, views/sheets-pane.js) ── */
 .sidebar-section-title { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }

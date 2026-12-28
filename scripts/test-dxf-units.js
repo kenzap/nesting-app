@@ -116,6 +116,55 @@ sandbox.getCurrentNestingSettings = ()=>settings;
 vm.runInContext(fs.readFileSync(path.join(root,'renderer/services/dxf-service.js'),'utf8'),sandbox);
 const service = sandbox.NestDxfService.createDxfService({state,getCurrentNestingSettings:()=>settings});
 
+// Exercise the real preview SVG and the same serialized entities CAM receives.
+function checkColors() {
+  sandbox.NestHelpers.escapeHtml = String;
+  sandbox.NestDxfEngravingPreviewService = {};
+  vm.runInContext(fs.readFileSync(path.join(root,'renderer/views/dxf-preview-canvas.js'),'utf8'),sandbox);
+  const canvas = sandbox.NestDxfPreviewCanvasView.createDxfPreviewCanvasView({getLayerConfig: () => ({enabled:false})});
+  const svg = shapes => canvas.buildPreviewSVG(shapes,[{x:0,y:0}],null,null,560);
+  const palette = Array.from({length:255}, (_, i) => i+1);
+  const drawing = (layers, circles) => [0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,layers.length,
+    ...layers.flatMap(([name,...codes]) => [0,'LAYER',2,name,70,0,...codes,6,'CONTINUOUS']),
+    0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES',
+    ...circles.flatMap(([name,...codes],i) => [0,'CIRCLE',8,name,...codes,10,5*i,20,0,40,1]),
+    0,'ENDSEC',0,'EOF',''].join('\n');
+  const read = text => parse(new DxfParser().parseSync(text), text, {...settings, multiSketchDetection:false});
+  const indexed = drawing(palette.map(i=>['L'+i,62,i]),palette.map(i=>['L'+i,62,256]));
+  const {layers,shapes} = read(indexed);
+  const items = shapes[0].outerBoundaryItems;
+  assert.equal(items.length,255);
+  const defs = new DxfParser().parseSync(indexed).tables.layer.layers;
+  for (const [i, layer] of layers.entries()) {
+    assert.equal(layer.aci,i+1);
+    assert.equal(layer.sourceColor,defs[layer.name].color);
+    assert.equal(items[i].color, '#' + layer.sourceColor.toString(16).padStart(6,'0'));
+  }
+  for (const c of ['#00ff00','#0000ff','#bf00ff']) assert.ok(svg(shapes).includes('stroke="'+c+'"'));
+  const mixed = read(drawing([['A',62,3,420,0x123456], ['B',62,5]], [
+    ['A'], ['A',62,256], ['A',5,'AB',420,0,62,1], ['A',420,0x123abc,62,256],
+    ['B',62,200], ['B',62,0], ['B'], ['MISSING']]));
+  const colors = mixed.shapes[0].outerBoundaryItems.map(item=>item.color);
+  assert.deepEqual(Array.from(colors.slice(0,7)),['#123456','#123456','#000000','#123abc','#bf00ff','#ffffff','#0000ff']);
+  assert.equal(mixed.layers[2].sourceColor,undefined);
+  assert.ok(svg(mixed.shapes).includes('stroke="#123abc"'));
+  sandbox.document = {documentElement:{getAttribute:()=> 'light'}};
+  assert.ok(svg(mixed.shapes).includes('stroke="#1a1d28"'));
+  delete sandbox.document;
+  const {createLayerPlan} = require('../main/utils/cam/layers');
+  const profiles = require('../shared/profiles/machines');
+  const machine = profiles.newMachine('m','Test');
+  const library = {...profiles.emptyLibrary(), machines:[machine], selectedMachineId:'m',
+    layers:['3', '#123456', '#000000', '#123ABC', '200', '7', '5', '#4f8ef7'].map((sourceColors,i) =>
+      profiles.syncFields('layer',{id:'op'+i, name:'Op '+i, machineId:'m', sourceColors, operation:'mark'},machine))};
+  const plan = createLayerPlan(profiles.layerPlan(profiles.validate(library)),null,p=>p);
+  const entities = JSON.parse(JSON.stringify(mixed.shapes[0].exportEntities));
+  plan.tag(entities,entities,{sourceIndex:0},{owner:0,outerContour:[[0,0],[100,0],[100,100],[0,100]]},mixed.layers);
+  assert.deepEqual(plan.lines(plan.allRecords()).map(line=>line.layers[0]),
+    ['op1','op1','op2','op3','op4','op5','op6',undefined]);
+}
+checkColors();
+
 async function checkBatchLayers() {
   const etch = raw.replace('CIRCLE\n8\nCUT', 'CIRCLE\n8\nETCH');
   const batchSettings = { ...settings, engravingLayer: 2 };

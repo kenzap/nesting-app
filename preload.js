@@ -81,6 +81,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('crash-reporting-preference-changed', listener);
     return () => ipcRenderer.removeListener('crash-reporting-preference-changed', listener);
   },
+  importNcePreset: () => ipcRenderer.invoke('import-nce-preset'),
+  loadMachineProfiles: () => ipcRenderer.invoke('load-machine-profiles'),
+  saveMachineProfiles: draft => ipcRenderer.invoke('save-machine-profiles', draft),
   loadAppSettings: () => ipcRenderer.invoke('load-app-settings'),
   saveAppSettings: (settings) => ipcRenderer.invoke('save-app-settings', settings),
   // Only fires when the user ticks an opt-in box in the onboarding dialog

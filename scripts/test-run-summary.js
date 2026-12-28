@@ -20,6 +20,7 @@ const listeners = {};
 let timers = 0;
 const window = {
   NestI18n: { t },
+  NestUnits: require('../shared/units'),
   addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
   fire(type, detail) { (listeners[type] || []).forEach(fn => fn({ detail })); },
 };

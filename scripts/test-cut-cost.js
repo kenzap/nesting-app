@@ -6,6 +6,7 @@ const { normalizeSettings, COST_CURRENCIES } = require('../shared/settings');
 
 // 6 m at 3000 mm/min is 2 min, plus 60 pierces of 0.5 s is 0.5 min.
 assert.equal(cutMinutes(6000, 60, { cutSpeed: 3000, pierceTime: 0.5 }), 2.5);
+assert.equal(cutMinutes(6000, 60, { cutSpeed: 3000, pierceTime: 0.5, passes: 2 }), 4.5, 'each pass cuts the length again');
 assert.equal(cutMinutes(6000, 60, { cutSpeed: 0, pierceTime: 0.5 }), null);
 assert.equal(cutMinutes(null, 60, { cutSpeed: 3000 }), null);
 assert.equal(cutCost(2.5, 48), 2);
@@ -39,15 +40,8 @@ for (const costCurrency of COST_CURRENCIES) {
 assert.equal(normalizeSettings({ costCurrency: 'bogus' }).costCurrency, '');
 
 const defaults = normalizeSettings({});
-assert.equal(defaults.cutSpeed, 0);
-assert.equal(defaults.pierceTime, 0.5);
-assert.equal(defaults.machineRate, 0);
 assert.equal(defaults.costCurrency, '');
-assert.equal(normalizeSettings({ cutSpeed: -5, machineRate: '30' }).cutSpeed, 0);
-assert.equal(normalizeSettings({ machineRate: '30' }).machineRate, 30);
-// Presets and custom values are kept; negative ones fall back to the default.
-assert.equal(normalizeSettings({ pierceTime: 0 }).pierceTime, 0);
-assert.equal(normalizeSettings({ pierceTime: 0.35 }).pierceTime, 0.35);
-assert.equal(normalizeSettings({ pierceTime: -1 }).pierceTime, 0.5);
+// Machines take these over from older versions, so saving keeps them.
+assert.equal(normalizeSettings({ cutSpeed: 7000 }).cutSpeed, 7000);
 
 console.log('cut time and cost tests passed');

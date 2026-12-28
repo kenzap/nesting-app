@@ -12,7 +12,7 @@
  * count-down after an export (export-service.js).
  */
 (function defineSheetStockView(globalScope) {
-  function createSheetStockView({ state, dom, getSettings, schedulePersistJobState, renderSheets, showMessage }) {
+  function createSheetStockView({ state, dom, materials: library, getSettings, schedulePersistJobState, renderSheets, showMessage }) {
     const t = globalScope.NestI18n.t;
     const stock = globalScope.NestSheetStock;
     const { resolveMeasurementSystem, unitLabel, fromDisplayLength, formatInputLength, formatDimensions } = globalScope.NestUnits;
@@ -39,6 +39,7 @@
     // sheet is a draft (a DXF one already has its outline).
     let draft = null;
     let returnFocus = null;
+    const materialPicker = library.picker(fields.material, byId('stockSheetMaterialLink'));
 
     state.stockSheets = Array.isArray(state.stockSheets) ? state.stockSheets : [];
 
@@ -149,11 +150,10 @@
       // Next to an automatic sheet the job has one material, the main
       // sheet's: a different one here would only hide the new sheet.
       const locked = FILTER_BY_MATERIAL && !!state.sheets?.length;
-      fields.material.readOnly = locked;
+      fields.material.disabled = locked;
       fields.material.closest('.ob-num')?.classList.toggle('is-locked', locked);
-      fields.material.placeholder = locked ? t('stock.materialFromMain') : t('sheet.materialPlaceholder');
       fields.material.title = locked ? t('stock.materialFromMainHint') : '';
-      fields.material.value = locked ? currentMaterial() : (sheet.material || '');
+      materialPicker.set(locked ? state.sheets[0] : sheet);
       renderPreview();
       returnFocus = document.activeElement;
       modal.classList.add('open');
@@ -177,6 +177,7 @@
         height: automatic?.height > 0 ? automatic.height : (imperial ? 48 * 25.4 : 1250),
         quantity: 1,
         material: currentMaterial(),
+        materialId: automatic?.materialId,
       });
     }
 
@@ -194,14 +195,14 @@
 
     // From the "Sheet by size" dialog: adds a sheet by size, or updates the
     // one with `id`.
-    async function putBySize({ id = null, width, height, quantity = 1, material = '' }) {
+    async function putBySize({ id = null, width, height, quantity = 1, material = '', materialId }) {
       const existing = id && state.stockSheets.find(entry => entry.id === id);
       let next;
       if (existing) {
         next = state.stockSheets.map(entry => (entry.id === id
-          ? { ...entry, width, height, quantity, material: stock.normalizeMaterial(material) } : entry));
+          ? { ...entry, width, height, quantity, material: stock.normalizeMaterial(material), materialId } : entry));
       } else {
-        const created = stock.sheetBySize({ width, height, quantity, material });
+        const created = stock.sheetBySize({ width, height, quantity, material, materialId });
         if (!created) return false;
         next = [...state.stockSheets, created];
         setExpanded(true);
@@ -235,7 +236,7 @@
         }
         const sheet = stock.sheetFromContours({ name, contours, quantity: 1, material: currentMaterial() });
         if (!sheet) throw new Error(t('nesting.invalidGeometry'));
-        showDialog('add', sheet);
+        showDialog('add', { ...sheet, materialId: state.sheets?.[0]?.materialId });
       } catch (error) {
         showMessage?.('warning', t('stock.failed', { message: error.message }));
       }
@@ -258,14 +259,14 @@
         Object.assign(sheet, { width, height });
       }
       sheet.quantity = Math.max(1, Math.min(stock.MAX_QUANTITY, Math.trunc(Number(fields.quantity.value)) || 1));
-      sheet.material = FILTER_BY_MATERIAL && state.sheets?.length ? currentMaterial() : stock.normalizeMaterial(fields.material.value);
+      Object.assign(sheet, materialPicker.get());
       let next;
       if (draft.mode === 'edit') {
         next = state.stockSheets.map(entry => (entry.id === sheet.id ? sheet : entry));
       } else {
         const created = sheet.kind === 'dxf'
           ? { ...sheet }
-          : stock.sheetBySize({ width: sheet.width, height: sheet.height, quantity: sheet.quantity, material: sheet.material });
+          : stock.sheetBySize({ width: sheet.width, height: sheet.height, quantity: sheet.quantity, material: sheet.material, materialId: sheet.materialId });
         if (!created) return;
         next = [...state.stockSheets, created];
         // Show the group the new sheet went into.
@@ -283,6 +284,12 @@
       const id = draft.sheet.id;
       closeDialog();
       await save(state.stockSheets.filter(entry => entry.id !== id));
+    }
+
+    // Settings changed a material's name: sheets linked to it show the new one.
+    async function renameMaterials() {
+      const next = library.rename(state.stockSheets);
+      if (next) await save(next);
     }
 
     // The sidebar's "remove all sheets": the listed sheets on hand go.
@@ -384,7 +391,7 @@
     }
 
     return {
-      FILTER_BY_MATERIAL, bind, load, currentMaterial, sheetsInUse, copiesInUse, quantityOf, setQuantity, removeSheets, putBySize, setSizeEditor, materials, setMaterial, sheetLabel,
+      FILTER_BY_MATERIAL, bind, load, currentMaterial, sheetsInUse, copiesInUse, quantityOf, setQuantity, removeSheets, renameMaterials, putBySize, setSizeEditor, materials, setMaterial, sheetLabel,
       openBySize, openEditor, importDxf, closeDialog, isExpanded, setExpanded, fill, cancelFill, afterExport,
     };
   }

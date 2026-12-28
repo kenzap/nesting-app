@@ -48,13 +48,9 @@ function pointsOf(entity) {
 const bounds = points => points.reduce(([a, b, c, d], [x, y]) =>
   [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [Infinity, Infinity, -Infinity, -Infinity]);
 
-/**
- * The records of one part that make up its outline; the rest are holes and
- * other inner cuts. Pieces that meet end to end belong together. Pieces that
- * span the whole part are its outline too, even if a curve was simplified for
- * nesting and no longer matches it point by point.
- */
-function outerRecords(group, transformPoint) {
+// The records of one part grouped into pieces that meet end to end, in the
+// order they are drawn.
+function connectedPieces(group) {
   const parent = group.map((_, i) => i);
   const root = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
   const grid = new Map();
@@ -74,8 +70,18 @@ function outerRecords(group, transformPoint) {
     if (!pieces.has(id)) pieces.set(id, []);
     pieces.get(id).push(record);
   });
+  return [...pieces.values()];
+}
+
+/**
+ * The records of one part that make up its outline; the rest are holes and
+ * other inner cuts. Pieces that meet end to end belong together. Pieces that
+ * span the whole part are its outline too, even if a curve was simplified for
+ * nesting and no longer matches it point by point.
+ */
+function outerRecords(group, transformPoint) {
   const outer = new Set();
-  for (const records of pieces.values()) {
+  for (const records of connectedPieces(group)) {
     const [{ outerContour }] = records;
     const spansPart = () => {
       const whole = bounds(outerContour);
@@ -91,4 +97,4 @@ function outerRecords(group, transformPoint) {
   return outer;
 }
 
-module.exports = { outerRecords };
+module.exports = { outerRecords, connectedPieces, pointsOf, bounds, JOIN };

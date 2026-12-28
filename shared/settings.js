@@ -88,10 +88,12 @@
     timeLimit: 60,
     rngSeed: 42,
     workers: 3,
-    // Cut time and cost estimates; 0 hides them.
+    // Estimate values of older versions, kept until each machine has its own
+    // (starterFrom in profiles/machines.js). Nothing else reads them.
     cutSpeed: 0,
     pierceTime: 0.5,
     machineRate: 0,
+    // For cost estimates.
     costCurrency: '',
     // Leads start as None on every result; the last type and length used are
     // offered again. Matching gives every copy of a part the same lead spot.
@@ -217,7 +219,7 @@
       normalized.preferredAlignment = SETTINGS_DEFAULTS.preferredAlignment;
     }
 
-    if (!['svg', 'dxf', 'pdf'].includes(normalized.exportFormat)) {
+    if (!['svg', 'dxf', 'pdf', 'nce'].includes(normalized.exportFormat)) {
       normalized.exportFormat = SETTINGS_DEFAULTS.exportFormat;
     }
 
@@ -273,14 +275,7 @@
     normalized.workers = Math.max(1, Math.trunc(Number(normalized.workers) || SETTINGS_DEFAULTS.workers));
     normalized.partSpacing = Math.max(0, Number(normalized.partSpacing) || 0);
     normalized.sheetMargin = Math.max(0, Number(normalized.sheetMargin) || 0);
-    for (const key of ['cutSpeed', 'machineRate']) {
-      const value = Number(normalized[key]);
-      normalized[key] = Number.isFinite(value) ? Math.max(0, value) : 0;
-    }
     if (!COST_CURRENCIES.includes(normalized.costCurrency)) normalized.costCurrency = '';
-    const pierceTime = Number(normalized.pierceTime);
-    normalized.pierceTime = Number.isFinite(pierceTime) && pierceTime >= 0
-      ? pierceTime : SETTINGS_DEFAULTS.pierceTime;
     if (!['straight', 'arc'].includes(normalized.leadType)) normalized.leadType = SETTINGS_DEFAULTS.leadType;
     normalized.leadHoles = normalized.leadHoles !== false;
     normalized.leadLength = Number(normalized.leadLength);

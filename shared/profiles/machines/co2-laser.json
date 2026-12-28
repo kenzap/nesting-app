@@ -1,0 +1,6 @@
+{
+  "id": "co2",
+  "controllers": ["generic", "ruida"],
+  "capabilities": ["lens", "passes", "airAssist", "scan"],
+  "operations": ["cut", "precision", "mark", "engrave", "score"]
+}

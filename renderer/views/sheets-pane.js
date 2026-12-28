@@ -42,7 +42,7 @@
         </div>
         <div class="sheet-info">
           <div class="sheet-dims">${widthLabel}</div>
-          <div class="sheet-material">${escapeHtml(s.material || t('sheet.noMaterial'))} · ${modeLabel}</div>
+          <div class="sheet-material">${s.material ? escapeHtml(globalScope.NestUnits.localMaterial(s.material)) + ' · ' : ''}${modeLabel}</div>
         </div>`;
       li.addEventListener('click', () => {
         const openSheetEditor = getOpenSheetEditor();
@@ -158,7 +158,7 @@
       menu.innerHTML = stockApi.materials().map(material => {
         const checked = globalScope.NestSheetStock.sameMaterial(material, current);
         return `<button type="button" class="sheet-menu-item" role="menuitemradio" aria-checked="${checked}" data-material="${escapeHtml(material)}">
-            <span>${escapeHtml(material || t('sheet.noMaterial'))}</span>
+            <span>${escapeHtml(globalScope.NestUnits.localMaterial(material) || t('sheet.noMaterial'))}</span>
           </button>`;
       }).join('');
     }
@@ -248,7 +248,7 @@
         const showMaterial = !!stockApi?.FILTER_BY_MATERIAL && !automatic && state.stockSheets?.length > 0;
         materialBtn.hidden = !showMaterial;
         if (showMaterial) {
-          const material = stockApi.currentMaterial();
+          const material = globalScope.NestUnits.localMaterial(stockApi.currentMaterial());
           materialBtn.textContent = material || t('sheet.noMaterial');
           materialBtn.setAttribute('aria-label', t('stock.materialLabel', { material: material || t('sheet.noMaterial') }));
         }

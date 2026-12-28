@@ -222,13 +222,62 @@ function bindFeedbackBanner() {
 // the UI. We wire them together here by passing in the shared state, dom refs,
 // and any cross-module callbacks they need.
 
+// The materials from Settings, as the sheet dialogs offer them.
+const materialLibrary = window.NestMaterialPicker.createMaterialLibrary({
+  getSystem: () => window.NestUnits.resolveMeasurementSystem(state.settings?.measurementSystem),
+  manage: () => openSettingsPage('material'),
+});
+
+// Changes one setting outside Settings.
+async function saveSetting(key, value) {
+  state.settings = { ...currentNestingSettings(), [key]: value };
+  settingsModalApi.applySettingsToDialog(state.settings);
+  const result = await window.electronAPI?.saveAppSettings?.(state.settings);
+  if (result && !result.success) throw new Error(result.error);
+}
+
+function openSettingsPage(name) {
+  settingsModalApi.open();
+  settingsModalApi.showPage(name);
+}
+
+// The machine in use, at the foot of the sidebar.
+const machinePickerApi = window.NestMachinePicker.createMachinePicker({
+  library: materialLibrary,
+  manage: () => openSettingsPage('machine'),
+  showError(text) {
+    setNestStatsTone('error');
+    dom.nestStats.textContent = text;
+    dom.nestStats.title = '';
+  },
+});
+
+// After Settings: estimates read the machine's values from the library, and
+// sheets show a material by name, so they follow a rename.
+async function refreshSheetMaterials() {
+  await materialLibrary.load();
+  const sheets = materialLibrary.rename(state.sheets);
+  if (sheets) {
+    state.sheets = sheets;
+    sheetsPaneApi?.renderSheets();
+    schedulePersistJobState();
+  }
+  materialLibrary.refresh();
+  machinePickerApi.render();
+  await sheetStockApi?.renameMaterials();
+}
+
 // Settings modal — reads/writes solver parameters (gap, spacing, rotation, etc.)
 // and triggers a preview refresh whenever the user hits Apply.
 const settingsModalApi = window.NestSettingsModal.createSettingsModal({
+  contactSupport: () => { void openFeedbackUrl('machine-settings'); },
+  enhanceSelects: customSelectsApi?.enhanceModalSelects,
+  onProfilesSaved: () => refreshSheetMaterials(),
   state,
   dom,
   onSettingsApplied: () => {
     window.dispatchEvent(new CustomEvent('nest-parts-changed'));
+    void refreshSheetMaterials(); // names carry the thickness in the unit in use
     if (typeof window.refreshDXFPreview === 'function') window.refreshDXFPreview();
     sheetsPaneApi?.renderSheets();
     sheetModalApi?.syncUnits();
@@ -378,6 +427,7 @@ const sheetsPaneApi = window.NestSheetsPane.createSheetsPane({
 sheetStockApi = window.NestSheetStockView.createSheetStockView({
   state,
   dom,
+  materials: materialLibrary,
   getSettings: currentNestingSettings,
   schedulePersistJobState,
   renderSheets: () => sheetsPaneApi.renderSheets(),
@@ -395,6 +445,7 @@ sheetModalApi = window.NestSheetModal.createSheetModal({
   dom,
   schedulePersistJobState,
   renderSheets: sheetsPaneApi.renderSheets,
+  materialPicker: materialLibrary.picker(dom.sheetMaterial, document.getElementById('sheetMaterialLink')),
   getStock: () => sheetStockApi,
 });
 // Sheets on hand by size open in the same "Sheet by size" dialog.
@@ -409,6 +460,9 @@ const exportServiceApi = window.NestExportService.createExportService({
   getStripPreviewSvg: index => canvasViewApi.stripPreviewSvg(index),
   onExported: geometry => sheetStockApi.afterExport(geometry),
   getMaterial: () => sheetStockApi.currentMaterial(),
+  getCutRates: materialId => materialLibrary.cutRates(materialId),
+  getLayers: materialId => materialLibrary.layerPlan(materialId),
+  getNcePresets: materialId => materialLibrary.ncePresets(materialId),
 });
 
 // Files pane — the list of loaded DXF files in the left sidebar with per-shape
@@ -501,14 +555,17 @@ window.NestCamToolbar.createCamToolbar({
   editor: window.layoutEditorApi,
   findSharedEdges: exportServiceApi.findSharedEdges,
   previewCam: exportServiceApi.previewCam,
+  viewLayers: exportServiceApi.viewLayers,
+  hasMachine: () => !!materialLibrary.machineInUse(),
+  manageLayers: () => settingsModalApi.openLayers(),
+  async linkLayer(name, layerId) {
+    const problem = await materialLibrary.linkLayer(name, layerId);
+    machinePickerApi.render(); // redraws the tool with the new layers
+    return problem;
+  },
   getSettings: currentNestingSettings,
   // "Cut shared edges once" is the export setting "Deduplicate shared edges".
-  async saveSetting(key, value) {
-    state.settings = { ...currentNestingSettings(), [key]: value };
-    settingsModalApi.applySettingsToDialog(state.settings);
-    const result = await window.electronAPI?.saveAppSettings?.(state.settings);
-    if (result && !result.success) throw new Error(result.error);
-  },
+  saveSetting,
 }).bind();
 
 // Part-name tooltip — a cursor-following label naming the source file of the
@@ -827,7 +884,7 @@ function bindOverlayClose() {
         sheetModalApi.closeSheetDialog();
         return;
       }
-      modal.classList.remove('open');
+      settingsModalApi.close();
     });
   });
 }
@@ -881,6 +938,13 @@ function bindOverlayClose() {
   timings.settingsMs = performance.now() - settingsStarted;
   measureToolApi?.setShowCursorCoords(state.settings?.showCursorCoords !== false);
   measureToolApi?.onUnitsChanged();
+  void materialLibrary.load().then(library => {
+    machinePickerApi.render();
+    // NCE was chosen for a Weihong machine that is gone.
+    if (state.settings.exportFormat === 'nce' && library && !library.machines.some(item => item.controller === 'weihong')) {
+      saveSetting('exportFormat', 'dxf').catch(error => console.error('[Settings] Failed to save the file format:', error));
+    }
+  });
   exportServiceApi.loadLastExportFolder();
   sheetModalApi.syncUnits();
   sheetModalApi.updateSheetModeControls();

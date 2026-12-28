@@ -638,12 +638,13 @@
     }
 
     // Merges cut settings into the current sheet, or into every sheet as one
-    // undo step. Null clears them.
+    // undo step. Null clears them. A function gets a sheet's settings and the
+    // sheet, and answers its new settings, or null.
     function setCam(patch, allSheets = false) {
       const current = currentModel();
       if (!active || !current) return;
       const changes = (allSheets ? [...models.values()] : [current]).map(({ strip }) => ({
-        strip, before: strip.cam || null, after: patch && { ...strip.cam, ...patch },
+        strip, before: strip.cam || null, after: typeof patch === 'function' ? patch(strip.cam || {}, strip) : patch && { ...strip.cam, ...patch },
       })).filter(({ before, after }) => JSON.stringify(before) !== JSON.stringify(after));
       if (!changes.length) return;
       undo.push({ cam: changes });

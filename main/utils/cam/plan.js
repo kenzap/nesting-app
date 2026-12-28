@@ -100,7 +100,7 @@ function planSheet(records, parts, frame, options, transformPoint, makeLabel) {
       const strokes = makeLabel(text, MARK_LAYER.name, part, height);
       if (strokes.length) info.marks++;
       for (const entity of strokes) marks.push({ entity: { ...entity, svgColor: MARK_LAYER.color },
-        engravingLayer: MARK_LAYER.name, rotation: 0, tx: 0, ty: 0 });
+        owner: parts.indexOf(part), engravingLayer: MARK_LAYER.name, rotation: 0, tx: 0, ty: 0 });
     }
   }
   return { records: marks.concat(info.order.flatMap(p => groups[p.owner]), scrap), info: { ...rest, marks: info.marks, skeleton },

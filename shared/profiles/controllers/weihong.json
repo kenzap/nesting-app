@@ -1,0 +1,6 @@
+{
+  "id": "weihong",
+  "name": "Weihong NcEditor",
+  "capabilities": ["dutyCycle"],
+  "operations": ["film"]
+}
