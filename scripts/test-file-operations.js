@@ -31,10 +31,11 @@ function ioError(code) {
   return Object.assign(new Error(`Simulated ${code}`), { code });
 }
 
-function loadExporter(operations) {
+function loadExporter(operations, dialog) {
   let handler;
   load('main/ipc/export-dxf.js', {
-    electron: { ipcMain: { handle(name, fn) { if (name === 'export-sheets-dxf') handler = fn; } } },
+    electron: { ipcMain: { handle(name, fn) { if (name === 'export-sheets-dxf') handler = fn; } }, dialog },
+    '../i18n': { t: key => key },
     '../utils/security-scoped-bookmarks': { withSecurityScopedAccess: (_, fn) => fn() },
     '../utils/safe-file-operations': operations,
   }).registerExportDxfIpc();
@@ -197,6 +198,25 @@ async function withWindowsLock(filename, fn) {
     assert.equal(response.error, renameFailure.message);
     assert.deepEqual(fs.readFileSync(target), savedDxf);
     assert.equal((await exportDxf(null, request)).success, true, 'export can be retried');
+
+    // Same names already in the folder: ask first (Replace / Keep both / Cancel).
+    let answer = 2;
+    const asked = [];
+    const askingExporter = loadExporter(operations, { showMessageBox: async (_window, box) => { asked.push(box); return { response: answer }; } });
+    const sheetFiles = () => fs.readdirSync(unicodeDir).filter(name => name.startsWith('01_sheet')).sort();
+    const before = sheetFiles();
+    const cancelled = await askingExporter(null, request);
+    assert.ok(cancelled.canceled && !cancelled.success, 'cancel writes nothing');
+    assert.deepEqual(sheetFiles(), before);
+    assert.match(asked[0].detail, /01_sheet_1220x2440\.dxf/, 'the dialog names the files');
+    answer = 1;
+    assert.equal((await askingExporter(null, request)).success, true);
+    assert.equal((await askingExporter(null, request)).success, true);
+    assert.deepEqual(sheetFiles(), [...before, '01_sheet_1220x2440 (2).dxf', '01_sheet_1220x2440 (3).dxf'].sort(), 'keep both numbers the new files');
+    assert.deepEqual(fs.readFileSync(target), savedDxf, 'the old file is kept');
+    answer = 0;
+    assert.equal((await askingExporter(null, request)).success, true, 'replace overwrites');
+    assert.equal(sheetFiles().length, before.length + 2);
 
     // Use the real OS failure paths when this test runs on Windows, not just mocks.
     if (process.platform === 'win32') {
