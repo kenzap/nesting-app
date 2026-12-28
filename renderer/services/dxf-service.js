@@ -1,7 +1,7 @@
 'use strict';
 
 (function defineDxfService(globalScope) {
-  function createDxfService({ state, getCurrentNestingSettings }) {
+  function createDxfService({ state, getCurrentNestingSettings, getMachineLayers = () => [] }) {
     const { FALLBACK_PALETTE = [] } = globalScope.NestDxfLayerService || {};
     const { DXF_SHAPE_CACHE_VERSION = 1 } = globalScope.NestConstants || {};
     const {
@@ -244,32 +244,35 @@
       let nextId = 0;
       const settings = getCurrentNestingSettings();
       const allowedOrientations = buildAllowedOrientations(settings.rotationStep);
+      const machineLayers = getMachineLayers();
 
       if (!prepareOnly) await ensureAllFileShapes(state.files);
 
       for (const file of state.files) {
         const shapes = (prepareOnly ? file.shapes : await ensureFileShapes(file)).filter(shape => shape.visible !== false);
         // Resolve missing engraving layers in file order after the batch is ready.
-        const layers = synthesizeEngravingLayer(file.layers || [], settings, file.id);
-        const engravingIndex = engravingLayerIndex(settings);
-        const engravingLayer = engravingIndex === null ? null : layers[engravingIndex - 1]?.name;
+        // Labels go to the machine's layer for marks, if it has one.
+        const layers = machineLayers.some(layer => layer.takes === 'marks') ? (file.layers || []).map(layer => ({ ...layer }))
+          : synthesizeEngravingLayer(file.layers || [], settings, file.id);
+        const engraving = globalScope.NestEngravingLayout.engravingLayerNames(layers, settings.engravingLayer, machineLayers);
         shapes.forEach(shape => {
+          const cutEntities = (shape.exportEntities || []).filter(entity => !engraving.includes(entity.layer));
           const extractedPoints = sanitizePolygonPoints(shape.polygonPoints);
-          const contour = globalScope.NestDxfGeometry.createNestingContour(shape.exportEntities || [], engravingLayer);
+          const contour = globalScope.NestDxfGeometry.createNestingContour(cutEntities);
           const recovered = globalScope.NestDxfExportMetadataService.recoverStraightContour(
-            extractedPoints, shape.exportEntities || [], engravingLayer);
+            extractedPoints, cutEntities);
           const points = contour(recovered);
           if (points.length < 3) return;
           const itemId = nextId++;
           const eligibleHoles = (shape.holes || []).filter(hole => hole.nestingEligible === true
-            && hole.sourceLayers?.length === 1 && hole.sourceLayers[0] !== engravingLayer);
+            && hole.sourceLayers?.length === 1 && !engraving.includes(hole.sourceLayers[0]));
           const cutLayer = eligibleHoles[0]?.sourceLayers[0]
             ?? (shape.holes?.length ? globalScope.NestDxfExportMetadataService
               .previewBoundaryLayer(points, shape.exportEntities || []) : undefined);
           // Displayed material does not depend on whether an opening is safe
           // for nesting. Engraving contours must never toggle the material fill.
           const materialHoles = (shape.holes || []).filter(hole =>
-            !(engravingLayer !== null && hole.sourceLayers?.includes(engravingLayer))
+            !hole.sourceLayers?.some(name => engraving.includes(name))
             && (cutLayer === undefined || (hole.sourceLayers?.length === 1 && hole.sourceLayers[0] === cutLayer)));
           // Keep the same coordinates for display, material and nesting. The
           // layout editor distinguishes extra linework by comparing rings.

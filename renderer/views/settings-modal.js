@@ -185,7 +185,10 @@
       error: showError,
       enhanceSelects,
       contactSupport,
-      machinesChanged: machines => offerNce(machines.some(item => item.controller === 'weihong')),
+      machinesChanged(machines, marks) {
+        offerNce(machines.some(item => item.controller === 'weihong'));
+        askEngravingLayer(!marks);
+      },
       reveal(page) { clearSearch(); if (page !== currentPage) showPage(page); },
       refreshSearch() {
         const query = searchField()?.value;
@@ -314,8 +317,15 @@
       applySettingFieldValue(formatField, format);
     }
 
+    // The layers of the machine in use tell engraving by name, if one takes it.
+    function askEngravingLayer(asked) {
+      const group = document.getElementById('engravingSettings');
+      if (group) group.hidden = !asked;
+    }
+
     function openSettingsDialog() {
       nceDropped = false;
+      askEngravingLayer(true);
       offerNce(true); // until the machines are read
       applySettingsToDialog(currentNestingSettings());
       initialForm = JSON.stringify(collectSettingsFromDialog());

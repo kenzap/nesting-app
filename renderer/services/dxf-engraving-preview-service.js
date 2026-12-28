@@ -3,15 +3,15 @@
 
   const { f } = global.NestDxfSvg;
   const {
-    layoutEngravingLabel,
+    EXTRA_STROKES = {},
+    layoutPartLabel,
     DEFAULT_LAYOUT: ENGRAVING_LAYOUT_DEFAULTS = { charAdvance: 1.25 },
-    engravingLabelText = (t) => String(t || ''),
-    engravingVisualStyle = (s) => (s === 'stroked' ? 'stroked' : 'simple'),
   } = global.NestEngravingLayout || {};
 
   // These glyph maps intentionally stay verbose here so the preview/export
   // can use the same predictable geometry instead of depending on browser fonts.
   const LABEL_OUTLINE_FONT = {
+    '.': [[[0.42,0.76],[0.58,0.76],[0.58,0.92],[0.42,0.92]]],
     '0': [
       [[0.24,0.08],[0.76,0.08],[0.92,0.24],[0.92,0.76],[0.76,0.92],[0.24,0.92],[0.08,0.76],[0.08,0.24]],
       [[0.34,0.24],[0.66,0.24],[0.76,0.34],[0.76,0.66],[0.66,0.76],[0.34,0.76],[0.24,0.66],[0.24,0.34]],
@@ -142,6 +142,7 @@
   };
 
   const LABEL_STROKE_FONT = {
+    ...EXTRA_STROKES,
     '0': [[[0.1,0.1],[0.9,0.1]], [[0.9,0.1],[0.9,0.9]], [[0.9,0.9],[0.1,0.9]], [[0.1,0.9],[0.1,0.1]]],
     '1': [[[0.5,0.1],[0.5,0.9]], [[0.35,0.25],[0.5,0.1]], [[0.35,0.9],[0.65,0.9]]],
     '2': [[[0.1,0.2],[0.3,0.1]], [[0.3,0.1],[0.7,0.1]], [[0.7,0.1],[0.9,0.25]], [[0.9,0.25],[0.9,0.45]], [[0.9,0.45],[0.1,0.9]], [[0.1,0.9],[0.9,0.9]]],
@@ -186,33 +187,32 @@
   // Lays out a text label as SVG using the embedded font data above. Scales the
   // character height to fit inside the part's bounding box and switches between
   // the filled-outline style and the lightweight stroke-only style via `style`.
-  function buildPreviewLabelSvg(text, bbox, color, style, outerPolygon = null, holes = []) {
+  // `label` is what window.getPartLabelConfig answers.
+  function buildPreviewLabelSvg(name, bbox, label, outerPolygon = null, holes = []) {
     if (!bbox || !Number.isFinite(bbox.w) || !Number.isFinite(bbox.h)) return '';
-    // Apply style-driven text transforms here before layout so the engraving
-    // size is calculated against the actual rendered characters.
-    const engravedText = engravingLabelText(text, style);
-    if (!engravedText) return '';
-    // The remainder of the function only cares about how to *draw* each
-    // glyph — translate the content-truncating modes into the visual style
-    // they should be rendered with.
-    const visualStyle = engravingVisualStyle(style);
+    const { color } = label;
     const fallbackOuter = [
       { x: 0, y: 0 },
       { x: bbox.w, y: 0 },
       { x: bbox.w, y: bbox.h },
       { x: 0, y: bbox.h },
     ];
-    const layout = typeof layoutEngravingLabel === 'function'
-      ? layoutEngravingLabel({
-        text: engravedText,
-        outerPolygon: Array.isArray(outerPolygon) && outerPolygon.length >= 3 ? outerPolygon : fallbackOuter,
-        holes,
-        // SVG space: y grows downward.
-        yDown: true,
-      })
-      : null;
+    const layout = layoutPartLabel?.({
+      mode: label.text,
+      count: label.count,
+      height: label.height,
+      name,
+      number: 1, // of the first copy
+      names: label.names,
+      outerPolygon: Array.isArray(outerPolygon) && outerPolygon.length >= 3 ? outerPolygon : fallbackOuter,
+      holes,
+      // SVG space: y grows downward.
+      yDown: true,
+    });
     if (!layout) return '';
     const { chars, charH, charW } = layout;
+    // As in the export: no outlined letters between single-line ones.
+    const visualStyle = chars.every(ch => LABEL_OUTLINE_FONT[ch]) ? label.style : 'simple';
     const parts = [];
     // Glyph points are in a unit box (y down); the layout places the text
     // box, which may be turned to fit the part.

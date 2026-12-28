@@ -221,6 +221,7 @@ function planContours(groups, parts, frame, options, transformPoint, info) {
       info.tabs.push([a, b]);
       placed++;
     }
+    if (placed < wanted) info.missedTabs.push(...members.map(id => parts[id].sourceIndex));
     if (length) {
       const family = joined ? `bridged:${owner}` : options.matchIdentical ? parts[owner].copyKey ?? owner : owner;
       if (!families.has(family)) families.set(family, new Map());
@@ -245,7 +246,8 @@ function planContours(groups, parts, frame, options, transformPoint, info) {
   for (const path of prepared.flat()) {
     if (!path.missable || path.lead) continue;
     const { xmin, xmax, ymin, ymax } = path.hole.box;
-    info.missedHoles.push({ x: (xmin + xmax) / 2, y: (ymin + ymax) / 2, radius: path.hole.size / 2 });
+    info.missedHoles.push({ x: (xmin + xmax) / 2, y: (ymin + ymax) / 2, radius: path.hole.size / 2,
+      sourceIndex: parts[path.record.owner].sourceIndex });
   }
   function holeEntries(paths, owner) {
     const outer = outerRecords(paths.map(({ record }) => record), transformPoint);

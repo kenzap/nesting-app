@@ -220,7 +220,7 @@ async function testWorkspaceDefaults(state, wizard) {
     return { success: true };
   };
   const dom = Object.fromEntries(['sheetModal', 'sheetWidthMode', 'sheetHeight', 'sheetWidth', 'sheetMaterial',
-    'sheetModeHelp', 'confirmSheet', 'closeSheet', 'cancelSheet'].map(id => [id, byId(id)]));
+    'confirmSheet', 'closeSheet', 'cancelSheet'].map(id => [id, byId(id)]));
   dom.addSheetBtnDialog = new Node();
   let persisted = 0;
   const editor = context.NestSheetModal.createSheetModal({

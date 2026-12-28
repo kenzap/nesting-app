@@ -110,6 +110,7 @@ const state = { files:[{id:'inch',path:'inch.dxf',name:'inch.dxf',qty:7,
 let reads = 0;
 sandbox.electronAPI = { parseDXF: async filePath=>{reads++;return {success:true,data:filePath==='unitless.dxf'?unitlessSource:source,raw};} };
 sandbox.parseDXFToShapes = parse;
+sandbox.NestEngravingLayout = require('../shared/engraving-layout');
 sandbox.NestHelpers = {buildAllowedOrientations:()=>[0,90],sanitizePolygonPoints:p=>p,
   clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>7,partLabelFromName:n=>n,buildJobName:()=> 'unit-test'};
 sandbox.getCurrentNestingSettings = ()=>settings;

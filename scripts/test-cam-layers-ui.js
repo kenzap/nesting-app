@@ -133,6 +133,9 @@ app.whenReady().then(async () => {
   assert.deepEqual(await run(`$('.cam-link.is-main').click(); await until(() => $('.profile-layer')); $('.profile-switch').click(); $('#applySettings').click();
     await until(() => chips()[0].startsWith('Film')); await settled(); return [chips(), colors('0:0'), colors('0:6')]`), [['Film removal6', 'Pre-cut2', 'Mark2', 'Cut4'], ['film', 'cut'], ['mark']]);
   await shot('film');
+  // Its layer for marks tells engraving by name; without one the place in the drawing does.
+  const askedForLayer = () => run(`await settingsModalApi.open(); await wait(100); const shown = !$('#engravingSettings').hidden; $('#cancelSettings').click(); return shown`);
+  assert.equal(await askedForLayer(), false);
   // The export names its layers and tells the time per layer.
   assert.deepEqual(await run(`press('Escape'); await until(() => !layoutEditorApi.isActive()); exportServiceApi.syncExportButton(); $('#openExport').click(); await until(() => /s$/.test($('#exportSummaryTime').textContent));
     const title = $('#exportSummaryTimeItem').title.split('\\n'); return [title.length, title[1].split(':')[0], title[2].split(':')[0]]`), [3, 'Pre-cut', 'Cut']);
@@ -141,6 +144,7 @@ app.whenReady().then(async () => {
     await materialLibrary.load(); machinePickerApi.render(); $('#editLayout').click(); await until(() => layoutEditorApi.isActive()); press('y'); await wait(200);`);
   assert.deepEqual(await run(`return [$('.cam-panel-note').textContent, all('.cam-line').length]`), ['Add a machine to set up its layers.', 0]);
   await shot('no-machine');
+  assert.equal(await askedForLayer(), true);
   assert.deepEqual(problems.filter(text => !/Security Warning|Electron/.test(text)), []);
   console.log('Layers tool: rules, choices by hand, order, Settings link and times passed.');
   finish();

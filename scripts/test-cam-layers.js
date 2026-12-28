@@ -162,8 +162,8 @@ try {
   assert.equal(marked.filter(name => name === 'TEXT').length, 2, 'engraving keeps its name');
   assert.ok(marked.filter(name => name === 'Mark').length > 2, 'the labels go there too');
   assert.equal(marked.at(-1), 'Mark');
-  assert.ok(names([mark, cut], { marks: 'number' }).filter(name => name === 'Mark').length > 2);
-  assert.ok(!names([mark, cut], { marks: 'number' }).includes('CAM_MARKS'));
+  assert.ok(names([mark, cut], undefined, { marks: { markText: 'number' } }).filter(name => name === 'Mark').length > 2);
+  assert.ok(!names([mark, cut], undefined, { marks: { markText: 'number' } }).includes('CAM_MARKS'));
   const kinds = run([mark, cut], undefined, { camPreview: true }).plan.kinds;
   assert.equal(kinds[0], 'mark');
   assert.equal(kinds.at(-1), 'cut');

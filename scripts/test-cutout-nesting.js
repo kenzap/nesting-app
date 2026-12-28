@@ -226,7 +226,7 @@ async function testBackground() {
           nestingEligible:true,sourceLayers:['Parent']}))}]})),sheets:[]};
   const win={NestPartMirroring:require('../shared/part-mirroring'),
     NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
-    NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
+    NestCutoutPackages:cutouts,NestEngravingLayout:require('../shared/engraving-layout'),NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
     NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
     electronAPI:{cancelCutoutPreparation(){},prepareCutout(){calls++;return new Promise(resolve=>pending.push(resolve));}},
@@ -349,7 +349,7 @@ async function testRetriesAndIndicator() {
     querySelector:selector=>selector.endsWith('.status-dot')?dot:label},
     NestDxfGeometry:require('../renderer/utils/dxf-geometry'),
     NestPartMirroring:require('../shared/part-mirroring'),
-    NestCutoutPackages:cutouts,NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
+    NestCutoutPackages:cutouts,NestEngravingLayout:require('../shared/engraving-layout'),NestConstants:{DXF_SHAPE_CACHE_VERSION:1},NestHelpers:{buildAllowedOrientations:()=>orientations,
     sanitizePolygonPoints:p=>p,clonePlain:v=>JSON.parse(JSON.stringify(v)),effectiveFileQty:()=>1,partLabelFromName:n=>n,buildJobName:()=> 'test'},
     NestDxfExportMetadataService:{recoverStraightContour:p=>p,sharedStraightSegments:()=>[],previewBoundaryLayer:()=>undefined},
     electronAPI:{cancelCutoutPreparation(){},async savePlacementJSON(){return {success:true};},async prepareCutout(request){

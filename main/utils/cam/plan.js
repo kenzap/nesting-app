@@ -5,8 +5,6 @@ const { planContours } = require('./contours');
 const { outerRecords } = require('./outline');
 const { inside } = require('./hole-leads');
 
-const MARK_LAYER = { name: 'CAM_MARKS', color: '#16B8A3' };
-
 function orderParts(parts, { order, sequence = [] }) {
   const queue = parts.map(({ placedPolygon, sourceIndex }, owner) => {
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
@@ -63,8 +61,8 @@ function nestedFirst(queue, parts) {
   return { order: result, nested: nested.size };
 }
 
-function planSheet(records, parts, frame, options, transformPoint, makeLabel) {
-  const info = { leads: [], missedHoles: [], bridges: [], bridged: [], tabs: [], requestedLeads: 0, requestedTabs: 0, marks: 0,
+function planSheet(records, parts, frame, options, transformPoint, labels = []) {
+  const info = { leads: [], missedHoles: [], bridges: [], bridged: [], tabs: [], missedTabs: [], requestedLeads: 0, requestedTabs: 0,
     ...nestedFirst(orderParts(parts, options), parts) };
   const groups = parts.map(() => []);
   const marks = [];
@@ -91,20 +89,8 @@ function planSheet(records, parts, frame, options, transformPoint, makeLabel) {
   const scrap = skeleton.lines.map(([start, end]) => ({ rotation: 0, tx: 0, ty: 0,
     entity: { type: 'LINE', layer: SCRAP_LAYER.name, svgColor: SCRAP_LAYER.color, start, end, vertices: [start, end] } }));
 
-  const custom = ['number', 'name'].includes(options.marks);
-  if (custom) {
-    const height = options.markHeight ?? 5;
-    if (!Number.isFinite(height) || height < 0.1) throw new Error('Invalid mark height');
-    for (const part of parts) {
-      const text = options.marks === 'number' ? String(part.sourceIndex + 1) : part.label;
-      const strokes = makeLabel(text, MARK_LAYER.name, part, height);
-      if (strokes.length) info.marks++;
-      for (const entity of strokes) marks.push({ entity: { ...entity, svgColor: MARK_LAYER.color },
-        owner: parts.indexOf(part), engravingLayer: MARK_LAYER.name, rotation: 0, tx: 0, ty: 0 });
-    }
-  }
-  return { records: marks.concat(info.order.flatMap(p => groups[p.owner]), scrap), info: { ...rest, marks: info.marks, skeleton },
-    layers: [...(custom ? [MARK_LAYER] : []), ...(scrap.length ? [SCRAP_LAYER] : [])], replaceLabels: custom || options.marks === 'off' };
+  return { records: marks.concat(labels, info.order.flatMap(p => groups[p.owner]), scrap), info: { ...rest, skeleton },
+    layers: scrap.length ? [SCRAP_LAYER] : [] };
 }
 
 module.exports = { planSheet };

@@ -143,8 +143,7 @@
           ? buildPreviewLabelSvg(
             String(shape.partLabel || ''),
             shape.bbox,
-            previewLabel.color,
-            previewLabel.style,
+            previewLabel,
             labelRing(shape.engravingPolygonPoints),
             (shape.engravingHoles || []).map(labelRing)
           )

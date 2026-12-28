@@ -43,7 +43,7 @@ app.whenReady().then(async () => {
   }
   await evaluate(`
     window.strings = ${JSON.stringify(JSON.parse(read('shared/locales/en/translation.json')))};
-    window.NestI18n = { t: (key, options = {}) => (key.split('.').reduce((o, k) => o?.[k], strings) || key)
+    window.NestI18n = { t: (key, options = {}) => ([key, key + '_other'].map(k => k.split('.').reduce((o, k) => o?.[k], strings)).find(Boolean) || key)
       .replace(/{{(\\w+)}}/g, (_, name) => options[name]) };
     window.state = { settings: { measurementSystem: 'metric', removeSharedEdges: false }, status: 'done', nestRunId: 'test',
       activeStripIndex: 0, nestRunPartSpacing: 0, nestResult: { total_shared_edge_length_mm: 20, strips: [1, 2].map(index => ({ index,
@@ -68,10 +68,10 @@ app.whenReady().then(async () => {
     NestCamToolbar.createCamToolbar({ state, editor, getSettings: () => state.settings,
       previewCam: async index => (window.plans = (window.plans || 0) + 1, { length: window.cutLength || 10, leads: [[{x:0,y:0},{x:1,y:0},
         state.nestResult.strips[index].cam?.leadType === 'arc' ? {radius: 2, sweep: 1} : null,
-        {sourceIndex: 0, dx: 0, dy: 1, size: 20}]], requestedLeads: 2, nested: 1, missedHoles: [{ x: 30, y: 30, radius: 2 }],
+        {sourceIndex: 0, dx: 0, dy: 1, size: 20}]], requestedLeads: 2, nested: 1, missedHoles: [{ x: 30, y: 30, radius: 2, sourceIndex: 0 }],
         bridges: [[{x:60,y:25},{x:60,y:30},{x:70,y:30},{x:70,y:25}]], bridged: [],
         skeleton: { lines: [[{x:150,y:0},{x:150,y:200}]], offcut: { x: 150, y: 0, width: 150, height: 200 } },
-        tabs: [], requestedTabs: 2, marks: 1, order: [0, 1].map(sourceIndex => ({ sourceIndex, spot: { x: 50 + sourceIndex * 60, y: 50, radius: 8 } })),
+        tabs: [], requestedTabs: 2, marks: state.settings.markText === 'number' ? 2 : 1, unmarked: state.settings.markText === 'number' ? [] : [1], unwritable: [], repeats: window.repeats || [], shortened: [0], missedTabs: [1], order: [0, 1].map(sourceIndex => ({ sourceIndex, spot: { x: 50 + sourceIndex * 60, y: 50, radius: 8 } })),
         svg: '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L10 0"/><path d="M10 40 L20 40"/><path d="M0 0 L300 0"/></svg>',
         kinds: ['cut', 'mark', 'outline'], cuts: [{ sourceIndex: 0, elements: [0] }, { sourceIndex: 1, elements: [] }] }),
       saveSetting: async (key, value) => { state.settings[key] = value; saved.push([key, value]); },
@@ -303,7 +303,44 @@ app.whenReady().then(async () => {
   await evaluate(`chooseCam('b', '2'); document.querySelector('.manual-placement').dispatchEvent(new MouseEvent('click', { bubbles:true })); 0`);
   assert.deepEqual(await evaluate('state.nestResult.strips[0].cam.excludedTabs'), [0]);
   assert.equal(await evaluate('state.nestResult.strips[1].cam.excludedTabs'), undefined, 'picks stay on their sheet');
-  await evaluate(`chooseCam('n', 'number'); chooseCam('o', 'manual');
+  // Marks: one choice for every sheet and later job, shown at once.
+  const marks = () => evaluate(`[[...document.querySelectorAll('#camPanel select')].map(el => el.value), document.querySelector('#camPanel input')?.value || null,
+    message(), [...document.querySelectorAll('.cam-skipped')].map(el => el.dataset.placementSourceIndex)]`);
+  await evaluate("press('n'); 0"); await settle();
+  assert.deepEqual(await marks(), [['name', 'auto', 'simple'], null, '1 parts too small to engrave', ['1']]);
+  // Only the first note shows. A click lists them all; pointing at one lights its parts.
+  const list = () => evaluate(`[document.querySelector('.layout-edit-more:not([hidden])')?.textContent, [...document.querySelectorAll('.cam-note')].map(el => [el.textContent, el.classList.contains('is-warning')]),
+    [...document.querySelectorAll('.cam-noted')].map(el => Number(el.dataset.placementSourceIndex))]`);
+  assert.deepEqual(await list(), ['+1', [], []]);
+  const note = script => evaluate(`(() => { const el = document.getElementById('layoutEditMessage'), rows = document.querySelectorAll('.cam-note'); ${script} })()`);
+  await note("el.dispatchEvent(new PointerEvent('pointerenter'))");
+  assert.deepEqual((await list())[2], [1]);
+  await note('el.click()');
+  assert.deepEqual(await list(), ['+1', [['1 parts too small to engrave', true], ['Shortened to fit: 1', false]], [1]]);
+  await note("rows[1].dispatchEvent(new PointerEvent('pointerenter'))");
+  assert.deepEqual((await list())[2], [0]);
+  await note("rows[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
+  assert.deepEqual([await list(), await evaluate('editor.isActive()'), await evaluate('document.activeElement.className')], [['+1', [], []], true, 'layout-edit-more'], 'Esc closes the list only');
+  await note('el.click()');
+  await evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); 0");
+  assert.deepEqual((await list())[1], []);
+  await evaluate("(() => { const el = document.querySelectorAll('#camPanel select')[1]; el.value = 'fixed'; el.onchange(); })()"); await settle();
+  assert.deepEqual((await marks()).slice(0, 2), [['name', 'fixed', 'simple'], '5']);
+  await evaluate("(() => { const el = document.querySelector('#camPanel input'); el.value = 8; el.onchange(); })()");
+  assert.equal(await evaluate('state.settings.markHeight'), 8);
+  // First and last characters bring a field for how many.
+  await evaluate("chooseCam('n', 'first')"); await settle();
+  assert.deepEqual((await marks()).slice(0, 2), [['first', 'fixed', 'simple'], '3']);
+  await evaluate("(() => { const el = document.querySelector('#camPanel .is-count input'); el.focus(); el.value = 40; el.onchange(); })()"); await settle();
+  assert.deepEqual(await evaluate("[state.settings.markCount, document.activeElement.value]"), [9, '9'], 'nine at most, and typing goes on');
+  assert.equal(await evaluate("document.querySelectorAll('#camPanel select')[0].options.length"), 6);
+  await evaluate("chooseCam('n', 'off')"); await settle();
+  assert.deepEqual(await marks(), [['off'], null, '', []]);
+  await evaluate("chooseCam('n', 'number')"); await settle();
+  assert.deepEqual(await marks(), [['number', 'fixed', 'simple'], '8', 'Shortened to fit: 1', []]);
+  assert.equal((await list())[0], undefined, 'one note needs no list');
+  assert.equal(await evaluate('state.nestResult.strips.some(strip => "marks" in strip.cam)'), false);
+  await evaluate(`chooseCam('o', 'manual');
     document.querySelector('.manual-placement').dispatchEvent(new MouseEvent('click', { bubbles:true })); 0`);
   assert.deepEqual(await evaluate('state.nestResult.strips[0].cam.sequence'), [0]);
   // More opens a menu of further tools.
@@ -326,7 +363,7 @@ app.whenReady().then(async () => {
   assert.equal(await evaluate("document.querySelectorAll('.cam-offcut, .cam-scrap').length"), 2);
   await pick('both'); await settle();
   assert.deepEqual(await evaluate('state.nestResult.strips.map(s => s.cam.skeleton)'), ['both', 'both']);
-  assert.match(await evaluate('message()'), /Cuts: 1/);
+  assert.equal(await evaluate('message()'), 'Offcut: 150 × 200 mm');
   await evaluate("(() => { const f = document.querySelector('#camPanel input'); f.value = 2; f.onchange(); })()");
   assert.equal(await evaluate("document.querySelector('#camPanel input').value"), '200', 'too close');
   await openMore('bridges');
@@ -482,7 +519,7 @@ app.whenReady().then(async () => {
   assert.deepEqual(await evaluate('state.nestResult.strips.map(({ cam }) => [cam.leadType, cam.leadLength])'), [['arc', 9], ['arc', 9]]);
   await evaluate("press('z', { ctrlKey: true }); press('a'); 0");
   await evaluate(`press('z', { ctrlKey: true }); 0`);
-  assert.equal(await evaluate('state.nestResult.strips[0].cam.marks'), 'number');
+  assert.equal(await evaluate('state.settings.markText'), 'number', 'neither Reset nor undo changes what is remembered');
   assert.equal(await evaluate("document.querySelectorAll('.cam-overlay').length"), 0);
 
   await evaluate(`press('Escape'); 0`);

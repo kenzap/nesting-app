@@ -2,7 +2,7 @@
 
 /**
  * The material choice in the sheet dialogs: the entries of Settings →
- * Materials, and a link in the note below that opens the list in Settings.
+ * Materials, and a link in the field that opens the list in Settings.
  *
  * A sheet keeps the entry's id (materialId) and its name as text (material),
  * which is what lists, exports and reports show. Sheets saved before the list
@@ -78,7 +78,7 @@
     // Shows the pickers the list as Settings saved it.
     const refresh = () => pickers.forEach(item => item.refresh());
 
-    // Drives one <select> and the `link` to Settings below it.
+    // Drives one <select> and the `link` to Settings in its field.
     function picker(select, link) {
       let current = { material: '', materialId: undefined };
       let version = 0;

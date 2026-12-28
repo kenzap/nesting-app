@@ -276,9 +276,12 @@ app.whenReady().then(async () => {
   assert.equal(await run(`return $('#sheetMaterial').value`), 'steel');
   // The choice opens from anywhere in its field, label included.
   assert.deepEqual(await run(`const box = $('#sheetMaterial').closest('.ob-num'); box.scrollIntoView({ block: 'center' }); const at = box.getBoundingClientRect();
-    return [[8, 8], [40, 16], [at.width / 2, at.height / 2], [at.width - 8, at.height - 8], [at.width - 20, 10]].map(([x, y]) => document.elementFromPoint(at.x + x, at.y + y).id)`), Array(5).fill('sheetMaterial'));
+    return [[8, 8], [40, 16], [at.width / 2, at.height / 2], [at.width - 8, at.height - 8], [at.width - 20, 40]].map(([x, y]) => document.elementFromPoint(at.x + x, at.y + y).id)`), Array(5).fill('sheetMaterial'));
   await shot('sheet');
-  // The link in the note opens Settings on top; Cancel leaves the choice alone.
+  // The switch says what it does as it is now.
+  assert.deepEqual(await run(`const box = $('#sheetAsNeeded'), seen = []; for (let i = 0; i < 2; i++) { seen.push([box.checked, $('#sheetAsNeededHint').textContent.split(' ').slice(0, 3).join(' ')]); box.click(); } return seen`),
+    [[false, 'Only this many'], [true, 'A new sheet']]);
+  // The link in the field opens Settings on top; Cancel leaves the choice alone.
   assert.deepEqual(await run(`$('#sheetMaterialLink').click(); await until(() => $('#materialsView .profile-add')); await wait(300);
     const box = $('#settingsModal .modal').getBoundingClientRect(), top = document.elementFromPoint(box.x + box.width / 2, box.y + 20);
     const seen = [!!top.closest('#settingsModal'), !!$('#materialsView').offsetParent]; $('#cancelSettings').click(); await closed();

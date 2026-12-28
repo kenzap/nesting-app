@@ -2,7 +2,7 @@
 
 (function defineNestEngravingLayout(globalScope) {
   const DEFAULT_LAYOUT = {
-    minCharHeight: 6,
+    minCharHeight: 3,
     maxCharHeight: 20,
     charWidthRatio: 0.7,
     charAdvance: 1.25,
@@ -46,9 +46,63 @@
     return normalized;
   }
 
-  function sanitizeLabelText(text) {
-    return String(text || '').toUpperCase().replace(/[^A-Z0-9 _-]/g, ' ').trim();
+  // Single-line letters besides A-Z, 0-9, "-" and "_", which the export and
+  // the DXF preview have themselves. Lines joined end to end, in a unit box
+  // with y down; ";" starts a new one.
+  const EXTRA_STROKES = Object.fromEntries(Object.entries({
+    '.': '.44,.9 .56,.9',
+    'Б': '.85,.1 .1,.1 .1,.9 .75,.9 .9,.78 .9,.6 .75,.48 .1,.48',
+    'Г': '.1,.9 .1,.1 .9,.1',
+    'Ґ': '.1,.9 .1,.25 .9,.25 .9,.1',
+    'Д': '.1,.9 .1,.75 .9,.75 .9,.9; .22,.75 .35,.1 .78,.1 .78,.75',
+    'Ж': '.1,.1 .5,.5 .1,.9; .9,.1 .5,.5 .9,.9; .5,.1 .5,.9',
+    'З': '.1,.2 .25,.1 .75,.1 .9,.22 .9,.38 .75,.48 .4,.48; .75,.48 .9,.6 .9,.78 .75,.9 .25,.9 .1,.8',
+    'И': '.1,.1 .1,.9 .9,.1 .9,.9',
+    'Й': '.1,.3 .1,.9 .9,.3 .9,.9; .35,.1 .5,.18 .65,.1',
+    'Ё': '.9,.3 .1,.3 .1,.9 .9,.9; .1,.6 .7,.6; .28,.1 .36,.1; .64,.1 .72,.1',
+    'Л': '.1,.9 .2,.8 .4,.1 .9,.1 .9,.9',
+    'П': '.1,.9 .1,.1 .9,.1 .9,.9',
+    'У': '.1,.1 .58,.55; .9,.1 .4,.8 .25,.9 .1,.9',
+    'Ф': '.5,.1 .5,.9; .25,.22 .75,.22 .9,.35 .9,.58 .75,.7 .25,.7 .1,.58 .1,.35 .25,.22',
+    'Ц': '.1,.1 .1,.78 .9,.78 .9,.9; .75,.1 .75,.78',
+    'Ч': '.1,.1 .1,.45 .2,.55 .9,.55; .9,.1 .9,.9',
+    'Ш': '.1,.1 .1,.9 .9,.9 .9,.1; .5,.1 .5,.9',
+    'Щ': '.1,.1 .1,.78 .9,.78 .9,.9; .44,.1 .44,.78; .78,.1 .78,.78',
+    'Ъ': '.1,.1 .3,.1 .3,.9 .75,.9 .9,.78 .9,.6 .75,.48 .3,.48',
+    'Ы': '.1,.1 .1,.9 .5,.9 .62,.78 .62,.6 .5,.48 .1,.48; .9,.1 .9,.9',
+    'Ь': '.1,.1 .1,.9 .75,.9 .9,.78 .9,.6 .75,.48 .1,.48',
+    'Э': '.1,.2 .25,.1 .75,.1 .9,.25 .9,.75 .75,.9 .25,.9 .1,.8; .9,.5 .4,.5',
+    'Є': '.9,.2 .75,.1 .25,.1 .1,.25 .1,.75 .25,.9 .75,.9 .9,.8; .1,.5 .6,.5',
+    'Ю': '.1,.1 .1,.9; .1,.5 .35,.5; .5,.1 .75,.1 .9,.25 .9,.75 .75,.9 .5,.9 .35,.75 .35,.25 .5,.1',
+    'Я': '.9,.9 .9,.1 .25,.1 .1,.22 .1,.4 .25,.5 .9,.5; .5,.5 .1,.9',
+    'Љ': '.1,.9 .2,.1 .5,.1 .5,.9 .8,.9 .9,.8 .9,.6 .8,.5 .5,.5',
+    'Њ': '.1,.1 .1,.9; .1,.5 .8,.5 .9,.6 .9,.8 .8,.9 .5,.9 .5,.1',
+    'Џ': '.1,.1 .1,.78 .9,.78 .9,.1; .5,.78 .5,.9',
+    'Ћ': '.1,.1 .7,.1; .3,.1 .3,.9; .3,.5 .75,.45 .9,.6 .9,.9',
+    'Ђ': '.1,.1 .7,.1; .3,.1 .3,.9; .3,.5 .75,.45 .9,.6 .9,.78 .7,.9',
+  }).map(([letter, lines]) => [letter, lines.split('; ').flatMap(line => {
+    const points = line.split(' ').map(point => point.split(',').map(Number));
+    return points.slice(1).map((point, i) => [points[i], point]);
+  })]));
+  // Drawn as the Latin letters they look like, or are closest to.
+  const SAME_SHAPE = {
+    А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X', І: 'I', Ј: 'J', Ѕ: 'S',
+    Ł: 'L', Ø: 'O', Đ: 'D', Æ: 'AE', Œ: 'OE',
+  };
+
+  // The text as it can be drawn, a space for what can't. `lossy` when that
+  // was a letter or digit, not just punctuation. Accents are left off.
+  function drawable(text) {
+    let lossy = false;
+    const draw = letter => SAME_SHAPE[letter] || (/[A-Z0-9 _-]/.test(letter) || EXTRA_STROKES[letter] ? letter : null);
+    const drawn = [...String(text || '').normalize('NFC').toUpperCase()].map(letter => {
+      const shape = draw(letter) || draw([...letter.normalize('NFD')][0]);
+      if (!shape && /[\p{L}\p{N}]/u.test(letter)) lossy = true;
+      return shape || ' ';
+    }).join('').trim();
+    return { text: drawn, lossy };
   }
+  const sanitizeLabelText = text => drawable(text).text;
 
   function bboxFromPoints(points) {
     if (!Array.isArray(points) || !points.length) return null;
@@ -474,65 +528,95 @@
     };
   }
 
-  // Content-only engraving styles. These truncate the label to the first or
-  // last N alphanumeric characters of the corresponding contiguous run,
-  // ignoring separators at the outer edge.
-  const CONTENT_SLICE_STYLES = {
-    'last-char': { side: 'last', count: 1 },
-    'last-two-chars': { side: 'last', count: 2 },
-    'last-three-chars': { side: 'last', count: 3 },
-    'first-char': { side: 'first', count: 1 },
-    'first-two-chars': { side: 'first', count: 2 },
-    'first-three-chars': { side: 'first', count: 3 },
-  };
+  const isCharacter = letter => /[\p{L}\p{N}]/u.test(letter);
 
-  /**
-   * Resolves the actual text that should be engraved for a given part label,
-   * based on the user-selected engraving style.
-   *
-   * - `'simple'` and `'stroked'` keep the full label text and only differ in
-   *   visual style (single-line strokes vs outlined glyphs).
-   * - The `last-*` variants truncate to the last 1/2/3 characters of the
-   *   trailing alphanumeric run. `44924_1` engraves as `1`, `part_23` as `23`
-   *   or `3`, and `frame-bc` as `bc` or `c`.
-   * - The `first-*` variants truncate to the first 1/2/3 characters of the
-   *   leading alphanumeric run. `AB-123` engraves as `A`, `AB`, or `AB`/`AB-`
-   *   is never possible because separators are skipped and not included.
-   * - Separators (`_`, `-`, `.`, etc.) at either outer edge are skipped —
-   *   they are not counted toward the N characters and never appear in the engraving.
-   * - Labels without any trailing alphanumeric character fall through to
-   *   the full text so the engraving is never blank.
-   */
-  function engravingLabelText(text, style) {
-    const str = String(text || '');
-    const sliceStyle = CONTENT_SLICE_STYLES[style];
-    if (!sliceStyle) return str;
-    const match = sliceStyle.side === 'first'
-      ? str.match(/^[^a-z0-9]*([a-z0-9]+)/i)
-      : str.match(/([a-z0-9]+)[^a-z0-9]*$/i);
-    if (!match) return str;
-    return sliceStyle.side === 'first'
-      ? match[1].slice(0, sliceStyle.count)
-      : match[1].slice(-sliceStyle.count);
+  // The first or last letters and digits of a name. What separates them stays
+  // but doesn't count: the first 3 of `КБ.01` are `КБ.0`, the last 1 of
+  // `44924_1` is `1`.
+  function shortName(name, side, count) {
+    const letters = [...String(name || '').normalize('NFC')];
+    const at = letters.flatMap((letter, i) => (isCharacter(letter) ? [i] : []));
+    const picked = side === 'first' ? at.slice(0, count) : at.slice(-count);
+    return picked.length ? letters.slice(picked[0], picked.at(-1) + 1).join('') : letters.join('');
   }
 
-  /**
-   * Maps an engraving style to the visual style key used by the renderer
-   * (`'simple'` or `'stroked'`). All content-truncating variants render as
-   * simple single-line strokes because very short labels do not benefit from
-   * outlined glyphs.
-   */
-  function engravingVisualStyle(style) {
-    return style === 'stroked' ? 'stroked' : 'simple';
+  // The words of a name that have a number, such as `КБ.01` in
+  // `КБ.01 - Пластина` or `A12` in `Bracket_A12`.
+  const numberWords = name => String(name || '').normalize('NFC').split(/[\s_]+/).filter(word => /\p{N}/u.test(word))
+    .map(word => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+
+  // What stands for a name that is too long: those words, or else the end of
+  // its last one.
+  function shorterNames(name) {
+    const text = String(name || '').normalize('NFC');
+    const end = [...text.match(/([\p{L}\p{N}]+)[^\p{L}\p{N}]*$/u)?.[1] || ''];
+    return [...numberWords(text), end.slice(-3).join(''), end.slice(-2).join('')].filter(Boolean);
+  }
+
+  // The texts to try on a part, best first. `mode` is the setting markText,
+  // `names` all part names of the job. First or last characters and the part
+  // number (the first word with one, or a name without any) are engraved as
+  // chosen, `count` (the setting markCount) of the characters; `repeats` tells that another part gets the same. A name that is
+  // shortened to fit must not stand for another part as well. Names are
+  // compared as they look when drawn, and letters that can't be drawn are not
+  // left out, unless a full name is still the only one of its kind.
+  function labelTexts(mode, name, number, names = [], count = 3) {
+    if (mode === 'off') return [];
+    if (mode === 'number') return [{ text: String(number) }];
+    const same = text => String(text || '').normalize('NFC').trim().toUpperCase();
+    const others = names.filter(other => same(other) !== same(name));
+    const choose = mode === 'first' || mode === 'last' ? text => shortName(text, mode, count)
+      : mode === 'part-number' ? text => numberWords(text)[0] || text : null;
+    if (choose) {
+      const text = choose(name), { text: drawn, lossy } = drawable(text);
+      if (!drawn || lossy) return [];
+      return [{ text, ...(others.some(other => sanitizeLabelText(choose(other)) === drawn) ? { repeats: true } : {}) }];
+    }
+    const taken = new Set(others.flatMap(other => [other, ...shorterNames(other)]).map(sanitizeLabelText));
+    const unique = text => { const { text: drawn } = drawable(text); return !!drawn && !taken.has(drawn); };
+    const texts = !drawable(name).lossy || unique(name) ? [{ text: name }] : [];
+    const seen = new Set([sanitizeLabelText(name)]);
+    for (const text of shorterNames(name)) {
+      if (drawable(text).lossy || !unique(text) || seen.has(sanitizeLabelText(text))) continue;
+      seen.add(sanitizeLabelText(text));
+      texts.push({ text, shortened: true });
+    }
+    return texts;
+  }
+
+  // The label of one part: the layout of the first text that fits, with
+  // `repeats` or `shortened` from there. Null when nothing fits. A height of 0 is as large as fits.
+  function layoutPartLabel({ mode, count, name, number, names, height = 0, ...part }) {
+    for (const { text, ...kind } of labelTexts(mode, name, number, names, count)) {
+      const layout = layoutEngravingLabel({ ...part, text, ...(height ? { minCharHeight: height, maxCharHeight: height } : {}) });
+      if (layout) return { ...layout, ...kind };
+    }
+    return null;
+  }
+
+  // The layers of a drawing that hold engraving, by name. Where the machine
+  // has a layer for marks, its layers' names decide; the layer at `setting`
+  // (its place in the drawing, or 'off') then counts only if none of them is
+  // named after it, and something is left to cut.
+  function engravingLayerNames(layers, setting, machineLayers = []) {
+    const names = (layers || []).map(layer => layer?.name).filter(Boolean);
+    const placed = setting === 'off' ? null : layers?.[Number.parseInt(String(setting), 10) - 1]?.name;
+    if (!machineLayers.some(layer => layer.takes === 'marks')) return placed ? [placed] : [];
+    const known = name => machineLayers.find(layer => layer.names.includes(name.trim().replace(/,/g, '_').toLowerCase()));
+    const marks = names.filter(name => known(name)?.cuts === false);
+    if (placed && !known(placed) && names.some(name => name !== placed && !marks.includes(name))) marks.push(placed);
+    return marks;
   }
 
   const api = {
     DEFAULT_LAYOUT,
+    EXTRA_STROKES,
     longAxisAngle,
     sanitizeLabelText,
     layoutEngravingLabel,
-    engravingLabelText,
-    engravingVisualStyle,
+    labelTexts,
+    layoutPartLabel,
+    engravingLayerNames,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

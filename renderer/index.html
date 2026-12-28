@@ -481,7 +481,7 @@
                 </div>
               </div>
             </section>
-            <section class="settings-group">
+            <section class="settings-group" id="engravingSettings">
               <h3 class="settings-group-title" data-i18n="settings.groupEngraving">Engraving</h3>
               <div class="settings-card">
                 <div class="setting-row">
@@ -493,19 +493,6 @@
                     <option value="3" data-i18n="settings.thirdLayer">3rd layer</option>
                     <option value="4" data-i18n="settings.fourthLayer">4th layer</option>
                     <option value="5" data-i18n="settings.fifthLayer">5th layer</option>
-                  </select>
-                </div>
-                <div class="setting-row">
-                  <label data-i18n="settings.engravingStyle">Label format</label>
-                  <select data-setting-key="engravingStyle">
-                    <option value="simple" selected data-i18n="settings.fullLabelSingle">Full label (single line)</option>
-                    <option value="stroked" data-i18n="settings.fullLabelOutlined">Full label (outlined)</option>
-                    <option value="last-char" data-i18n="settings.last1Character">Last 1 character</option>
-                    <option value="last-two-chars" data-i18n="settings.last2Characters">Last 2 characters</option>
-                    <option value="last-three-chars" data-i18n="settings.last3Characters">Last 3 characters</option>
-                    <option value="first-char" data-i18n="settings.first1Character">First 1 character</option>
-                    <option value="first-two-chars" data-i18n="settings.first2Characters">First 2 characters</option>
-                    <option value="first-three-chars" data-i18n="settings.first3Characters">First 3 characters</option>
                   </select>
                 </div>
               </div>
@@ -977,6 +964,8 @@
           </label>
         </div>
 
+        <p class="ob-footnote sheet-roll-note" data-i18n="sheet.unlimitedHelp">For coil or roll stock: one sheet, as long as the parts need.</p>
+
         <!-- How many sheets (sheet-modal.js): as needed is the automatic sheet;
              a limit saves it as a sheet on hand with that quantity. -->
         <div class="ob-collapse ob-collapse-count">
@@ -1020,8 +1009,8 @@
           <span class="ob-num-row">
             <select id="sheetMaterial"></select>
           </span>
+          <button type="button" class="ob-num-link" id="sheetMaterialLink" data-i18n="sheet.editMaterials" data-i18n-title="sheet.manageMaterials" title="Edit materials" data-i18n-aria-label="sheet.manageMaterials" aria-label="Edit materials">Edit</button>
         </label>
-        <div class="ob-footnote has-link"><span id="sheetModeHelp" data-i18n="sheet.automaticHelp">The algorithm will calculate the number of sheets automatically.</span> <button type="button" class="ob-footnote-link" id="sheetMaterialLink" data-i18n="sheet.manageMaterials">Edit materials</button></div>
       </div>
     </div>
     <div class="modal-footer">
@@ -1085,9 +1074,10 @@
           <span class="ob-num-row">
             <select id="stockSheetMaterial"></select>
           </span>
+          <button type="button" class="ob-num-link" id="stockSheetMaterialLink" data-i18n="sheet.editMaterials" data-i18n-title="sheet.manageMaterials" title="Edit materials" data-i18n-aria-label="sheet.manageMaterials" aria-label="Edit materials">Edit</button>
         </label>
       </div>
-      <p class="ob-footnote has-link"><span data-i18n="stock.help">Stock sheets are used before the automatic sheet. Only sheets you export are deducted from stock.</span> <button type="button" class="ob-footnote-link" id="stockSheetMaterialLink" data-i18n="sheet.manageMaterials">Edit materials</button></p>
+      <p class="ob-footnote" data-i18n="stock.help">Stock sheets are used before the automatic sheet. Only sheets you export are deducted from stock.</p>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn-remove-sheet" id="removeStockSheet" data-i18n="sheet.remove" hidden>Remove sheet</button>

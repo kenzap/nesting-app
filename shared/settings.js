@@ -45,16 +45,16 @@
     'bottom-right',
   ];
 
-  const ENGRAVING_STYLES = [
-    'simple',
-    'stroked',
-    'last-char',
-    'last-two-chars',
-    'last-three-chars',
-    'first-char',
-    'first-two-chars',
-    'first-three-chars',
+  const MARK_TEXTS = [
+    'off',
+    'name',
+    'part-number',
+    'first',
+    'last',
+    'number',
   ];
+  // The count was once part of the choice: `last-two-chars`.
+  const OLD_MARK_COUNTS = { char: 1, 'two-chars': 2, 'three-chars': 3, digit: 1, 'two-digits': 2 };
 
   const LANGUAGE_PREFERENCES = [
     'auto',
@@ -106,8 +106,14 @@
     joinConnectedLinework: false,
     removeSharedEdges: false,
     includeSheetOutline: false,
+    // Where drawings have their engraving, by position, unless the layers of
+    // the machine say so by name.
     engravingLayer: '2',
-    engravingStyle: 'simple',
+    // Labels on the parts, set in the Marks tool. Height 0: as large as fits.
+    markText: 'name',
+    markCount: 3, // of the first or last characters
+    markHeight: 0,
+    markStyle: 'simple',
     sketchContourMethod: 'arrangement',
     multiSketchDetection: true,
     // Combined multi-sheet strategy. Replaces the older `useBarrierMode`
@@ -172,6 +178,17 @@
     }
     delete raw.showPartLabels;
 
+    // "Label format" held both what a label says and how it is drawn, and
+    // turning the engraving layer off turned the labels off.
+    if (!('markText' in raw)) {
+      if (raw.engravingLayer === 'off') raw.markText = 'off';
+      else if (raw.engravingStyle) raw.markText = raw.engravingStyle;
+      if (raw.engravingStyle === 'stroked' && !('markStyle' in raw)) raw.markStyle = 'stroked';
+    }
+    delete raw.engravingStyle;
+    const [, side, chars] = /^(first|last)-(.+)$/.exec(raw.markText) || [];
+    if (OLD_MARK_COUNTS[chars]) Object.assign(raw, { markText: side, markCount: OLD_MARK_COUNTS[chars] });
+
     // Legacy migration: collapse `useBarrierMode` + `sheetWidthPriority` into
     // the unified `multiSheetStrategy`. Only fires when the new field isn't
     // already present, so re-saving doesn't clobber an explicit user choice.
@@ -223,15 +240,10 @@
       normalized.exportFormat = SETTINGS_DEFAULTS.exportFormat;
     }
 
-    if (normalized.engravingStyle === 'last-digit') {
-      normalized.engravingStyle = 'last-char';
-    } else if (normalized.engravingStyle === 'last-two-digits') {
-      normalized.engravingStyle = 'last-two-chars';
-    }
-
-    if (!ENGRAVING_STYLES.includes(normalized.engravingStyle)) {
-      normalized.engravingStyle = SETTINGS_DEFAULTS.engravingStyle;
-    }
+    if (!MARK_TEXTS.includes(normalized.markText)) normalized.markText = SETTINGS_DEFAULTS.markText;
+    normalized.markCount = Math.min(9, Math.max(1, Math.round(normalized.markCount)));
+    normalized.markHeight = normalized.markHeight > 0 ? Math.max(0.1, normalized.markHeight) : 0;
+    if (!['simple', 'stroked'].includes(normalized.markStyle)) normalized.markStyle = SETTINGS_DEFAULTS.markStyle;
 
     if (!SKETCH_CONTOUR_METHODS.includes(normalized.sketchContourMethod)) {
       normalized.sketchContourMethod = SETTINGS_DEFAULTS.sketchContourMethod;
@@ -308,7 +320,7 @@
     MULTI_SHEET_STRATEGIES,
     MULTI_SHEET_STRATEGY_OPTIONS,
     PREFERRED_ALIGNMENTS,
-    ENGRAVING_STYLES,
+    MARK_TEXTS,
     LANGUAGE_PREFERENCES,
     MATERIALS_PRIMARY,
     MATERIALS_OTHER,

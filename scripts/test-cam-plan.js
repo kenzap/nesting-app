@@ -23,9 +23,10 @@ function layout(translations, rotation = 0, stock_shape) {
       translation, rotation: Array.isArray(rotation) ? rotation[i] : rotation,
     } })) } } }));
 }
+let marks = { markText: 'off' };
 function run(cam, extra = {}, estimate = true) {
   const result = processSheets({ inputPath, exportItems, outputDir: dir,
-    strips: [{ index: 1, sheet_width: 120, strip_height: 80, json_path, cam }], ...extra }, estimate);
+    strips: [{ index: 1, sheet_width: 120, strip_height: 80, json_path, cam }], marks, ...extra }, estimate);
   assert.ok(result.success, result.error);
   return result;
 }
@@ -36,8 +37,9 @@ try {
     settings: { engravingLayer: 'off', sheetMargin: 0 } }));
   layout([[10, 10], [65, 10]]);
   assert.deepEqual(preview(undefined).order.map(p => p.sourceIndex), [0, 1]);
-  const cam = { leadLength: 3, tabCount: 2, tabWidth: 1.5, marks: 'number', markHeight: 4,
+  const cam = { leadLength: 3, tabCount: 2, tabWidth: 1.5,
     order: 'manual', sequence: [1, 0], holesFirst: true };
+  marks = { markText: 'number', markHeight: 4 };
   const plan = preview(cam);
   assert.deepEqual(plan.order.map(p => p.sourceIndex), [1, 0]);
   assert.equal(plan.leads.length, 2);
@@ -66,8 +68,11 @@ try {
   run(cam, { exportFormat: 'svg' }, false);
   const svg = fs.readFileSync(path.join(dir, fs.readdirSync(dir).find(f => f.endsWith('.svg'))), 'utf8');
   assert.equal(svg, preview(cam, { exportFormat: 'svg' }).svg);
-  assert.equal(preview({ marks: 'name', markHeight: 4 }).marks, 2);
-  assert.equal(preview({ marks: 'name', markHeight: 60 }).marks, 0);
+  marks = { markText: 'name', markHeight: 4 };
+  assert.deepEqual([preview().marks, preview().unmarked], [2, []]);
+  marks = { markText: 'name', markHeight: 60 };
+  assert.deepEqual([preview().marks, preview().unmarked], [0, [0, 1]]);
+  marks = { markText: 'off' };
   assert.equal(preview({ ...cam, excludedTabs: [1] }).tabs.length, 2);
   assert.equal(preview({ ...cam, order: 'left' }).order[0].owner, 0);
   assert.equal(preview({ ...cam, order: 'nearest' }).order[0].owner, 0);
@@ -180,7 +185,7 @@ try {
   }
   exportItems[0].entities = [outline, { ...circle, radius: .2 }];
   layout([[10, 10]]);
-  assert.equal(holes({}).missedHoles.length, 1, 'too small for any lead');
+  assert.deepEqual(holes({}).missedHoles.map(({ sourceIndex }) => sourceIndex), [0], 'too small for any lead');
   assert.equal(run({ leadLength: 3, leadHoles: true }, {}, false).skippedLeads, 1);
   exportItems[0].entities = [outline, circle];
   layout([[10, 10], [118, 10]], [0, 90]);

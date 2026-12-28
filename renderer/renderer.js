@@ -63,7 +63,6 @@ const dom = {
   sheetWidth: document.getElementById('sheetWidth'),
   sheetHeight: document.getElementById('sheetHeight'),
   sheetWidthMode: document.getElementById('sheetWidthMode'),
-  sheetModeHelp: document.getElementById('sheetModeHelp'),
   sheetMaterial: document.getElementById('sheetMaterial'),
   zoomIn: document.getElementById('zoomIn'),
   zoomOut: document.getElementById('zoomOut'),
@@ -344,8 +343,8 @@ function currentNestingSettings() {
   return settingsModalApi.currentNestingSettings();
 }
 
-// Returns which layer index (1-based) is designated for part labels / engraving
-// marks, or null when engraving is turned off entirely.
+// Returns which layer (1-based) of a drawing holds engraving, and takes labels
+// without a machine layer for them; null when none does.
 function engravingLayerIndex(settings = currentNestingSettings()) {
   const raw = settings?.engravingLayer;
   if (raw === 'off' || raw === false || raw == null || raw === '') return null;
@@ -363,26 +362,20 @@ function batchLayerAtIndex(index) {
 }
 
 // Picks the best available colour for engraving text: uses the configured
-// layer colour when present, then falls back through layers 2 → 1 → a constant
+// layer colour when present, then falls back to a constant
 // default so the label is always visible regardless of DXF layer setup.
 function resolveEngravingColor(layers = []) {
+  if (machineMarkLayer()) return machineMarkLayer().color;
   const idx = engravingLayerIndex();
   if (idx !== null && layers[idx - 1]?.color) return layers[idx - 1].color;
   if (idx !== null && batchLayerAtIndex(idx)?.color) return batchLayerAtIndex(idx).color;
   if (idx !== null && FALLBACK_PALETTE.length) return FALLBACK_PALETTE[(idx - 1) % FALLBACK_PALETTE.length];
-  if (layers[0]?.color) return layers[0].color;
   return DEFAULT_ENGRAVING_COLOR;
 }
 
-// Returns the engraving style: either the full-label visual modes
-// ('simple'/'stroked') or one of the content-truncating first/last character
-// variants. Unknown values fall back to 'stroked'.
-function engravingStyle(settings = currentNestingSettings()) {
-  const raw = settings?.engravingStyle;
-  if (raw === 'simple' || raw === 'stroked'
-      || raw === 'last-char' || raw === 'last-two-chars' || raw === 'last-three-chars'
-      || raw === 'first-char' || raw === 'first-two-chars' || raw === 'first-three-chars') return raw;
-  return 'stroked';
+// The machine's layer for engraving and labels, if it has one.
+function machineMarkLayer() {
+  return materialLibrary.layerPlan().find(layer => layer.takes === 'marks');
 }
 
 // DXF service — parses DXF files into shape data and builds the JSON payload
@@ -390,6 +383,7 @@ function engravingStyle(settings = currentNestingSettings()) {
 const dxfServiceApi = window.NestDxfService.createDxfService({
   state,
   getCurrentNestingSettings: currentNestingSettings,
+  getMachineLayers: () => materialLibrary.layerPlan(),
 });
 
 // Canvas view — renders the solver's SVG output into the viewport, manages
@@ -590,11 +584,19 @@ window.renderFiles = filesPaneApi.renderFiles;
 window.schedulePersistJobState = schedulePersistJobState;
 window.getCurrentNestingSettings = currentNestingSettings;
 window.getPartLabelText = partLabelFromName;
-window.getPartLabelConfig = (layers = []) => ({
-  enabled: engravingLayerIndex() !== null,
-  color: resolveEngravingColor(layers),
-  style: engravingStyle(),
-});
+window.getPartLabelConfig = (layers = []) => {
+  const { markText, markCount, markHeight, markStyle } = currentNestingSettings();
+  return {
+    enabled: markText !== 'off',
+    color: resolveEngravingColor(layers),
+    onMachineLayer: !!machineMarkLayer(),
+    text: markText,
+    count: markCount,
+    height: markHeight,
+    style: markStyle,
+    names: state.files.map(file => partLabelFromName(file.name)),
+  };
+};
 window.removeJobFileById = filesPaneApi.removeJobFileById;
 window.openDXFPreview = dxfPreviewModalApi.openDXFPreview;
 window.parseDXFToShapes = window.NestDxfPreviewService.parseDXFToShapes;

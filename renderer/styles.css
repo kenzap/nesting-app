@@ -428,6 +428,12 @@ body.platform-linux .linux-menubar {
 .cam-menu-reset { margin-top: 11px; color: var(--text-dim); }
 .cam-menu-reset::before { content: ''; position: absolute; inset: -6px 5px auto; border-top: 1px solid var(--border); }
 .cam-menu-reset:disabled { opacity: .45; cursor: default; }
+/* Every note of the tool (placement-editor.js). */
+.cam-note { padding: 7px 10px; border-radius: var(--radius-sm); color: var(--text-dim); font-size: 12px; line-height: 1.35; cursor: default; }
+.cam-note.is-warning { color: var(--warning); }
+.cam-note:focus { outline: none; }
+.cam-note.is-current { background: var(--surface3); }
+.cam-note:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .cam-options { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .cam-options[hidden] { display: none; }
 .cam-check { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
@@ -478,6 +484,7 @@ body.platform-linux .linux-menubar {
 .cam-panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cam-panel .cam-check > span { color: var(--text-dim); }
 .cam-panel .layout-edit-angle { margin: 0; }
+.cam-panel .layout-edit-angle.is-count input { width: 16px; text-align: center; }
 .cam-panel button:hover:enabled { border-color: var(--accent); }
 .cam-panel button:disabled { opacity: .5; cursor: default; }
 .cam-panel input[type="range"] {
@@ -528,6 +535,8 @@ body.platform-linux .linux-menubar {
 .cam-overlay > :not(text, g) {
   fill: none; stroke: var(--success); vector-effect: non-scaling-stroke; stroke-width: 2px;
 }
+/* Small letters fill up with thicker lines. */
+.cam-overlay > .cam-mark { stroke-width: 1.25px; }
 /* Parts turn neutral while a cut tool is active, so the cuts carry the colour. */
 .cam-focus .manual-placement > use {
   fill: color-mix(in srgb, var(--text-muted) 14%, transparent);
@@ -589,6 +598,8 @@ body.platform-linux .linux-menubar {
 .cam-overlay > .cam-bridge { fill: var(--accent); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 /* Tinted as well: touching neighbours can cover the outline. */
 .cam-focus .manual-placement.cam-skipped > use { stroke: var(--warning); fill: color-mix(in srgb, var(--warning) 32%, transparent); }
+/* The parts of the note pointed at. */
+.cam-focus .manual-placement.cam-noted > use { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 42%, transparent); }
 .cam-overlay > .cam-tabs-halo { stroke: var(--surface); stroke-width: 7px; stroke-linecap: round; }
 .cam-overlay > .cam-tabs { stroke: var(--warning); stroke-width: 4px; stroke-linecap: round; }
 /* Cutting order (cam-panels.js). */
@@ -1730,6 +1741,15 @@ body.platform-linux .linux-menubar {
   line-height: 1.35;
   color: var(--text-dim);
 }
+#layoutEditMessage.has-more { cursor: pointer; }
+/* Further notes, listed on a click. */
+.layout-edit-more {
+  flex: none; height: 18px; padding: 0 6px; border: 0; border-radius: 9px; background: var(--surface3); color: inherit;
+  font: 600 11px/18px inherit; font-family: inherit; cursor: pointer;
+}
+.layout-edit-more[hidden] { display: none; }
+.layout-edit-more:is(:hover, [aria-expanded="true"]) { background: var(--border-light); }
+.layout-edit-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .layout-edit-status.is-warning,
 .layout-edit-status.is-warning #layoutEditMessage { color: var(--warning); }
 .layout-edit-status.is-success,
@@ -3565,7 +3585,7 @@ body.platform-win select optgroup {
 /* Add Sheet dialog reuses .ob-setup. Inside a dialog it stays as flat as the
    other dialogs: no lifted stage, and the footnote alone explains the mode
    (the tab caption would repeat it). */
-.modal-body.sheet-body { padding: 18px 24px 8px; }
+.modal-body.sheet-body { padding: 18px 24px; }
 .sheet-body .ob-stage { box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
 .sheet-body .ob-mode-desc { display: none; }
 /* The Sheets "+" menu picks the mode (by size or unlimited), so the dialog
@@ -3600,6 +3620,11 @@ body.platform-win select optgroup {
 .platform-linux .ob-num-text .custom-select { position: absolute; inset: 0; width: 100% !important; max-width: none; }
 .platform-linux .ob-num-text .custom-select-trigger { height: 100%; padding: 26px 14px 8px; border: 0; border-radius: 10.5px; background: var(--select-caret) no-repeat right 16px top 34px; font-family: inherit; font-size: 15px; font-weight: 500; }
 .platform-linux .ob-num-text .custom-select :is(.custom-select-trigger, .custom-select-trigger:focus) { box-shadow: none; }
+/* A quiet link in the corner of a field, on the label's line. */
+.ob-num-link { position: absolute; z-index: 2; top: 4px; inset-inline-end: 8px; padding: 5px 6px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; border-radius: 6px; cursor: pointer; transition: color .15s; }
+.ob-num-link:hover { color: var(--text); }
+.ob-num-link:focus-visible { color: var(--text); outline: 2px solid var(--accent); outline-offset: -2px; }
+.ob-num:has(.ob-num-link:focus-visible) { border-color: transparent; box-shadow: none; }
 /* The link in a sheet dialog opens Settings over it. */
 #settingsModal { z-index: 1001; }
 
@@ -3810,11 +3835,8 @@ body.platform-win select optgroup {
   color: var(--text-muted);
 }
 
-/* A quiet link at the end of the note's first line. */
-.ob-footnote.has-link { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.ob-footnote-link { flex: none; padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; cursor: pointer; transition: color .15s; }
-.ob-footnote-link:hover { color: var(--text); }
-.ob-footnote-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+/* Coil and roll stock: said where the length would be. */
+.ob-setup:not([data-mode="unlimited"]) .sheet-roll-note { display: none; }
 
 /* Step transitions: slide in from the direction of travel, and stagger
    the step-3 blocks. `backwards` fill so nothing is pinned after the
@@ -4886,7 +4908,7 @@ body.platform-win select optgroup {
 .btn-remove-sheet[hidden] { display: none; }
 
 .modal.modal-stock { width: min(440px, 100%); }
-.modal-body.stock-body { display: flex; flex-direction: column; gap: 12px; padding: 18px 24px 8px; }
+.modal-body.stock-body { display: flex; flex-direction: column; gap: 12px; padding: 18px 24px 14px; }
 .stock-preview {
   display: flex;
   align-items: center;

@@ -51,7 +51,8 @@ function findLines(entities, record, transformPoint, layers = []) {
     bySource.get(source).push(item);
   }
   const outerIndices = new Set();
-  const cut = records.filter(({ entity }) => layerOf(entity) !== record.engravingLayer);
+  const isMark = source => (record.engravingNames ? record.engravingNames.includes(source) : source === record.engravingLayer);
+  const cut = records.filter(({ entity }) => !isMark(layerOf(entity)));
   if (cut.length) outerRecords(cut, transformPoint).forEach(item => outerIndices.add(item.index));
   return [...bySource].flatMap(([source, group]) => connectedPieces(group).flatMap(piece => {
     // Measure a complete inner contour before splitting its color runs.
@@ -71,7 +72,7 @@ function findLines(entities, record, transformPoint, layers = []) {
       const runs = byColor.size === 1 ? [items] : connectedPieces(items);
       return runs.map(run => ({
         line: run[0].index, entities: run.map(({ index }) => index), source, color,
-        mark: source === record.engravingLayer, outer, closed, size, round,
+        mark: isMark(source), outer, closed, size, round,
       }));
     });
   }));

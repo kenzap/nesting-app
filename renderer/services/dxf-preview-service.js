@@ -927,7 +927,8 @@
     }
 
     function synthesizeEngravingLayerSequence(layers, state, fileId, settings) {
-      const targetIndex = engravingLayerIndex(settings);
+      // Labels on the machine's layer for marks need none in the drawing.
+      const targetIndex = global.getPartLabelConfig?.().onMachineLayer ? null : engravingLayerIndex(settings);
       const sourceLayers = Array.isArray(layers) ? layers.map(layer => ({ ...layer })) : [];
       if (targetIndex === null) return sourceLayers;
       if (sourceLayers[targetIndex - 1]?.name) return sourceLayers;

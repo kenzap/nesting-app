@@ -334,6 +334,7 @@
         includeSheetOutline: !!settings.includeSheetOutline,
         joinConnectedLinework: !!settings.joinConnectedLinework,
         removeSharedEdges: !!settings.removeSharedEdges,
+        marks: { markText: settings.markText, markCount: settings.markCount, markHeight: settings.markHeight, markStyle: settings.markStyle },
         exportFormat: ['svg', 'nce'].includes(settings.exportFormat) ? settings.exportFormat : 'dxf',
       };
     }
@@ -767,6 +768,7 @@
           showStatus('success', [
             t('export.filesExported', { count: result.fileCount }),
             result.unlabeledCount > 0 && t('export.tooSmallToEngrave', { count: result.unlabeledCount }),
+            result.unwritableCount > 0 && t('cam.unwritable', { number: result.unwritableCount }),
             result.skippedLeads > 0 && t('cam.skipped', { tool: t('cam.leads'), number: result.skippedLeads }),
             result.skippedTabs > 0 && t('cam.skipped', { tool: t('cam.tabs'), number: result.skippedTabs }),
             result.leftOut?.length > 0 && t('export.nceLeftOut', { tools: result.leftOut.map(tool => t(`cam.${tool}`)).join(', ') }),

@@ -96,13 +96,92 @@
       lastKey = toolHintText = '';
       if (tool === 'move') toolHint(label('hint'));
     }
-    // Results of the active tool's settings, beside those settings.
-    function announce(text, tone = '') {
+    // Results of the active tool's settings, beside those settings: the first
+    // of the notes { text, tone, parts, title }, most important first. A click
+    // lists them all. Pointing at one shows its parts (source indices).
+    let notes = [], noteList = null;
+    const moreNotes = Object.assign(document.createElement('button'), { type: 'button', className: 'layout-edit-more', hidden: true });
+    moreNotes.setAttribute('aria-haspopup', 'true');
+    moreNotes.setAttribute('aria-expanded', 'false');
+    message.after(moreNotes);
+    function report(list) {
+      closeNotes();
+      notes = list.filter(Boolean);
+      const [{ text = '', tone = '', title } = {}] = notes, more = notes.length - 1;
       message.textContent = text;
-      message.title = text;
+      message.title = title ? `${text} · ${title}` : text;
+      message.classList.toggle('has-more', more > 0);
+      moreNotes.hidden = more < 1;
+      moreNotes.textContent = `+${more}`;
+      moreNotes.title = root.NestI18n.t('cam.allNotes');
+      moreNotes.setAttribute('aria-label', `+${more} ${moreNotes.title}`);
       const status = message.parentElement;
       status?.classList.toggle('is-warning', tone === 'warning');
       status?.classList.toggle('is-success', tone === 'success');
+    }
+    function announce(text, tone = '') { report([text && { text, tone }]); }
+    function showParts(note) {
+      dom.svgContainer.querySelectorAll('.manual-placement').forEach(el =>
+        el.classList.toggle('cam-noted', !!note?.parts?.includes(Number(el.dataset.placementSourceIndex))));
+    }
+    function closeNotes(returnFocus = false) {
+      showParts(null);
+      if (!noteList) return;
+      const list = noteList;
+      noteList = null;
+      list.remove();
+      moreNotes.setAttribute('aria-expanded', 'false');
+      if (returnFocus) moreNotes.focus();
+    }
+    function openNotes() {
+      noteList = Object.assign(document.createElement('div'), { className: 'cam-menu cam-notes' });
+      noteList.setAttribute('role', 'list');
+      for (const note of notes) {
+        const row = Object.assign(document.createElement('div'), { className: 'cam-note', textContent: note.text, title: note.title || '', tabIndex: 0 });
+        row.setAttribute('role', 'listitem');
+        row.classList.toggle('is-warning', note.tone === 'warning');
+        // The parts stay lit when the pointer moves on to look at them.
+        const show = () => {
+          noteList?.querySelector('.is-current')?.classList.remove('is-current');
+          row.classList.add('is-current');
+          showParts(note);
+        };
+        row.addEventListener('pointerenter', () => { row.focus({ focusVisible: false }); show(); });
+        row.addEventListener('focus', show);
+        noteList.append(row);
+      }
+      noteList.addEventListener('keydown', event => {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const rows = [...noteList.children];
+        rows.at((rows.indexOf(document.activeElement) + step) % rows.length).focus();
+      });
+      document.body.append(noteList);
+      const box = message.getBoundingClientRect();
+      noteList.style.top = `${box.bottom + 12}px`;
+      noteList.style.left = `${Math.max(8, Math.min(box.left - 16, innerWidth - noteList.offsetWidth - 8))}px`;
+      moreNotes.setAttribute('aria-expanded', 'true');
+      noteList.firstChild.focus({ focusVisible: false });
+      noteList.firstChild.classList.add('is-current');
+      showParts(notes[0]);
+    }
+    function bindNotes() {
+      const toggleNotes = () => { if (noteList) closeNotes(true); else if (notes.length > 1) openNotes(); };
+      for (const el of [message, moreNotes]) el.addEventListener('click', toggleNotes);
+      message.addEventListener('pointerenter', () => { if (!noteList) showParts(notes[0]); });
+      message.addEventListener('pointerleave', () => { if (!noteList) showParts(null); });
+      root.addEventListener('pointerdown', event => {
+        if (noteList && ![noteList, message, moreNotes].some(el => el.contains(event.target))) closeNotes();
+      }, true);
+      for (const type of ['resize', 'blur']) root.addEventListener(type, () => closeNotes());
+      // Before the editor's own Escape, which would end editing.
+      root.addEventListener('keydown', event => {
+        if (!noteList || !['Escape', 'Tab'].includes(event.key)) return;
+        if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); }
+        closeNotes(true);
+      }, true);
     }
     // A click is not a drag: pointer jitter below this many screen pixels
     // must not move or rotate the part (or add an invisible undo step).
@@ -152,7 +231,7 @@
         active = false; result = null; models.clear(); undo = []; redo = []; clearSelection(); drag = null;
       }
       if (!eligible()) { active = false; cancelDrag(); }
-      if (!active) { tool = 'move'; hideHint(); }
+      if (!active) { tool = 'move'; hideHint(); closeNotes(); }
       toggle.disabled = !eligible() || loading;
       // One icon in one place, lit while editing, leads in and back out.
       toggle.setAttribute('aria-label', label('edit'));
@@ -671,6 +750,7 @@
     }
 
     function bind() {
+      bindNotes();
       // A double-click must not leave editing right after starting it.
       toggle.addEventListener('click', event => { if (event.detail < 2) toggleEditing(); });
       buttons.delete.addEventListener('click', remove);
@@ -892,7 +972,7 @@
       return model && (active || strip.manual_edits !== undefined) ? model.exportItems : null;
     };
     return { bind, sync, svgForStrip, exportItemsForStrip, exit, toggle: toggleEditing, resetLayout, canReset, isActive: () => active,
-      setTool, getTool: () => tool, announce, toolHint, showToolHint: () => hint(toolHintText), setCam, recordSharedLength };
+      setTool, getTool: () => tool, announce, report, toolHint, showToolHint: () => hint(toolHintText), setCam, recordSharedLength };
   }
   root.NestPlacementEditorView = { createPlacementEditorView };
 })(window);

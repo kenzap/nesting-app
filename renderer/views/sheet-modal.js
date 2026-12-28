@@ -163,17 +163,16 @@
     }
 
     // Reflects the count switch: the quantity field, the optimization switch
-    // (gone with a limit), the hint (which says when Save will replace the
-    // other automatic sheet), the help line and the preview.
+    // (gone with a limit), the hint (what the switch does as it is now, or
+    // that Save will replace the other automatic sheet) and the preview.
     function syncCount() {
       const other = otherAutomatic();
       const replacing = !!other && asNeeded.checked;
       asNeededHint.textContent = replacing
         ? t('sheet.asNeededReplaces', { size: sheetSizeLabel(other) })
-        : t('sheet.asNeededHint');
+        : t(asNeeded.checked ? 'sheet.asNeededHint' : 'sheet.limitedHelp');
       asNeededHint.classList.toggle('is-warning', replacing);
       renderLimited();
-      renderHelp();
       pushStage();
     }
 
@@ -183,14 +182,6 @@
       const limited = isLimited();
       setupEl.dataset.limited = limited ? 'on' : 'off';
       if (kindIcon) kindIcon.dataset.kind = limited ? 'count' : 'auto';
-    }
-
-    function renderHelp() {
-      const mode = dom.sheetWidthMode.value;
-      if (mode === 'unlimited') dom.sheetModeHelp.textContent = t('sheet.unlimitedHelp');
-      else if (isLimited()) dom.sheetModeHelp.textContent = t('sheet.limitedHelp');
-      else if (mode === 'max') dom.sheetModeHelp.textContent = t('sheet.maxHelp');
-      else dom.sheetModeHelp.textContent = t('sheet.fixedHelp');
     }
 
     // Adding is named by the sheet's kind, as the stock sheet dialogs are,
@@ -332,7 +323,6 @@
       if (mode !== 'unlimited') optCheck.checked = mode === 'max';
       dom.sheetWidth.disabled = uiMode === 'unlimited';
       renderLimited();
-      renderHelp();
 
       pushStage();
     }

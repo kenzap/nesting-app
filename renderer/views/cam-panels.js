@@ -19,7 +19,7 @@
     const panel = document.getElementById('camPanel');
     const canvas = document.getElementById('svgContainer');
     const units = root.NestUnits;
-    const translate = key => root.NestI18n.t(key);
+    const translate = (key, options) => root.NestI18n.t(key, options);
     const system = () => units.resolveMeasurementSystem(getSettings().measurementSystem);
     const format = value => units.formatLength(value, { system: system() });
     const cam = () => currentStrip()?.cam || {};
@@ -48,7 +48,8 @@
     }
     function select(name, value, options, apply) {
       const input = control('select', name);
-      for (const [id, label] of Object.entries(options)) input.add(new Option(label, id));
+      // Null is a line between groups.
+      for (const [id, label] of Object.entries(options)) input.append(label === null ? document.createElement('hr') : new Option(label, id));
       input.value = String(value);
       input.onchange = () => apply(input.value);
       return input;
@@ -59,18 +60,19 @@
       const label = control('label', name, { className: 'cam-check' });
       label.append(Object.assign(document.createElement('span'), { textContent: name }), select(name, value, options, apply));
     }
-    // The next result offers the last lead type and length again.
+    // The next result offers the last lead type and length again, and gets
+    // the same marks.
     async function remember(key, value) {
       if (getSettings()[key] === value) return;
       try {
         await saveSetting(key, value);
       } catch (error) {
-        console.error('[Settings] Failed to remember the lead:', error);
+        console.error('[Settings] Failed to remember the choice:', error);
       }
     }
-    function dimension(name, key, initial, onChange, least = 0.1) {
+    function dimension(name, key, initial, onChange, least = 0.1, saved = cam()[key], store = mm => change({ [key]: mm })) {
       const unit = units.unitLabel(system());
-      const value = Number(units.toDisplayLength(cam()[key] ?? initial, system()).toFixed(4));
+      const value = Number(units.toDisplayLength(saved ?? initial, system()).toFixed(4));
       const label = control('label', name, { className: 'layout-edit-angle' });
       const field = control('input', name + ' (' + unit + ')', { type: 'number', value, step: 'any', min: '0' });
       label.append(name, field, unit);
@@ -78,8 +80,9 @@
         const mm = units.fromDisplayLength(field.valueAsNumber, system());
         if (!Number.isFinite(mm) || mm < least) { field.value = value; return; }
         onChange?.(mm);
-        change({ [key]: mm });
+        store(mm);
       };
+      return label;
     }
     function check(name, checked, apply) {
       const label = control('label', name, { className: 'cam-check' });
@@ -91,7 +94,7 @@
       return control('button', name, { type: 'button', textContent: name, onclick });
     }
 
-    const off = () => translate('common.disabled');
+    const off = () => t('cam.off');
     const auto = () => translate('common.auto');
     const controls = {
       leads() {
@@ -122,9 +125,31 @@
         if (cam().tabCount) dimension(translate('sheet.width'), 'tabWidth', 1);
       },
       marks() {
-        choice('marks', cam().marks || 'auto',
-          { auto: auto(), off: off(), number: t('cam.number'), name: t('cam.name') }, marks => change({ marks }));
-        if (['number', 'name'].includes(cam().marks)) dimension(t('cam.height'), 'markHeight', 5);
+        // One choice for every sheet and job, so it is a setting.
+        const { markText = 'name', markCount = 3, markHeight = 0, markStyle = 'simple' } = getSettings();
+        const set = (key, value) => { void remember(key, value); render('marks'); };
+        const characters = { first: t('cam.first'), last: t('cam.last') };
+        choice('marks', markText, { off: off(), line1: null, 'part-number': t('cam.partNumber'), name: t('cam.name'),
+          ...characters, line2: null, number: t('cam.number') }, value => set('markText', value));
+        if (markText === 'off') return;
+        if (characters[markText]) {
+          const label = control('label', characters[markText], { className: 'layout-edit-angle is-count' });
+          const field = control('input', characters[markText], { type: 'number', value: markCount, min: '1', max: '9', step: '1' });
+          label.append(field);
+          field.onchange = () => {
+            const count = Math.min(9, Math.max(1, Math.round(field.valueAsNumber)));
+            if (!count || count === markCount) { field.value = markCount; return; }
+            // The arrow keys go on in the redrawn field.
+            const typing = document.activeElement === field;
+            set('markCount', count);
+            if (typing) panel.querySelector('.is-count input')?.focus();
+          };
+        }
+        choice('height', markHeight ? 'fixed' : 'auto', { auto: auto(), fixed: t('cam.fixed') },
+          value => set('markHeight', value === 'fixed' ? 5 : 0));
+        // The menu before it already says Height.
+        if (markHeight) dimension(t('cam.height'), 'markHeight', 5, null, 0.1, markHeight, mm => set('markHeight', mm)).firstChild.remove();
+        choice('letters', markStyle, { simple: t('cam.singleLine'), stroked: t('cam.outlined') }, value => set('markStyle', value));
       },
       order() {
         choice('order', cam().order || 'auto', { auto: auto(), left: t('cam.left'), nearest: t('cam.nearest'),
@@ -389,9 +414,14 @@
         const group = members.map(owner => ids.get(owner));
         if (group.some(id => placed.has(id))) group.forEach(id => placed.add(id));
       }
-      svg.querySelectorAll('.manual-placement').forEach(el =>
-        el.classList.toggle('cam-skipped', !placed.has(Number(el.dataset.placementSourceIndex))));
+      const skipped = [];
+      svg.querySelectorAll('.manual-placement').forEach(el => {
+        const id = Number(el.dataset.placementSourceIndex);
+        if (!placed.has(id)) skipped.push(id);
+        el.classList.toggle('cam-skipped', !placed.has(id));
+      });
       scaleObserver = watchScale(svg, group, pixel => group.classList.toggle('is-far', shortest / pixel < 10));
+      return [...skipped, ...missedHoles.map(({ sourceIndex }) => sourceIndex)];
     }
 
     // The route from part to part, with a numbered badge on each. Badges keep
@@ -440,12 +470,12 @@
       group.setAttribute('class', 'cam-overlay');
       group.setAttribute('pointer-events', 'none');
       svg.appendChild(group);
-      const report = (n, target, suffix = '') =>
-        editor.announce(n + ' / ' + target + suffix, n < target ? 'warning' : '');
+      // Nothing is said when all went well: the sheet shows it.
+      const warn = (when, text, parts, title) => when && { text, tone: 'warning', parts, title };
+      const skipped = (number, parts, title) => warn(number > 0, t('cam.skipped', { tool: t(`cam.${tool}`), number }), parts, title);
       if (tool === 'leads') {
-        drawLeads(svg, group, plan, height);
-        if (cam().leadLength) report(plan.leads.length, plan.requestedLeads, ' · ' + t('cam.closed'));
-        else editor.announce('');
+        const missed = drawLeads(svg, group, plan, height);
+        editor.report([cam().leadLength && skipped(plan.requestedLeads - plan.leads.length, missed, t('cam.closed'))]);
       } else if (tool === 'tabs') {
         const spans = plan.tabs || [];
         for (const [a, b] of spans) {
@@ -453,20 +483,21 @@
           draw(group, 'path', { d, class: 'cam-tabs-halo' });
           draw(group, 'path', { d, class: 'cam-tabs' });
         }
-        if (cam().tabCount) report(spans.length, plan.requestedTabs);
-        else editor.announce('');
+        editor.report([cam().tabCount && skipped(plan.requestedTabs - spans.length, plan.missedTabs)]);
       } else if (tool === 'skeleton') {
         const { lines = [], offcut = null } = plan.skeleton || {};
         if (offcut) draw(group, 'rect', { x: offcut.x, y: height - offcut.y - offcut.height, width: offcut.width, height: offcut.height, class: 'cam-offcut' });
         for (const [a, b] of lines) draw(group, 'path', { d: `M${a.x},${height - a.y} L ${b.x},${height - b.y}`, class: 'cam-scrap' });
         const mode = cam().skeleton;
-        const noOffcut = mode !== 'slice' && !offcut;
-        editor.announce([noOffcut ? t('cam.offcutNone') : offcut && t('cam.offcutSize', { size: `${units.localNumber(units.formatInputLength(offcut.width, system()))} × ${format(offcut.height)}` }),
-          mode !== 'offcut' && t('cam.cutCount', { number: lines.length })].filter(Boolean).join(' · '), noOffcut ? 'warning' : '');
+        editor.report([
+          warn(mode !== 'slice' && !offcut, t('cam.offcutNone')),
+          warn(mode !== 'offcut' && !lines.length, t('cam.cutCount', { number: 0 })),
+          offcut && { text: t('cam.offcutSize', { size: `${units.localNumber(units.formatInputLength(offcut.width, system()))} × ${format(offcut.height)}` }) },
+        ]);
       } else if (tool === 'bridges') {
         const bridges = plan.bridges || [];
         for (const quad of bridges) draw(group, 'polygon', { points: quad.map(p => `${p.x},${height - p.y}`).join(' '), class: 'cam-bridge' });
-        editor.announce(bridges.length ? t('cam.bridgeCount', { number: bridges.length }) : t('cam.bridgeNone'), bridges.length ? '' : 'warning');
+        editor.report([warn(!bridges.length, t('cam.bridgeNone'))]);
       } else if (tool === 'order') {
         drawOrder(svg, group, plan.order || [], height);
         editor.announce(plan.nested ? t('cam.nestedFirst') : '');
@@ -489,9 +520,21 @@
           playback(svg, group, paths, plan);
           editor.announce('');
         } else {
-          group.append(...paths.filter(({ kind }) => kind === 'mark').map(({ el }) => el));
-          if (['number', 'name'].includes(cam().marks)) report(plan.marks, plan.order.length, ' · CAM_MARKS');
-          else editor.announce('');
+          for (const { el, color } of paths.filter(({ kind }) => kind === 'mark')) {
+            el.classList.add('cam-mark');
+            if (color) el.style.stroke = color; // of the machine's layer
+            group.append(el);
+          }
+          const { unmarked = [], unwritable = [], repeats = [], shortened = [] } = plan;
+          const small = unmarked.filter(id => !unwritable.includes(id));
+          svg.querySelectorAll('.manual-placement').forEach(el =>
+            el.classList.toggle('cam-skipped', unmarked.includes(Number(el.dataset.placementSourceIndex))));
+          editor.report([
+            warn(small.length, translate('export.tooSmallToEngrave', { count: small.length }), small),
+            warn(unwritable.length, t('cam.unwritable', { number: unwritable.length }), unwritable),
+            warn(repeats.length, t('cam.repeats', { number: repeats.length }), repeats),
+            shortened.length && { text: t('cam.shortened', { number: shortened.length }), parts: shortened },
+          ]);
         }
       }
     }
@@ -534,14 +577,14 @@
       if (!svg) return;
       if (picking(tool)) catchCutouts(svg);
       if ((tool === 'leads' && leadType() === 'none') || (tool === 'tabs' && !cam().tabCount)
-          || (tool === 'skeleton' && (cam().skeleton || 'off') === 'off') || (tool === 'bridges' && !cam().bridgeGroup)) {
+          || (tool === 'skeleton' && (cam().skeleton || 'off') === 'off') || (tool === 'bridges' && !cam().bridgeGroup) || (tool === 'marks' && getSettings().markText === 'off')) {
         editor.announce('');
         return;
       }
       editor.announce(translate('common.loading'));
       const strip = currentStrip();
-      const { removeSharedEdges, joinConnectedLinework, exportFormat, includeSheetOutline, matchIdentical } = getSettings();
-      const key = JSON.stringify([removeSharedEdges, joinConnectedLinework, exportFormat, includeSheetOutline, matchIdentical]);
+      const { removeSharedEdges, joinConnectedLinework, exportFormat, includeSheetOutline, matchIdentical, markText, markCount, markHeight, markStyle } = getSettings();
+      const key = JSON.stringify([removeSharedEdges, joinConnectedLinework, exportFormat, includeSheetOutline, matchIdentical, markText, markCount, markHeight, markStyle]);
       timer = setTimeout(async () => {
         try {
           if (cached?.strip !== strip || cached.key !== key || cached.edits !== strip.manual_edits || cached.cam !== strip.cam) {

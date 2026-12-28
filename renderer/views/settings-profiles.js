@@ -695,7 +695,7 @@
       byId('materialsView').replaceChildren(...(draft ? entry ? materialPage(entry) : materialList() : [heading(t('profiles.materials'), t(failed ? 'profiles.loadError' : 'profiles.materialsHint'))]).flat().filter(Boolean));
       if (content) content.scrollTop = top;
       if (draft) {
-        machinesChanged?.(draft.machines);
+        machinesChanged?.(draft.machines, model.layerPlan(draft).some(layer => layer.takes === 'marks'));
         enhanceSelects?.();
       }
       refreshSearch();

@@ -12,10 +12,11 @@ const { labelSpots } = require('../utils/cam/label-spot');
 const { sheetPaths } = require('../formats/nce/paths');
 const { writeJob } = require('../formats/nce/writer');
 const {
-  layoutEngravingLabel,
   DEFAULT_LAYOUT: ENGRAVING_LAYOUT_DEFAULTS,
-  engravingLabelText,
-  engravingVisualStyle,
+  EXTRA_STROKES,
+  labelTexts,
+  layoutPartLabel,
+  engravingLayerNames,
 } = require('../../shared/engraving-layout');
 
 const FALLBACK_LAYER_COLORS = ['#4f8ef7', '#f75f5f', '#4fcf8e', '#f7c34f', '#cf4ff7', '#4ff7e8', '#f77f4f'];
@@ -23,6 +24,8 @@ const SHEET_BOUNDARY_LAYER = Object.freeze({
   name: 'SHEET_BOUNDARY',
   color: '#9CA3AF',
 });
+// For labels, when neither the machine nor the drawings have a layer for them.
+const MARK_LAYER = Object.freeze({ name: 'CAM_MARKS', color: '#16B8A3' });
 
 // The folder of the last successful export, with its security-scoped
 // bookmark on sandboxed macOS builds. "Open folder" can only open this one,
@@ -72,6 +75,7 @@ function processSheets({
     includeSheetOutline,
     joinConnectedLinework,
     removeSharedEdges,
+    marks, // { markText, markCount, markHeight, markStyle } as set now, not when nested
     sharedEdgesOnly = false,
     camPreview = false,
     layerView = false,
@@ -98,6 +102,7 @@ function processSheets({
       }
       if (typeof joinConnectedLinework === 'boolean') exportSettings.joinConnectedLinework = joinConnectedLinework;
       if (typeof removeSharedEdges === 'boolean') exportSettings.removeSharedEdges = removeSharedEdges;
+      if (marks) Object.assign(exportSettings, normalizeSettings({ ...exportSettings, ...marks }));
 
       const RAD = Math.PI / 180;
       const DEG = 180 / Math.PI;
@@ -524,8 +529,6 @@ function processSheets({
           for (const { name, color, aci } of exportItem?.layers || []) {
             addLayer(name, color, Number.isInteger(aci) && aci > 0 && aci <= 255 ? aci : undefined);
           }
-          const engravingLayer = getEngravingLayer(item);
-          if (engravingLayer) addLayer(engravingLayer.name, engravingLayer.color);
         });
 
         return [...layerMap.values()];
@@ -577,9 +580,14 @@ function processSheets({
       }
 
       function labelForItem(item) {
+        // Without the quantity tag of the file name, as in the DXF preview.
+        if (item?.export?.part_label) return item.export.part_label;
         const sourceName = item?.export?.source_name || item?.dxf || '';
         return path.basename(String(sourceName)).replace(/\.dxf$/i, '');
       }
+      // Every part name of the job: a short label must tell its part from all.
+      const partNames = [...new Set([...Object.values(exportItems || {}).map(entry => ({ export: entry })), ...Object.values(globalItemsById)]
+        .map(labelForItem).filter(Boolean))];
 
       function bboxFromPolygon(points) {
         if (!Array.isArray(points) || !points.length) return null;
@@ -594,6 +602,7 @@ function processSheets({
       }
 
       const OUTLINE_FONT = {
+        '.': [[[0.42,0.76],[0.58,0.76],[0.58,0.92],[0.42,0.92]]],
         '0': [
           [[0.22,0.08],[0.78,0.08],[0.92,0.22],[0.92,0.78],[0.78,0.92],[0.22,0.92],[0.08,0.78],[0.08,0.22]],
           [[0.34,0.26],[0.66,0.26],[0.74,0.34],[0.74,0.66],[0.66,0.74],[0.34,0.74],[0.26,0.66],[0.26,0.34]],
@@ -728,6 +737,7 @@ function processSheets({
       };
 
       const STROKE_FONT = {
+        ...EXTRA_STROKES,
         '0': [[[0.1,0.1],[0.9,0.1]], [[0.9,0.1],[0.9,0.9]], [[0.9,0.9],[0.1,0.9]], [[0.1,0.9],[0.1,0.1]]],
         '1': [[[0.5,0.1],[0.5,0.9]], [[0.35,0.25],[0.5,0.1]], [[0.35,0.9],[0.65,0.9]]],
         '2': [[[0.1,0.2],[0.3,0.1]], [[0.3,0.1],[0.7,0.1]], [[0.7,0.1],[0.9,0.25]], [[0.9,0.25],[0.9,0.45]], [[0.9,0.45],[0.1,0.9]], [[0.1,0.9],[0.9,0.9]]],
@@ -771,29 +781,28 @@ function processSheets({
 
       // Placed parts whose label didn't fit even at the smallest letter size;
       // the export dialog reports them ("2 parts too small to engrave").
-      let unlabeledCount = 0;
+      let unlabeledCount = 0, unwritableCount = 0;
 
       // The label is laid out on the part as drawn, exactly as the DXF preview
       // shows it, then moved onto the sheet with the part. So every copy has
       // its label in the same place and size as the preview, whatever the
       // nesting rotation; a label that would then read upside down is turned
       // 180° about its own centre (the text box is symmetric, so it still fits).
-      function buildStrokeLabelEntities(text, layerName, { sourcePolygon, sourceHoles = [], rotation = 0, tx = 0, ty = 0 }, height) {
-        // Apply the style-driven text transform before layout so the
-        // engraving sizing reflects the actual rendered characters even when
-        // the user chose one of the first/last-N-character modes.
-        const engravedText = height ? text : engravingLabelText(text, exportSettings.engravingStyle);
-        if (!engravedText) return [];
-        const partLayout = layoutEngravingLabel({
-          text: engravedText,
+      // Null when it doesn't fit.
+      function buildLabel(part) {
+        const { sourcePolygon, sourceHoles = [], rotation = 0, tx = 0, ty = 0, labelLayer } = part;
+        const partLayout = layoutPartLabel({
+          mode: exportSettings.markText,
+          count: exportSettings.markCount,
+          height: exportSettings.markHeight,
+          name: part.label,
+          number: part.sourceIndex + 1,
+          names: partNames,
           outerPolygon: sourcePolygon,
           holes: sourceHoles,
-          ...(height ? { minCharHeight: height, maxCharHeight: height } : {}),
         });
-        if (!partLayout) {
-          unlabeledCount++;
-          return [];
-        }
+        if (!partLayout) return null;
+        const layerName = labelLayer.name;
         const place = point => transformPoint(point, rotation, tx, ty);
         const centre = place(partLayout.center);
         const start = place(partLayout.point(0, 0));
@@ -811,9 +820,8 @@ function processSheets({
 
         const { chars, charH, charW } = layout;
         const entities = [];
-        // Content-truncating modes affect what text is engraved, not how each
-        // glyph is drawn — they all render as simple single-line strokes.
-        const style = engravingVisualStyle(exportSettings.engravingStyle);
+        // Letters without an outline would look odd between outlined ones.
+        const style = chars.every(ch => OUTLINE_FONT[ch]) ? exportSettings.markStyle : 'simple';
         // Glyph points are in a unit box (y down); the layout places the text
         // box, which may be turned to fit the part, on the sheet.
         const glyphPoint = (point, ox) => {
@@ -853,7 +861,29 @@ function processSheets({
           });
         });
 
-        return entities;
+        return { entities, repeats: !!partLayout.repeats, shortened: !!partLayout.shortened };
+      }
+
+      // The labels of a sheet as records like its linework, and how it went.
+      function labelSheet(parts) {
+        const records = [], // parts by source index, but for the number of marks
+          info = { marks: 0, unmarked: [], unwritable: [], repeats: [], shortened: [] };
+        if (exportSettings.markText === 'off') return { records, info };
+        parts.forEach((part, owner) => {
+          const label = part.placedPolygon?.length && buildLabel(part);
+          if (!label) {
+            info.unmarked.push(part.sourceIndex);
+            if (!labelTexts(exportSettings.markText, part.label, part.sourceIndex + 1, partNames, exportSettings.markCount).length) info.unwritable.push(part.sourceIndex);
+            return;
+          }
+          info.marks++;
+          if (label.repeats) info.repeats.push(part.sourceIndex);
+          if (label.shortened) info.shortened.push(part.sourceIndex);
+          for (const entity of label.entities) {
+            records.push({ entity: { ...entity, svgColor: part.svgColor }, owner, engravingLayer: entity.layer, rotation: 0, tx: 0, ty: 0 });
+          }
+        });
+        return { records, info };
       }
 
       function writeEntity(lines, entity, rotation, tx, ty, emitDebug, nextHandle, ownerHandle, onHandle) {
@@ -1170,7 +1200,6 @@ function processSheets({
 
       function buildDXF(
         sheetEntities,
-        engravings,
         layerDefs,
         emitDebug,
         sheetFrame = null,
@@ -1409,19 +1438,6 @@ function processSheets({
         sheetEntities.forEach(({ entity, rotation, tx, ty }) => {
           emit(entity, entity.svgColor, rotation, tx, ty);
         });
-        engravings.forEach(engraving => {
-          if (engraving.engravingLayer && engraving.placedPolygon?.length) {
-            const labelEntities = buildStrokeLabelEntities(
-              engraving.label,
-              engraving.engravingLayer,
-              engraving,
-            );
-            labelEntities.forEach(entity => {
-              emit(entity, engraving.svgColor);
-            });
-          }
-        });
-
         L('0'); L('ENDSEC');
 
         const namedObjHandle = nextHandle();
@@ -1541,12 +1557,15 @@ function processSheets({
             Math.abs(transformed[0][0] - transformed[transformed.length - 1][0]) < 0.01 &&
             Math.abs(transformed[0][1] - transformed[transformed.length - 1][1]) < 0.01
             ? transformed.slice(0, -1) : transformed;
-          // The part as drawn, for its label (see buildStrokeLabelEntities).
+          // The part as drawn, for its label (see buildLabel).
           const closesOnItself = sourcePolygon.length > 3
             && Math.abs(sourcePolygon[0][0] - sourcePolygon[sourcePolygon.length - 1][0]) < 0.01
             && Math.abs(sourcePolygon[0][1] - sourcePolygon[sourcePolygon.length - 1][1]) < 0.01;
-          const labelLayer = getEngravingLayer(item);
-          const engravingLayer = labelLayer?.name || null;
+          const engravingNames = engravingLayerNames(exportItem?.layers, exportSettings.engravingLayer, strip.layers);
+          const engravingLayer = engravingNames[0] || null;
+          // The machine's layer for marks takes the labels, whatever they are
+          // drawn on here.
+          const labelLayer = (!layerPlan.marks && getEngravingLayer(item)) || MARK_LAYER;
           engravings.push({
             copyKey: exportItem?.source_file_id != null && exportItem.source_shape_id != null
               ? JSON.stringify([exportItem.source_file_id, exportItem.source_shape_id])
@@ -1559,8 +1578,8 @@ function processSheets({
             sourcePolygon: closesOnItself ? sourcePolygon.slice(0, -1) : sourcePolygon,
             sourceHoles: Array.isArray(item.export?.holes) ? item.export.holes : [],
             placedPolygon: pts,
-            engravingLayer,
-            svgColor: asSvg && sourceColor({}, labelLayer),
+            labelLayer,
+            svgColor: labelLayer === MARK_LAYER ? MARK_LAYER.color : asSvg && sourceColor({}, labelLayer),
             label: labelForItem(item),
           });
           let rawEntities = (item.export?.entities || []).filter(isRenderableExportEntity);
@@ -1570,7 +1589,7 @@ function processSheets({
               ...entity, svgColor: sourceColor(entity, layers.get(entity.layer || '0')),
             }));
           }
-          const edgeMetadata = { owner, outerContour: pts, engravingLayer };
+          const edgeMetadata = { owner, outerContour: pts, engravingLayer, engravingNames };
           const drawn = rawEntities.length > 0;
           rawEntities = layerPlan.tag(rawEntities, exportItem?.entities, engravings.at(-1), { ...edgeMetadata, rotation, tx, ty }, exportItem?.layers);
           const entities = asNce || exportSettings.joinConnectedLinework || cam?.bridgeGroup || (cam?.leadType !== 'none' && cam?.leadLength > 0)
@@ -1615,7 +1634,7 @@ function processSheets({
             renderable_entity_count: entities.length,
             polygon_point_count: Array.isArray(sourcePolygon) ? sourcePolygon.length : 0,
             used_fallback_polygon: usedFallback,
-            engraving_layer: getEngravingLayer(item)?.name || null,
+            engraving_layer: engravingLayer,
             label: labelForItem(item),
             rotation,
             raw_translation: [rawTx, rawTy],
@@ -1628,7 +1647,7 @@ function processSheets({
         if (layerView && complete && sheetFrame) {
           const all = layerPlan.allRecords();
           const drawnAs = [];
-          const svg = dxfToSvg(buildDXF(all, [], collectLayerDefs(parts), { emitted: {}, skipped: [] }, sheetFrame, false),
+          const svg = dxfToSvg(buildDXF(all, collectLayerDefs(parts), { emitted: {}, skipped: [] }, sheetFrame, false),
             sheetFrame, null, index => { drawnAs.push(all[index]); });
           view = { svg, lines: layerPlan.lines(drawnAs) };
         }
@@ -1665,19 +1684,17 @@ function processSheets({
         // Without CAM settings a file still gets the safe cutting order. An
         // estimate does not depend on it.
         const planned = cam || preview || (!estimateOnly && complete && sheetFrame);
-        const plan = planned && planSheet(sheetEntities, engravings, sheetFrame, cam || {}, transformPoint, buildStrokeLabelEntities);
+        // An estimate needs the labels only for the time of the layer they are on.
+        const labels = labelSheet(!estimateOnly || preview || layerPlan.marks ? engravings : []);
+        unwritableCount += labels.info.unwritable.length;
+        unlabeledCount += labels.info.unmarked.length - labels.info.unwritable.length;
+        const plan = planned && planSheet(sheetEntities, engravings, sheetFrame, cam || {}, transformPoint, labels.records);
         if (plan) {
           sheetEntities = plan.records;
           skippedLeads += plan.info.requestedLeads - plan.info.leads.length;
           skippedTabs += plan.info.requestedTabs - plan.info.tabs.length;
-        }
-        // Generated labels belong to the layer for labels, if there is one.
-        let labels = plan?.replaceLabels ? [] : engravings;
-        if (layerPlan.marks || asNce) {
-          sheetEntities.push(...labels.flatMap(part => (part.engravingLayer && part.placedPolygon?.length
-            ? buildStrokeLabelEntities(part.label, part.engravingLayer, part) : [])
-            .map(entity => ({ entity: { ...entity, svgColor: part.svgColor }, owner: engravings.indexOf(part), engravingLayer: part.engravingLayer, rotation: 0, tx: 0, ty: 0 }))));
-          labels = [];
+        } else {
+          sheetEntities.push(...labels.records);
         }
         sheetEntities = layerPlan.expand(sheetEntities);
         if (estimateOnly && !preview) {
@@ -1698,11 +1715,11 @@ function processSheets({
         let layerDefs = includeSheetOutline
           ? ensureLayerDef(collectLayerDefs(parts), SHEET_BOUNDARY_LAYER)
           : collectLayerDefs(parts);
-        for (const layer of [...plan?.layers || [], ...layerPlan.defs(sheetEntities)]) layerDefs = ensureLayerDef(layerDefs, layer);
+        const labelLayers = layerPlan.marks || !labels.records.length ? [] : engravings.map(part => part.labelLayer);
+        for (const layer of [...plan?.layers || [], ...labelLayers, ...layerPlan.defs(sheetEntities)]) layerDefs = ensureLayerDef(layerDefs, layer);
         const svgColorsByHandle = asSvg ? new Map() : null;
         const dxf = buildDXF(
           sheetEntities,
-          labels,
           layerDefs,
           emitDebug,
           sheetFrame,
@@ -1715,7 +1732,7 @@ function processSheets({
           const spots = labelSpots(engravings);
           const order = info.order.map(part => ({ ...part, spot: spots[part.owner] }));
           // What each element of the drawing is: the file holds the sheet
-          // outline, then the part linework, then the generated labels.
+          // outline, then the linework and labels in cutting order.
           // `cuts` lists per part the elements that free it, a neighbour's
           // included when that one cuts an edge for both.
           const layerColors = new Map((strip.layers || []).map(layer => [layer.id, layer.color]));
@@ -1730,7 +1747,7 @@ function processSheets({
           const joinedWith = owner => info.bridged?.find(members => members.includes(owner)) || [owner];
           const cuts = engravings.map(({ sourceIndex }, owner) => ({ sourceIndex,
             elements: [...joinedWith(owner), ...sharedOwners.get(owner) || []].flatMap(id => drawnBy[id] || []) }));
-          return { success: true, plan: { ...info, order, length: sheetCutLength(sheetEntities), svg, kinds, colors, cuts } };
+          return { success: true, plan: { ...info, ...labels.info, order, length: sheetCutLength(sheetEntities), svg, kinds, colors, cuts } };
         }
         const fileBase = exportSheetFileBase(strip, exportIndex);
         const outPath = path.join(outputDir, `${fileBase}.${asSvg ? 'svg' : 'dxf'}`);
@@ -1770,7 +1787,7 @@ function processSheets({
       fileCount += nceFiles.length;
       if (sharedLengths) return { success: true, sharedLengths, sharedSegments, sharedGaps };
       return estimateOnly ? { success: true, lengths, pierces, runs, view }
-        : { success: true, fileCount, outputDir, unlabeledCount, skippedLeads, skippedTabs, leftOut: [...leftOut] };
+        : { success: true, fileCount, outputDir, unlabeledCount, unwritableCount, skippedLeads, skippedTabs, leftOut: [...leftOut] };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code, errorDetails: err.details };
     }

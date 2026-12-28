@@ -138,7 +138,7 @@ mod.exports.registerExportDxfIpc();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nest-engraving-fit-'));
   try {
     const strip = rect(30, 300);
-    const tiny = rect(15, 15);
+    const tiny = rect(5, 5);
     const wide = rect(300, 60);
     const inputPath = path.join(dir, 'input.json');
     const jsonPath = path.join(dir, 'sheet.json');
