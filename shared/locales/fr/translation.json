@@ -747,6 +747,7 @@
     "stopping": "Arrêt en cours · préparation du meilleur placement…",
     "stoppedReady": "Arrêté · meilleur placement prêt à être exporté",
     "stoppedEarly": "Arrêté avant qu’un placement exportable soit disponible",
+    "stoppedPartial": "Arrêté avant la fin · pièces non placées : {{value}}",
     "stopUnavailable": "Cette version ne peut pas arrêter le moteur d'imbrication en toute sécurité.",
     "stopFailed": "La demande d'arrêt a échoué.",
     "stopFinalizationFailed": "Le placement arrêté n'a pas pu être préparé pour l'exportation.",

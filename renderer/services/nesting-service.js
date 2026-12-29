@@ -38,6 +38,8 @@
       let optimizingAnnounced = false;
       // This run's sheets on hand, shown before the engine's sheets.
       let stockStrips = [];
+      // Those sheets as a result of their own, should Stop end the run after them.
+      let stockPlan = null;
       const MAX_COMPLETED_FINALIZATION_POLLS = 8;
       const STOP_FINALIZATION_POLL_MS = 250;
       const MAX_STOP_FINALIZATION_POLLS = 300;
@@ -420,6 +422,10 @@
         clearInterval(nestInterval);
         nestInterval = null;
         activeSparrowRunId = null;
+        if (!finalSummaryReady && stockPlan) {
+          finishStockPlan(stockPlan.filled, stockPlan.notPlaced);
+          return result;
+        }
         setStatus(finalSummaryReady ? 'done' : 'idle');
         if (!finalSummaryReady) discardStockPreview();
         setNestStatsTone(finalSummaryReady ? '' : 'warning');
@@ -494,12 +500,16 @@
       showNestResult(0);
       if (notPlaced > 0) {
         setNestStatsTone('warning');
-        dom.nestStats.textContent = t('stock.notPlaced', { count: notPlaced });
+        dom.nestStats.textContent = sparrowRunAborted ? t('nesting.stoppedPartial', { value: notPlaced })
+          : t('stock.notPlaced', { count: notPlaced });
         dom.nestStats.title = '';
+      } else if (sparrowRunAborted) {
+        dom.nestStats.title = `${t('nesting.stoppedReady')}\n${dom.nestStats.textContent}`;
       }
     }
 
     function finishStartupCancellation() {
+      if (stockPlan) { finishStockPlan(stockPlan.filled, stockPlan.notPlaced); return; }
       activeSparrowRunId = null;
       setStatus('idle');
       discardStockPreview();
@@ -618,6 +628,7 @@
         state.nestStockItems = null;
         state.activeStripIndex = 0;
         stockStrips = [];
+        stockPlan = null;
         completedFinalizationPolls = 0;
         syncExportButton();
 
@@ -693,7 +704,8 @@
             dom.nestStats.textContent = t('stock.filling');
           }
           const filled = filling ? await filling : null;
-          if (sparrowRunAborted) { finishStartupCancellation(); return; }
+          // After Stop this is the best layout so far, if there is one.
+          if (sparrowRunAborted && !filled?.strips?.length) { finishStartupCancellation(); return; }
           if (filled) {
             const hasAutomatic = !!exported.payload?.sheets?.length;
             const source = exported.payload.items;
@@ -714,10 +726,11 @@
               ]);
               originalExports = state.lastPlacementExportItems;
             }
-            if (!rest.length || !hasAutomatic) {
-              finishStockPlan(filled, hasAutomatic ? 0 : notPlaced);
+            if (!rest.length || !hasAutomatic || sparrowRunAborted) {
+              finishStockPlan(filled, notPlaced);
               return;
             }
+            if (stockStrips.length) stockPlan = { filled, notPlaced };
             if (stockStrips.length) {
               exported = { ...exported, payload: { ...exported.payload,
                 items: rest.map(({ item, demand }, id) => ({ ...item, id, demand })),

@@ -733,6 +733,7 @@
     "stopping": "Wird angehalten · beste Anordnung wird vorbereitet…",
     "stoppedReady": "Angehalten · beste Anordnung ist zum Export bereit",
     "stoppedEarly": "Angehalten, bevor eine exportierbare Anordnung verfügbar war",
+    "stoppedPartial": "Vorzeitig angehalten · nicht platzierte Teile: {{value}}",
     "stopUnavailable": "Diese Version kann das Verschachtelungsmodul nicht sicher anhalten.",
     "stopFailed": "Die Verschachtelung konnte nicht angehalten werden.",
     "stopFinalizationFailed": "Die angehaltene Anordnung konnte nicht für den Export vorbereitet werden.",

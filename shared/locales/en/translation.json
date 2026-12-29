@@ -733,6 +733,7 @@
     "stopping": "Stopping · preparing best placement…",
     "stoppedReady": "Stopped · best placement ready to export",
     "stoppedEarly": "Stopped before an exportable placement was ready",
+    "stoppedPartial": "Stopped early · parts not placed: {{value}}",
     "stopUnavailable": "This build cannot stop the nesting engine safely.",
     "stopFailed": "The stop request failed.",
     "stopFinalizationFailed": "The stopped placement could not be prepared for export.",

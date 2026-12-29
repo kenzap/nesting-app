@@ -143,7 +143,8 @@ async function fillStock({ sheets, payload, spacing = 0, margin = 0, timeLimitSe
         timeLimitMs: Math.min(20000, deadline - Date.now()),
       });
       // Nothing more fits on this sheet: its other copies won't take any either.
-      if (!placements.length || isCancelled()) break;
+      // After Stop, what is on this sheet stays; the loops above start no other.
+      if (!placements.length) break;
       if (onProgress && snapshot?.strip.item_count !== placements.length) preview(placements);
       saveStrip(sheet, placements, snapshot);
     }

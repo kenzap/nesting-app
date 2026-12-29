@@ -747,6 +747,7 @@
     "stopping": "Parando · preparando o melhor posicionamento…",
     "stoppedReady": "Parado · melhor posicionamento pronto para exportação",
     "stoppedEarly": "Interrompido antes que um posicionamento exportável estivesse disponível",
+    "stoppedPartial": "Interrompido antes do fim · peças não posicionadas: {{value}}",
     "stopUnavailable": "Esta versão não pode parar o mecanismo de nesting com segurança.",
     "stopFailed": "Não foi possível interromper o nesting.",
     "stopFinalizationFailed": "O posicionamento interrompido não pôde ser preparado para exportação.",

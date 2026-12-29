@@ -733,6 +733,7 @@
     "stopping": "停止中・最適配置の準備中…",
     "stoppedReady": "停止しました · 最適な配置を書き出せます",
     "stoppedEarly": "書き出し可能な配置が準備される前に停止しました",
+    "stoppedPartial": "途中で停止 · 未配置の部品: {{value}}",
     "stopUnavailable": "このバージョンではネスティングエンジンを安全に停止できません。",
     "stopFailed": "ネスティングを停止できませんでした。",
     "stopFinalizationFailed": "停止した配置はエクスポートの準備ができませんでした。",

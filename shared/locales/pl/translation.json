@@ -761,6 +761,7 @@
     "stopping": "Zatrzymywanie · przygotowywanie najlepszego układu…",
     "stoppedReady": "Zatrzymano · najlepszy układ jest gotowy do eksportu",
     "stoppedEarly": "Zatrzymano przed przygotowaniem układu do eksportu",
+    "stoppedPartial": "Zatrzymano wcześniej · nierozmieszczone części: {{value}}",
     "stopUnavailable": "Ta wersja nie może bezpiecznie zatrzymać mechanizmu rozkładu.",
     "stopFailed": "Żądanie zatrzymania nie powiodło się.",
     "stopFinalizationFailed": "Nie udało się przygotować zatrzymanego układu do eksportu.",

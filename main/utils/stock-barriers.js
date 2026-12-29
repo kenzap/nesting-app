@@ -73,6 +73,9 @@ function decodePlan(sheets, slots, items, sheetMargin) {
   });
 }
 
+// How long the engine may take to hand over its best layout after Stop.
+const STOP_GRACE_MS = 15000;
+
 async function runStockBarriers({ directory, executable, slots, items, margin, spacing, seconds, settings, isCancelled, onStarted, preview }) {
   const input = path.join(directory, 'stock-barriers.json');
   // DXF stock uses the material outline as drawn, not the rectangular inset.
@@ -93,7 +96,8 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
     ...(autoStart >= 0 ? { stock_auto_start: autoStart } : {}),
     ...(shapes.length ? { stock_masks: masks, stock_shapes: shapes } : {}),
   }));
-  const args = ['--stock-barriers', '-i', input, '--global-time', String(seconds),
+  const stopFile = path.join(directory, 'stop-requested');
+  const args = ['--stock-barriers', '-i', input, '--stop-file', stopFile, '--global-time', String(seconds),
     '--min-item-separation', String(spacing), '--workers', String(Math.max(1, Math.trunc(Number(settings.workers) || 3))),
     '--rng-seed', String(Number.isFinite(settings.rngSeed) ? Math.trunc(settings.rngSeed) : 42)];
   if (settings.earlyStopping) args.push('--early-termination');
@@ -111,13 +115,13 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
   child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
   const lines = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
   lines.on('line', line => {
-    if (!line.startsWith('STOCK ') || failure || isCancelled()) return;
+    if (!line.startsWith('STOCK ') || failure) return;
     let frame;
     try {
       frame = JSON.parse(line.slice(6));
       const plan = decodePlan(frame.sheets, slots, items, margin);
       if (frame.final) final = plan;
-      else preview?.(plan);
+      else if (!isCancelled()) preview?.(plan);
     } catch (error) {
       // Discard a trial that fails the original-coordinate checks without
       // interrupting the solver. Never relax validation of the final result.
@@ -126,7 +130,18 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
       child.kill();
     }
   });
-  const cancel = setInterval(() => { if (isCancelled()) child.kill(); }, 100);
+  // Stop: the engine finishes with the best layout it has.
+  let grace;
+  const cancel = setInterval(() => {
+    if (!isCancelled()) return;
+    clearInterval(cancel);
+    try {
+      fs.writeFileSync(stopFile, 'stop\n');
+      grace = setTimeout(() => child.kill('SIGKILL'), STOP_GRACE_MS);
+    } catch {
+      child.kill();
+    }
+  }, 100);
   // Favor shared edges closes gaps for up to half the time limit, 30 s at most.
   const finishing = args.includes('--favor-shared-edges') ? Math.min(30, seconds / 2) : 0;
   const timeout = setTimeout(() => child.kill('SIGKILL'), (seconds + finishing + 15) * 1000);
@@ -135,12 +150,14 @@ async function runStockBarriers({ directory, executable, slots, items, margin, s
       child.once('error', reject);
       child.once('close', resolve);
     });
-    if (isCancelled()) return [];
+    // Stopped before there was any layout.
+    if (isCancelled() && !final) return [];
     if (failure) throw failure;
     if (code !== 0 || !final) throw new Error(stderr || 'Stock barrier optimization failed');
     return final;
   } finally {
     clearInterval(cancel);
+    clearTimeout(grace);
     clearTimeout(timeout);
     lines.close();
   }

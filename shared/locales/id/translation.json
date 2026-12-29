@@ -733,6 +733,7 @@
     "stopping": "Menghentikan · menyiapkan penempatan terbaik…",
     "stoppedReady": "Dihentikan · penempatan terbaik siap diekspor",
     "stoppedEarly": "Dihentikan sebelum penempatan yang dapat diekspor siap",
+    "stoppedPartial": "Dihentikan lebih awal · komponen belum ditempatkan: {{value}}",
     "stopUnavailable": "Versi ini tidak dapat menghentikan mesin nesting dengan aman.",
     "stopFailed": "Nesting tidak dapat dihentikan.",
     "stopFinalizationFailed": "Penempatan yang dihentikan tidak dapat dipersiapkan untuk ekspor.",

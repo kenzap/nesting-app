@@ -70,7 +70,7 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
 }
 
 (async () => {
-  for (const end of ['done', 'stop', 'error', 'automatic', 'stopHandoff']) {
+  for (const end of ['done', 'stop', 'stopLayout', 'stopPart', 'error', 'automatic', 'stopHandoff']) {
     const { state, dom, calls, sheetStock, window } = setup({ automatic: end === 'automatic' || end === 'stopHandoff' });
     let finish, progress;
     sheetStock.fill = (_, options) => new Promise(resolve => {
@@ -103,7 +103,7 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
     assert.equal(state.activeStripIndex, 0);
     progress({ is_preview: true, strips: [frame(0, 2), frame(1, 2)] });
     assert.equal(calls.events.length, 4, 'preview updates never restart the clock');
-    if (end === 'stop') {
+    if (end.startsWith('stop') && end !== 'stopHandoff') {
       await dom.stopBtn.click();
       progress({ phase: 'stock-started', budget });
       assert.equal(calls.events.at(-1), 'nest-run-stopping');
@@ -112,15 +112,24 @@ function setup({ automatic = true, used = {}, strips = [{ stock_id: 's1', item_c
     }
     const strips = [0, 1].map(index => ({ index, stock_id: 's1', item_count: 2 }));
     if (end === 'stopHandoff') window.electronAPI.pollSparrow = async () => ({ success: true, status: 'running' });
-    finish(end === 'error' ? Promise.reject(new Error('fill failed')) : { strips, used: { 0: 4 } });
+    finish(end === 'error' ? Promise.reject(new Error('fill failed')) : end === 'stop' ? { strips: [], used: {} }
+      : { strips, used: end === 'stopPart' ? { 0: 3 } : { 0: 4, ...(end === 'stopLayout' ? { 1: items()[1].demand } : {}) } });
     await run;
     if (end === 'stopHandoff') {
       assert.equal(state.nestResult.is_preview, true);
       window.setTimeout = setImmediate;
       window.electronAPI.pollSparrow = async () => ({ success: true, status: 'stopped' });
       await dom.stopBtn.click();
-      assert.equal(state.nestResult, null);
-      assert.equal(state.status, 'idle');
+      assert.equal(state.status, 'done', 'the finished sheets on hand stay when the automatic sheets are stopped');
+      assert.equal(state.nestResult.strips.length, 2);
+      assert.ok(!state.nestResult.is_preview && state.nestResult.strips.every(s => s.stock_id && !s.is_preview));
+      assert.match(dom.nestStats.textContent, /stoppedPartial/);
+    } else if (end === 'stopLayout' || end === 'stopPart') {
+      assert.equal(state.status, 'done', 'Stop keeps the best layout so far');
+      assert.equal(state.nestResult.strips.length, 2);
+      assert.ok(!state.nestResult.is_preview, 'and it can be exported');
+      assert.equal(dom.stopBtn.disabled, true);
+      assert.equal(/stoppedPartial/.test(dom.nestStats.textContent || ''), end === 'stopPart', 'missing parts are named');
     } else if (end === 'stop' || end === 'error') {
       assert.equal(state.nestResult, null);
       assert.deepEqual(Object.keys(state.lastPlacementExportItems), ['0', '1']);

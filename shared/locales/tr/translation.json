@@ -733,6 +733,7 @@
     "stopping": "Durduruluyor · en iyi yerleşim hazırlanıyor…",
     "stoppedReady": "Durduruldu · en iyi yerleşim dışa aktarmaya hazır",
     "stoppedEarly": "Dışa aktarılabilir bir yerleşim hazır olmadan durduruldu",
+    "stoppedPartial": "Erken durduruldu · yerleştirilmeyen parça: {{value}}",
     "stopUnavailable": "Bu sürüm yerleşim motorunu güvenli şekilde durduramıyor.",
     "stopFailed": "Durdurma isteği başarısız oldu.",
     "stopFinalizationFailed": "Durdurulan yerleşim dışa aktarma için hazırlanamadı.",

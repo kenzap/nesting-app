@@ -747,6 +747,7 @@
     "stopping": "Deteniendo · preparando la mejor disposición…",
     "stoppedReady": "Detenido · la mejor disposición está lista para exportar",
     "stoppedEarly": "Se detuvo antes de que hubiera una disposición exportable",
+    "stoppedPartial": "Detenido antes de tiempo · piezas sin colocar: {{value}}",
     "stopUnavailable": "Esta versión no puede detener el motor de anidado de forma segura.",
     "stopFailed": "No se pudo detener el anidado.",
     "stopFinalizationFailed": "No se pudo preparar la disposición detenida para exportarla.",

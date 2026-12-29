@@ -747,6 +747,7 @@
     "stopping": "Interruzione · preparazione del miglior posizionamento…",
     "stoppedReady": "Interrotto · il miglior posizionamento è pronto per l'esportazione",
     "stoppedEarly": "Interrotto prima che fosse disponibile un posizionamento esportabile",
+    "stoppedPartial": "Interrotto in anticipo · pezzi non posizionati: {{value}}",
     "stopUnavailable": "Questa versione non può arrestare il motore di nesting in sicurezza.",
     "stopFailed": "La richiesta di interruzione non è riuscita.",
     "stopFinalizationFailed": "Impossibile preparare il posizionamento interrotto per l'esportazione.",

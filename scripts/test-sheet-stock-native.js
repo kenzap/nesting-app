@@ -245,12 +245,20 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
     });
     assert.ok(updates.some(u => u.time >= 500 && u.svg !== updates[0].svg), 'live geometry after initial construction');
     assert.deepEqual(timed.used, { 0: 6, 1: 10 });
+    // Stop keeps the best layout so far, and does not wait for the time limit.
     let cancelled = false;
-    const stopped = await fillStock({ sheets: [sized], payload: { items, settings: {} }, timeLimitSeconds: 10 },
-      { executable: binary, supportsCutouts, isCancelled: () => cancelled, onProgress: () => { cancelled = true; } });
-    assert.ok(cancelled, 'the native solver published a live plan before stopping');
-    assert.deepEqual(stopped.strips, [], 'cancelling never commits preview sheets');
-    assert.deepEqual(stopped.used, {});
+    const began = Date.now();
+    const stopped = await fillStock({ sheets: stockSheets, timeLimitSeconds: 30,
+      payload: { items: demand, settings: { exactFitAssist: true, workers: 3 } } }, {
+      executable: binary, supportsCutouts, isCancelled: () => cancelled,
+      onProgress: () => setTimeout(() => { cancelled = true; }, 700),
+    });
+    assert.ok(cancelled && Date.now() - began < 12000, 'stopped long before the limit');
+    assert.deepEqual(stopped.used, { 0: 6, 1: 10 });
+    assert.ok(stopped.strips.length && stopped.strips.every(s => !s.is_preview && fs.existsSync(s.json_path)), 'ready to export');
+    const early = await fillStock({ sheets: [sized], payload: { items, settings: {} }, timeLimitSeconds: 10 },
+      { executable: binary, supportsCutouts, isCancelled: () => true });
+    assert.deepEqual([early.strips, early.used], [[], {}], 'nothing to keep before the engine starts');
     console.log('Variable stock barriers: exact fits, margins, spacing, skipped slots, quantity and partial plans passed.');
   }
   console.log('Sheet stock native: sheets by size and from DXF filled on the material.');

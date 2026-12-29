@@ -733,6 +733,7 @@
     "stopping": "正在停止 · 准备最佳排布结果…",
     "stoppedReady": "已停止 · 最佳排布结果可供导出",
     "stoppedEarly": "已在可导出排布结果生成前停止",
+    "stoppedPartial": "已提前停止 · 未放置的零件：{{value}}",
     "stopUnavailable": "此版本无法安全停止排料引擎。",
     "stopFailed": "无法停止排料。",
     "stopFinalizationFailed": "停止的放置无法准备导出。",
