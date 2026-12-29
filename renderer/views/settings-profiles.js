@@ -30,7 +30,7 @@
   const MATERIAL = 'M1.5 5 8 2l6.5 3L8 8zM1.5 8 8 11l6.5-3M1.5 11 8 14l6.5-3';
   const MACHINE = 'M4.5 2h7v3.6L9 9H7L4.5 5.6zM4.5 5.6h7M8 11.4v2.8M4.9 11.8l-1.3 1.5M11.1 11.8l1.3 1.5';
 
-  function createEditor({ system, currency, refreshSearch, reveal, error, enhanceSelects, contactSupport, machinesChanged }) {
+  function createEditor({ system, currency, kerf = () => 0, refreshSearch, reveal, error, enhanceSelects, contactSupport, machinesChanged }) {
     const { COLORS, el, button, input, hint, display, fieldLabel, unitOf, choiceLabel, materialLabel, newMaterialForm } = root.NestProfileFields;
     const t = root.NestI18n.t;
     const byId = id => document.getElementById(id);
@@ -148,7 +148,7 @@
 
     function copyMachine(source) {
       change(() => {
-        const item = { ...source, id: uuid(), name: uniqueName(nameOf(source), draft.machines), materialIds: [...source.materialIds] };
+        const item = { ...source, id: uuid(), name: uniqueName(nameOf(source), draft.machines), materialIds: [...source.materialIds], ...(source.kerfs ? { kerfs: { ...source.kerfs } } : {}) };
         draft.machines.push(item);
         for (const layer of layersOf(source)) {
           const id = uuid();
@@ -218,7 +218,10 @@
       change(() => {
         draft.materials = draft.materials.filter(entry => entry !== item);
         draft.recipes = draft.recipes.filter(r => r.materialId !== item.id);
-        for (const owner of draft.machines) owner.materialIds = owner.materialIds.filter(id => id !== item.id);
+        for (const owner of draft.machines) {
+          owner.materialIds = owner.materialIds.filter(id => id !== item.id);
+          model.setKerf(owner, item.id, null);
+        }
         view = { page: 'material' };
       }, t('profiles.deleted', { name: label(item) }));
     }
@@ -238,6 +241,7 @@
         const own = new Set(layersOf(owner).map(layer => layer.id));
         root.NestNce.removePreset(draft, owner, id);
         owner.materialIds = owner.materialIds.filter(entry => entry !== id);
+        model.setKerf(owner, id, null);
         draft.recipes = draft.recipes.filter(r => r.materialId !== id || !own.has(r.layerId));
         show({ machineId: owner.id, sub: 'presets' });
       }, t('profiles.rowRemoved', { name: label(material(id)), machine: nameOf(owner) }));
@@ -438,6 +442,28 @@
       }
     }
 
+    // The kerf from Nesting counts for every material. Switched on, this one has
+    // its own, 0 included.
+    function kerfCard(item, entry) {
+      const own = Object.hasOwn(item.kerfs || {}, entry.id);
+      const toggle = el('input', '', { type: 'checkbox', checked: own, 'aria-label': t('profiles.kerfOverride'), onchange: () => {
+        typed();
+        model.setKerf(item, entry.id, toggle.checked ? kerf() : null);
+        render();
+        focus(`[data-profile-field="preset.${toggle.checked ? 'kerf' : 'kerfOverride'}"]`);
+      } });
+      toggle.dataset.profileField = 'preset.kerfOverride';
+      const general = root.NestUnits.formatLength(kerf(), { system: system(), metricPrecision: 3, imperialPrecision: 4 });
+      return group('', card(
+        el('div', 'setting-row', {}, el('span', 'setting-label', { text: t('profiles.kerfOverride') }), el('label', 'toggle', {}, toggle, el('span', 'toggle-track'))),
+        own && input({ model, scope: 'preset', key: 'kerf', line: true, value: item.kerfs[entry.id], system: system(), fallback: kerf(), set: value => {
+          typed();
+          model.setKerf(item, entry.id, value);
+          toggle.checked = value !== null; // an emptied field is the general kerf again
+        } }),
+        el('p', 'setting-hint', { text: own ? t(item.kerfBy === 'software' ? 'profiles.kerfSoftwareHint' : 'profiles.kerfHint') : t('profiles.kerfGeneral', { value: general }) })));
+    }
+
     // The values of one material: the file they are from, if any, then a line
     // for each layer.
     function presetPage(item, entry, source) {
@@ -452,6 +478,7 @@
           () => go({ machineId: item.id, sub: 'presets', materialId: entry.id, parameters: true })))
         : card(el('div', 'setting-row', {}, twoLines(t('nce.file'), t('nce.fileHint')),
           button('btn-secondary profile-small', t('nce.import'), event => importPreset(item, entry, event.currentTarget), { 'data-import': entry.id })))),
+      kerfCard(item, entry),
       group(t('profiles.layers'), card(layersOf(item).map(layer => {
         const link = source && recipe(entry.id, layer.id)?.native, { text, general } = valuesText(item, layer, entry.id);
         return button('setting-row profile-open' + (layer.enabled === 'no' ? ' is-off' : ''), null,
@@ -728,7 +755,7 @@
     }
 
     // Opens the place a value has to be corrected.
-    function showProblem({ scope, item, field, message }) {
+    function showProblem({ scope, item, materialId, field, message }) {
       if (!scope || !model.fields[scope][field]) return error(t('profiles.invalidValue'));
       if (scope === 'material') {
         reveal('material');
@@ -736,8 +763,8 @@
       } else {
         const layer = scope === 'recipe' ? draft.layers.find(entry => entry.id === item.layerId) : scope === 'layer' ? item : null;
         reveal('machine');
-        show({ machineId: layer ? layer.machineId : item.id, layerId: layer?.id, materialId: item.materialId,
-          sub: scope === 'recipe' ? 'presets' : layer ? 'layers' : model.fields.machine[field].group ? undefined : 'details' });
+        show({ machineId: layer ? layer.machineId : item.id, layerId: layer?.id, materialId: materialId ?? item.materialId,
+          sub: ['recipe', 'preset'].includes(scope) ? 'presets' : layer ? 'layers' : model.fields.machine[field].group ? undefined : 'details' });
       }
       render();
       focus(`[data-profile-field="${scope}.${field}"]`)?.setAttribute('aria-invalid', 'true');

@@ -10,7 +10,7 @@
       formatInputLength,
     } = globalScope.NestUnits;
     const settingsFields = dom.settingsFields;
-    const lengthSettingKeys = new Set(['partSpacing', 'sheetMargin']);
+    const lengthSettingKeys = new Set(['partSpacing', 'kerf', 'sheetMargin']);
     const measurementSystemField = settingsFields.find(field => field.dataset.settingKey === 'measurementSystem');
     const currencyField = settingsFields.find(field => field.dataset.settingKey === 'costCurrency');
     if (currencyField) {
@@ -24,6 +24,7 @@
     const strategyField = settingsFields.find(field => field.dataset.settingKey === 'multiSheetStrategy');
     const cutoutField = settingsFields.find(field => field.dataset.settingKey === 'allowCutoutNesting');
     const partSpacingField = settingsFields.find(field => field.dataset.settingKey === 'partSpacing');
+    const kerfField = settingsFields.find(field => field.dataset.settingKey === 'kerf');
     const t = globalScope.NestI18n.t;
     const devOnlyRows = Array.from(document.querySelectorAll('[data-dev-only-setting]'));
     let isDevBuild = false;
@@ -57,7 +58,7 @@
         return;
       }
       field.value = lengthSettingKeys.has(field.dataset.settingKey)
-        ? formatInputLength(value, unitSystem)
+        ? formatInputLength(value, unitSystem, field === kerfField ? { imperialPrecision: 5 } : {})
         : `${value}`;
       if (typeof field._syncCustomSelect === 'function') field._syncCustomSelect();
     }
@@ -99,6 +100,11 @@
       });
       settingsFields.forEach(field => {
         if (!lengthSettingKeys.has(field.dataset.settingKey)) return;
+        if (field === kerfField) {
+          field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.05';
+          field.max = dialogUnitSystem === 'imperial' ? '0.787' : '20';
+          return;
+        }
         field.step = dialogUnitSystem === 'imperial' ? '0.001' : '0.5';
         // Inches are typed to 0.001 but stepped by 0.01 with − / +.
         field.dataset.stepperStep = dialogUnitSystem === 'imperial' ? '0.01' : '';
@@ -122,6 +128,8 @@
       const cutoutHint = document.getElementById('cutoutUnavailableHint');
       if (cutoutHint) cutoutHint.hidden = state.supportsCutoutNesting !== false;
     }
+
+    const generalKerf = () => Number(kerfField && settingFieldValue(kerfField)) || 0;
 
     // Shared edges only exist where parts can touch, so any positive spacing
     // makes the option inert. Instead of greying it out with the reason buried
@@ -182,6 +190,7 @@
     const profiles = globalScope.NestSettingsProfiles?.createEditor({
       system: () => dialogUnitSystem,
       currency: () => currencyField?.value || '',
+      kerf: generalKerf,
       error: showError,
       enhanceSelects,
       contactSupport,

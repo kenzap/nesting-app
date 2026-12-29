@@ -23,7 +23,7 @@ function storage(dir) {
   assert.deepEqual(loadProfiles(dir), { ...library, revision: 1 });
   assert.equal(saveProfiles(dir, library).conflict, true);
   assert.throws(() => validate({ ...library, selectedMachineId: null }));
-  assert.throws(() => validate({ ...library, schemaVersion: 9 }));
+  assert.throws(() => validate({ ...library, schemaVersion: 10 }));
   assert.throws(() => validate({ ...library, machines: [machine, { ...machine, name: 'other' }] }));
   assert.throws(() => validate({ ...library, machines: [machine, newMachine('other', ' laser a ')] }));
   for (const patch of [{ name: ' ' }, { type: 'unknown' }, { controller: 'ruida' }, { lens: '' },
@@ -47,11 +47,11 @@ function storage(dir) {
   const legacy = { schemaVersion: 1, revision: 8, machines: [stored], selectedMachineId: machine.id };
   fs.writeFileSync(target, JSON.stringify(legacy));
   const migrated = loadProfiles(dir);
-  assert.equal(migrated.schemaVersion, 8);
+  assert.equal(migrated.schemaVersion, 9);
   assert.deepEqual(migrated.machines, [machine]);
   assert.equal(fs.readFileSync(target, 'utf8'), JSON.stringify(legacy));
   assert.equal(saveProfiles(dir, migrated).revision, 9);
-  assert.equal(JSON.parse(fs.readFileSync(target, 'utf8')).schemaVersion, 8);
+  assert.equal(JSON.parse(fs.readFileSync(target, 'utf8')).schemaVersion, 9);
   fs.writeFileSync(target, 'invalid');
   assert.throws(() => loadProfiles(dir));
   assert.throws(() => saveProfiles(dir, library));
@@ -132,7 +132,7 @@ function rules() {
   profiles.syncFields('machine', machine, machine);
   machine.materialIds = ['a'];
   const old = (id, operation, enabled = 'yes') => ({ id, name: id, machineId: 'm', operation, enabled, color: '#4285f4', priority: 3, index: null,
-    dxfLayer: '', ...(operation === 'cut' ? { compensation: '' } : {}) });
+    dxfLayer: '' });
   const library = profiles.readLibrary({ ...emptyLibrary(), schemaVersion: 4, selectedMachineId: 'm', machines: [machine],
     materials: [profiles.syncFields('material', { id: 'a', name: 'Steel' })],
     layers: [old('off', 'cut', 'no'), old('film', 'film'), old('first', 'cut'), old('second', 'cut')],
@@ -178,6 +178,44 @@ function rules() {
   }
 }
 
+// A machine has one kerf per material. Up to schema 8 each layer had one.
+function kerfs() {
+  const machine = newMachine('m', 'Laser');
+  machine.materialIds = ['a', 'b', 'c'];
+  const { kerfBy, ...old } = machine;
+  const layer = (id, operation) => ({ ...profiles.syncFields('layer', { id, name: id, machineId: 'm', operation }, machine), compensation: 'outside' });
+  const recipe = (materialId, layerId, parameters) => ({ materialId, layerId, parameters });
+  const library = profiles.readLibrary({ ...emptyLibrary(), schemaVersion: 8, selectedMachineId: 'm', machines: [old],
+    materials: ['a', 'b', 'c'].map(id => profiles.syncFields('material', { id, name: id })),
+    layers: [layer('fine', 'precision'), layer('main', 'cut')],
+    recipes: [recipe('a', 'fine', { kerf: 0.1 }), recipe('a', 'main', { kerf: 0.2, speed: 100 }), recipe('b', 'fine', { kerf: 0.3, speed: 5 }), recipe('c', 'main', { kerf: 0 })] });
+  const [item] = library.machines;
+  assert.deepEqual(item.kerfs, { a: 0.2, b: 0.3 });
+  assert.equal(item.kerfBy, 'kenzap');
+  assert.deepEqual(library.recipes, [recipe('a', 'main', { speed: 100 }), recipe('b', 'fine', { speed: 5 })]);
+  assert.ok(library.layers.every(l => !('compensation' in l)));
+  assert.deepEqual(profiles.kerfOf(library, 'a'), { width: 0.2, by: 'kenzap' });
+  assert.deepEqual(profiles.kerfOf(library, undefined), { width: 0, by: 'kenzap' });
+  assert.deepEqual(profiles.kerfOf(emptyLibrary(), 'a'), { width: 0, by: 'kenzap' });
+  item.kerfBy = 'software';
+  assert.equal(profiles.kerfOf(validate(library), 'b').by, 'software');
+  // The general kerf counts where a preset has none; 0 is a value of its own.
+  assert.equal(profiles.kerfOf(library, 'a', 0.4).width, 0.2);
+  assert.equal(profiles.kerfOf(library, 'c', 0.4).width, 0.4);
+  assert.equal(profiles.kerfOf(emptyLibrary(), undefined, 0.4).width, 0.4);
+  profiles.setKerf(item, 'a', 0);
+  assert.equal(profiles.kerfOf(validate(library), 'a', 0.4).width, 0);
+  profiles.setKerf(item, 'a', null);
+  profiles.setKerf(item, 'b', null);
+  assert.ok(!('kerfs' in item));
+  for (const bad of [{ a: -1 }, { a: NaN }, { a: null }, { a: 21 }, { a: '1' }, { x: 1 }, [], null]) {
+    assert.throws(() => validate({ ...library, machines: [{ ...item, kerfs: bad }] }));
+  }
+  assert.throws(() => validate({ ...library, machines: [{ ...item, kerfBy: '' }] }));
+  profiles.setKerf(item, 'a', NaN);
+  assert.deepEqual([profiles.problem(library).scope, profiles.problem(library).materialId], ['preset', 'a']);
+}
+
 // Speed, pierce time and rate used to be app settings; machines take them over.
 function estimates(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -219,6 +257,7 @@ function sheets() {
     upgrade();
     rates();
     rules();
+    kerfs();
     estimates(path.join(dir, 'estimates'));
     sheets();
     console.log('Machine profile validation, storage and upgrade passed. The Settings pages: npm run test:profiles-ui');

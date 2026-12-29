@@ -231,7 +231,12 @@
     // beam off, moving to the next cut. A part lights up once it is cut free.
     // Time follows distance, with moves between cuts faster than cutting.
     const TRAIL = 24, TRAIL_PIXELS = 110;
-    function playback(svg, group, paths, { length: cutLength, cuts = [] }) {
+    function playback(svg, group, paths, { length: cutLength, cuts = [], kerf = 0 }) {
+      // The material the cut takes away, to scale beside the part at its real size.
+      if (kerf > 0) {
+        const band = draw(group, 'g', { class: 'cam-kerf', 'stroke-width': kerf });
+        for (const { el, kind } of paths) if (kind !== 'mark') band.append(el.cloneNode());
+      }
       const planned = draw(group, 'g', { class: 'cam-planned' });
       const done = draw(group, 'g', { class: 'cam-done-cuts' });
       const travel = draw(draw(group, 'g', { class: 'cam-travel' }), 'line', {});
@@ -515,7 +520,10 @@
         if (tool === 'preview') {
           svg.classList.add('cam-playing');
           playback(svg, group, paths, plan);
-          editor.announce('');
+          editor.report([
+            warn(plan.narrowCount > 0, t('cam.kerfNarrow', { number: plan.narrowCount })),
+            warn(plan.uncorrectedCount > 0, t('cam.kerfUncorrected', { number: plan.uncorrectedCount })),
+          ]);
         } else {
           for (const { el, color } of paths.filter(({ kind }) => kind === 'mark')) {
             el.classList.add('cam-mark');

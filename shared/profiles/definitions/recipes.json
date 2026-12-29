@@ -1,7 +1,6 @@
 {
   "speed": { "kind": "speed", "label": "cam.speed", "positive": true },
   "power": { "kind": "number", "max": 100, "unit": "%" },
-  "kerf": { "kind": "length", "step": 0.01, "operations": ["cut", "precision"] },
   "passes": { "kind": "number", "positive": true, "integer": true, "requires": "passes" },
   "gas": { "kind": "text", "requires": "gas" },
   "pressure": { "kind": "number", "unit": "bar", "step": 0.1, "requires": "gas" },

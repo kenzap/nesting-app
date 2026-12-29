@@ -62,9 +62,13 @@ function overlap(edge, a, b, tolerance, angularTolerance = 1e-6) {
   return hi > lo + NUMERIC_EPSILON ? [lo, hi] : null;
 }
 
-function onOuterContour(edge, contour) {
+// `kerf` is the width of the cut the contour was enlarged for, if it was.
+function onOuterContour(edge, contour, kerf = 0) {
   // Only the solver outline is rounded. Never apply this allowance to cut-to-cut contact.
   const tolerance = 0.005;
+  // Its curves are chords. Moved outward, the first chord of a rounded inside
+  // corner meets the straight edge a little before the edge's own end.
+  const ends = tolerance + 0.1 * kerf;
   if (!Array.isArray(contour) || contour.length < 3) return false;
   const intervals = [];
   for (let i = 0; i < contour.length; i++) {
@@ -74,7 +78,7 @@ function onOuterContour(edge, contour) {
     if (interval) intervals.push(interval);
   }
   const merged = mergeIntervals(intervals);
-  return merged.length === 1 && merged[0][0] <= tolerance && merged[0][1] >= edge.length - tolerance;
+  return merged.length === 1 && merged[0][0] <= ends && merged[0][1] >= edge.length - ends;
 }
 
 function recordEdges(record, transformPoint) {
@@ -88,7 +92,7 @@ function recordEdges(record, transformPoint) {
       minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
       minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y),
       remaining: [[0, length]] };
-    edge.outer = !Number(sourceA.bulge) && length > CONTACT_TOLERANCE && onOuterContour(edge, record.outerContour);
+    edge.outer = !Number(sourceA.bulge) && length > CONTACT_TOLERANCE && onOuterContour(edge, record.outerContour, record.kerfWidth);
     return edge;
   });
 }

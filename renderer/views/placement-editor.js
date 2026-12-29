@@ -521,7 +521,7 @@
         const item = model.items[p.item_id];
         const id = model.edits[index].sourceIndex;
         const color = itemColors?.get(Number(p.item_id));
-        const d = [path(core.outline(item)), ...root.NestCutoutPackages.materialHoles(item.export).map(path)].join(' ');
+        const d = [path(root.NestCutoutPackages.partOutline(item.export, item)), ...root.NestCutoutPackages.materialHoles(item.export).map(path)].join(' ');
         const details = root.NestCutoutPackages.detailRings(item);
         const detailPath = details.length
           ? `<path d="${details.map(path).join(' ')}" fill="none" data-part-details="true" vector-effect="non-scaling-stroke"/>` : '';

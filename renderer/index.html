@@ -345,6 +345,13 @@
                   </div>
                 </div>
                 <div class="setting-row">
+                  <label data-i18n="profiles.kerf" data-i18n-title="settings.kerfHelp" title="Width of material the cut removes. Parts and holes keep their size.">Kerf width</label>
+                  <div class="input-with-unit">
+                    <input type="number" value="0" min="0" max="20" step="0.05" data-setting-key="kerf" />
+                    <span class="unit" data-length-unit>mm</span>
+                  </div>
+                </div>
+                <div class="setting-row">
                   <label data-i18n="settings.sheetMargin">Sheet margin</label>
                   <div class="input-with-unit">
                     <input type="number" value="0" min="0" step="0.5" data-setting-key="sheetMargin" />
@@ -1585,6 +1592,7 @@
 <script src="views/onboarding-modal.js"></script>
 <script src="../shared/cutout-packages.js"></script>
 <script src="../shared/part-mirroring.js"></script>
+<script src="../shared/kerf.js"></script>
 <script src="services/dxf-service.js"></script>
 <script src="services/dxf-layer-service.js"></script>
 <script src="../shared/dxf-units.js"></script>

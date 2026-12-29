@@ -10,15 +10,23 @@
 // back hides it again. Re-nest starts a run just like the Run button (closing
 // the export dialog first when used from there).
 (function defineStaleResultBanner(globalScope) {
-  function createStaleResultBanner({ state, dom }) {
+  function createStaleResultBanner({ state, dom, getKerf = () => null }) {
     const notices = [...(dom.staleResultNotices || [])];
     const { partsSignature, totalPartCount } = globalScope.NestHelpers;
+
+    // Without sheets there is nothing to compare: an export can use up the last.
+    function kerfChanged() {
+      const kerf = getKerf();
+      return typeof state.nestKerf === 'string' && kerf !== undefined && JSON.stringify(kerf) !== state.nestKerf;
+    }
 
     function isStale() {
       return !!state.nestResult
         && state.status !== 'running'
         && typeof state.nestPartsSignature === 'string'
-        && partsSignature(state.files, state.settings?.mirrorMode) !== state.nestPartsSignature;
+        && (partsSignature(state.files, state.settings?.mirrorMode) !== state.nestPartsSignature
+          // The outlines were nested with another kerf.
+          || kerfChanged());
     }
 
     function sync() {
@@ -48,7 +56,8 @@
         notice.closest('.modal-overlay')?.classList.remove('open');
         dom.startBtn?.click();
       }));
-      ['nest-parts-changed', 'nest-status-changed', 'nest-canvas-rendered', 'nest-language-changed'].forEach(type =>
+      ['nest-parts-changed', 'nest-status-changed', 'nest-canvas-rendered', 'nest-language-changed',
+        'nest-sheets-changed', 'nest-machine-changed'].forEach(type =>
         globalScope.addEventListener(type, sync));
       sync();
     }

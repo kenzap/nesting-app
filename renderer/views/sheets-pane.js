@@ -225,6 +225,7 @@
     // Rebuilds the sheets sidebar from state and keeps the canvas tabs in sync.
     function renderSheets() {
       bindOnce();
+      globalScope.dispatchEvent(new CustomEvent('nest-sheets-changed'));
       const stockApi = getStock();
       const automatic = state.sheets[0] || null;
       const onHand = stockApi ? stockApi.sheetsInUse() : [];

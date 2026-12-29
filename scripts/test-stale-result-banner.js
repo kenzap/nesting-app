@@ -57,7 +57,8 @@ const dom = {
   canvasStatusbar: { classList: { toggle: (name, on) => (on ? statusbarClasses.add(name) : statusbarClasses.delete(name)) } },
   startBtn: { disabled: false, click: () => startClicks.push(1) },
 };
-window.NestStaleResultBanner.createStaleResultBanner({ state, dom }).bind();
+let kerf = null;
+window.NestStaleResultBanner.createStaleResultBanner({ state, dom, getKerf: () => kerf }).bind();
 assert.equal(bar.hidden, true, 'matching layout: no notice');
 state.settings = { mirrorMode: 'both' };
 window.fire('nest-parts-changed');
@@ -115,4 +116,16 @@ dom.startBtn.disabled = true;
 bar.click();
 assert.equal(startClicks.length, 2, 'Re-nest does nothing while Run is unavailable');
 
-console.log('Stale result notice: signature changes, totals, both copies, status bar dimming, runs and missing layouts, and Re-nest passed.');
+// Another kerf: the outlines were nested for the old one.
+dom.startBtn.disabled = false;
+state.files = files();
+for (const [nested, now, stale] of [['null', null, false], ['null', { width: .2, by: 'kenzap' }, true],
+  [JSON.stringify({ width: .2, by: 'kenzap' }), { width: .2, by: 'kenzap' }, false], [JSON.stringify({ width: .2, by: 'kenzap' }), { width: .2, by: 'software' }, true],
+  [JSON.stringify({ width: .2, by: 'kenzap' }), undefined, false]]) {
+  state.nestKerf = nested;
+  kerf = now;
+  window.fire('nest-machine-changed');
+  assert.equal(bar.hidden, !stale, `${nested} → ${JSON.stringify(now)}`);
+}
+
+console.log('Stale result notice: signature changes, kerf, totals, both copies, status bar dimming, runs and missing layouts, and Re-nest passed.');

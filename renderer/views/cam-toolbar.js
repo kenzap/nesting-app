@@ -101,6 +101,13 @@
         editor.announce(t('cam.sharedSpacing', { value: length(spacing) }));
         return;
       }
+      // Each part needs its own outline when the machine's program moves the lines.
+      if (Object.values(state.lastPlacementExportItems || {}).some(item => item?.kerf?.by === 'software')) {
+        clearOverlay();
+        nearButton.hidden = true;
+        editor.announce(t('cam.sharedByMachine'));
+        return;
+      }
       const entry = sharedEntry(strip);
       if (!entry.value) {
         clearOverlay();

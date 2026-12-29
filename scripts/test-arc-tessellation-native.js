@@ -20,14 +20,14 @@ vm.createContext(sandbox);
 for (const file of [
   'node_modules/@flatten-js/core/dist/main.umd.js', 'node_modules/jsts/dist/jsts.min.js',
   'renderer/vendor/concaveman.js', 'node_modules/rbush/rbush.min.js',
-  'shared/constants.js', 'shared/settings.js', 'shared/units.js', 'shared/dxf-units.js', 'renderer/helpers.js',
+  'shared/constants.js', 'shared/settings.js', 'shared/units.js', 'shared/dxf-units.js', 'shared/engraving-layout.js', 'renderer/helpers.js',
   'renderer/utils/dxf-color.js', 'renderer/utils/dxf-geometry.js', 'renderer/utils/dxf-svg.js',
   'renderer/utils/dxf-preview-state.js', 'renderer/services/dxf-layer-service.js',
   'renderer/services/dxf-export-metadata-service.js', 'renderer/services/dxf-flatten-service.js',
   'renderer/services/dxf-shape-detection-service.js', 'renderer/utils/contour-helpers.js',
   'renderer/services/contour-detection-jsts-service.js', 'renderer/services/contour-detection-service.js',
   'renderer/services/dxf-shape-structure-service.js', 'renderer/services/dxf-cutout-eligibility-service.js',
-  'renderer/services/dxf-preview-service.js', 'renderer/services/dxf-service.js',
+  'shared/part-mirroring.js', 'shared/kerf.js', 'renderer/services/dxf-preview-service.js', 'renderer/services/dxf-service.js',
 ]) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
   sandbox.Flatten = sandbox['@flatten-js/core'];

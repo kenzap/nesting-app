@@ -510,6 +510,9 @@ body.platform-linux .linux-menubar {
 /* Preview (cam-panels.js): planned linework, what is cut, and the head. */
 .cam-focus .cam-playing .manual-placement > use { stroke: transparent; color: transparent; }
 :is(.cam-planned, .cam-done-cuts, .cam-travel) > * { fill: none; vector-effect: non-scaling-stroke; }
+/* As wide as the machine cuts, so it only shows once zoomed in. */
+.cam-kerf { stroke: color-mix(in srgb, var(--warning) 45%, transparent); }
+.cam-kerf > * { fill: none; }
 .cam-planned > * { stroke: color-mix(in srgb, var(--text-muted) 60%, transparent); stroke-width: 1px; }
 .cam-done-cuts > * { stroke: var(--success); stroke-width: 1.75px; }
 .cam-done-cuts > .is-mark { stroke: var(--accent); stroke-width: 1.25px; }
@@ -2993,6 +2996,10 @@ body.platform-win select optgroup {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Part spacing, kerf and margin stand in one column: room for "0.15" in each. */
+.modal-body .input-with-unit.has-stepper input:is([data-setting-key="partSpacing"], [data-setting-key="kerf"], [data-setting-key="sheetMargin"]) {
+  min-width: calc(max(var(--value-chars, 1), 4) * 1ch + 9px);
+}
 .input-with-unit.has-stepper .unit { padding-left: 4px; cursor: text; }
 .input-with-unit:focus-within > .qty-stepper-buttons { border-color: color-mix(in oklab, var(--accent) 45%, var(--border)); }
 .input-with-unit:has(input:disabled) > .qty-stepper-buttons { pointer-events: none; opacity: .5; }
@@ -3634,6 +3641,9 @@ body.platform-win select optgroup {
 .platform-linux .ob-num-text .custom-select-trigger { height: 100%; padding: 26px 14px 8px; border: 0; border-radius: 10.5px; background: var(--select-caret) no-repeat right 16px top 34px; font-family: inherit; font-size: 15px; font-weight: 500; }
 .platform-linux .ob-num-text .custom-select :is(.custom-select-trigger, .custom-select-trigger:focus) { box-shadow: none; }
 /* A quiet link in the corner of a field, on the label's line. */
+/* What follows from the choice, below the field. */
+.ob-num-note { grid-column: -2 / -1; margin: 6px 0 0; padding-inline: 14px; color: var(--text-muted); font-size: 11.5px; line-height: 1.4; }
+.ob-num-note[hidden] { display: none; }
 .ob-num-link { position: absolute; z-index: 2; top: 4px; inset-inline-end: 8px; padding: 5px 6px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.2; letter-spacing: .02em; border-radius: 6px; cursor: pointer; transition: color .15s; }
 .ob-num-link:hover { color: var(--text); }
 .ob-num-link:focus-visible { color: var(--text); outline: 2px solid var(--accent); outline-offset: -2px; }

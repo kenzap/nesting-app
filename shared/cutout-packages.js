@@ -163,8 +163,11 @@
       placement: { ...placement, transformation: compose(placement.transformation, component.transformation) },
     })));
   }
+  // The outline as drawn. With a kerf, parts are nested by the outline the
+  // machine cuts along (`polygon`), a little larger than the part itself.
+  const partOutline = (metadata, item) => metadata?.part_polygon || metadata?.polygon || item?.shape.data;
   function rings(item, metadata = item?.export) {
-    return components(item, metadata).flatMap(component => [component.export?.polygon || component.item.shape.data,
+    return components(item, metadata).flatMap(component => [partOutline(component.export, component.item),
       ...materialHoles(component.export)].map(ring => transform(ring, component.transformation)));
   }
   const materialHoles = metadata => metadata?.material_holes || metadata?.holes || [];
@@ -178,20 +181,22 @@
   const path = rings => rings.map(ring => `M${ring.map(p => p.join(',')).join(' L')} Z`).join(' ');
   const count = metadata => 1 + (metadata?.cutout_children?.length || 0);
   function materialArea(item, metadata = item?.export) {
-    return components(item, metadata).reduce((sum, c) => sum + area(c.export?.polygon || c.item.shape.data)
+    return components(item, metadata).reduce((sum, c) => sum + area(partOutline(c.export, c.item))
       - materialHoles(c.export).reduce((s, h) => s + area(h), 0), 0);
   }
   function decorateSummary(summary, exports) {
-    if (!summary || !Object.values(exports || {}).some(item => item.cutout_children?.length)) return summary;
+    const items = Object.values(exports || {}), packaged = items.some(item => item?.cutout_children?.length);
+    if (!summary || (!packaged && !items.some(item => item?.part_polygon))) return summary;
     const geometryStats = new Map();
-    return { ...summary, total_shared_edge_length_mm: null, strips: (summary.strips || []).map(strip => {
+    return { ...summary, ...(packaged ? { total_shared_edge_length_mm: null } : {}), strips: (summary.strips || []).map(strip => {
       if (!strip.svg) return strip;
       let itemCount = 0, envelopeArea = 0, netArea = 0;
       for (const match of strip.svg.matchAll(/<use\b[^>]*\bhref="#item_(\d+)"/g)) {
         const metadata = exports[match[1]];
         if (!metadata?.polygon) return strip;
         if (!geometryStats.has(metadata)) geometryStats.set(metadata, {
-          count: count(metadata), envelope: area(metadata.polygon), net: materialArea(null, metadata),
+          count: count(metadata), envelope: area(metadata.polygon),
+          net: packaged ? materialArea(null, metadata) : area(partOutline(metadata)),
         });
         const stats = geometryStats.get(metadata);
         itemCount += stats.count;
@@ -200,10 +205,10 @@
       }
       return { ...strip, item_count: itemCount,
         density: envelopeArea > 0 ? strip.density * netArea / envelopeArea : strip.density,
-        shared_edge_length_mm: null };
+        ...(packaged ? { shared_edge_length_mm: null } : {}) };
     }) };
   }
-  const api = { candidateJobs, preparationJobs, searchBatches, packageItems, compose, transform, components, expandPlacements, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
+  const api = { candidateJobs, preparationJobs, searchBatches, packageItems, compose, transform, components, expandPlacements, partOutline, rings, detailRings, path, count, materialHoles, materialArea, area, allows, decorateSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NestCutoutPackages = api;
 })(typeof window !== 'undefined' ? window : globalThis);

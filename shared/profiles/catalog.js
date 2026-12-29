@@ -25,6 +25,8 @@ module.exports = {
   fields: {
     machine: require('./definitions/machines.json'),
     material: require('./definitions/materials.json'),
+    // What a machine has for a material as a whole, not per layer.
+    preset: require('./definitions/presets.json'),
     layer: require('./definitions/layers.json'),
     recipe: require('./definitions/recipes.json'),
   },

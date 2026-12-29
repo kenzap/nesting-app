@@ -74,7 +74,8 @@
         const item = items[id];
         const holes = (item?.material_holes || item?.holes || []).filter(hole => Array.isArray(hole) && hole.length >= 3);
         const details = globalScope.NestCutoutPackages.detailRings(null, item);
-        if ((!holes.length && !details.length) || !Array.isArray(item?.polygon)) return match;
+        const real = item?.part_polygon;
+        if ((!holes.length && !details.length && !real) || !Array.isArray(item?.polygon)) return match;
         const pathBox = bounds((d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number));
         const outlineBox = bounds(item.polygon.flat().map(Number));
         if (!pathBox || !outlineBox || pathBox.some((value, i) => !(Math.abs(value - outlineBox[i]) < 1e-3))) return match;
@@ -85,7 +86,9 @@
         const lineAttrs = attrs => withoutRule(attrs).replace(/\s*fill="[^"]*"/g, '');
         const detailPath = details.length
           ? `<path${lineAttrs(before)} d="${globalScope.NestCutoutPackages.path(details)}"${lineAttrs(after)} fill="none" data-part-details="true"/>` : '';
-        return `<g id="item_${id}">${gap}<path${withoutRule(before)} d="${d} ${holePath}" fill-rule="evenodd"${withoutRule(after)}/>${detailPath}`;
+        // The part itself, not the wider outline it was nested with.
+        const outer = real ? globalScope.NestCutoutPackages.path([real]) : d;
+        return `<g id="item_${id}">${gap}<path${withoutRule(before)} d="${outer} ${holePath}" fill-rule="evenodd"${withoutRule(after)}/>${detailPath}`;
       });
     }
 

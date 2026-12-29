@@ -67,7 +67,7 @@ app.whenReady().then(async () => {
     editor.bind();
     window.failNext = false;
     NestCamToolbar.createCamToolbar({ state, editor, getSettings: () => state.settings,
-      previewCam: async index => (window.plans = (window.plans || 0) + 1, { length: window.cutLength || 10, leads: [[{x:0,y:0},{x:1,y:0},
+      previewCam: async index => (window.plans = (window.plans || 0) + 1, { length: window.cutLength || 10, kerf: window.kerf || 0, narrowCount: window.narrow || 0, leads: [[{x:0,y:0},{x:1,y:0},
         state.nestResult.strips[index].cam?.leadType === 'arc' ? {radius: 2, sweep: 1} : null,
         {sourceIndex: 0, dx: 0, dy: 1, size: 20}]], requestedLeads: 2, nested: 1, missedHoles: [{ x: 30, y: 30, radius: 2, sourceIndex: 0 }],
         bridges: [[{x:60,y:25},{x:60,y:30},{x:70,y:30},{x:70,y:25}]], bridged: [],
@@ -550,6 +550,17 @@ app.whenReady().then(async () => {
       return next;
     } catch (error) { return error.message; } finally { window.requestAnimationFrame = request; }
   })()`), 1, 'playback survives an early first frame');
+  // With a kerf the cut shows at its real width under the lines, marks don't.
+  assert.equal(await evaluate("document.querySelectorAll('.cam-kerf').length"), 0);
+  await evaluate("window.kerf = .2; window.narrow = 3; press('l'); state.nestResult.strips[0].cam = { ...state.nestResult.strips[0].cam }; tool('preview').click(); 0");
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.deepEqual(await evaluate(`(() => { const band = document.querySelector('.cam-kerf');
+    return [band.nextSibling.getAttribute('class'), band.children.length, getComputedStyle(band.firstChild).strokeWidth, getComputedStyle(band.firstChild).vectorEffect, document.getElementById('nestStats').parentNode.textContent.includes('narrower than the kerf: 3')]; })()`),
+    ['cam-planned', 1, '0.2px', 'none', true]);
+  await evaluate("press('s'); state.lastPlacementExportItems = { 0: { kerf: { width: .2, by: 'software' } } }; window.dispatchEvent(new CustomEvent('nest-canvas-rendered')); 0");
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.deepEqual(await evaluate("[message().startsWith('Shared cuts are off'), overlay().length]"), [true, 0]);
+  await evaluate("delete state.lastPlacementExportItems; window.kerf = window.narrow = 0; press('p'); 0");
   await evaluate("tool('preview').click(); press('l'); 0");
   assert.deepEqual([await playTitle(), await icon() === pauseIcon], ['Preview', false], 'another tool ends it');
   await evaluate(`press('p'); press('a'); document.querySelector('.cam-menu-reset').click(); 0`);

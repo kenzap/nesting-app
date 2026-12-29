@@ -11,7 +11,7 @@
 (function defineMaterialPicker(root) {
   const TEXT = '+text';
 
-  function createMaterialLibrary({ getSystem, manage }) {
+  function createMaterialLibrary({ getSystem, manage, getKerf = () => 0 }) {
     const { materialLabel } = root.NestProfileFields;
     const { localMaterial } = root.NestUnits;
     const t = root.NestI18n.t;
@@ -66,6 +66,10 @@
     // The cutting values the machine in use has for a sheet's material.
     const cutRates = materialId => (library ? model.cutRates(library, materialId) : {});
 
+    // How wide it cuts it, and who corrects that: { width, by }. Works without
+    // a machine or material too, from the nesting settings.
+    const kerf = materialId => (library ? model.kerfOf(library, materialId, getKerf()) : { width: getKerf(), by: 'kenzap' });
+
     // The machine's layers for it, as the export needs them.
     const layerPlan = materialId => (library ? model.layerPlan(library, materialId) : []);
 
@@ -83,6 +87,16 @@
       let current = { material: '', materialId: undefined };
       let version = 0;
       let known = null; // the entries there were when the link opened Settings
+      // Under the field: how wide the machine in use cuts the material.
+      const note = Object.assign(document.createElement('p'), { className: 'ob-num-note' });
+      note.setAttribute('aria-live', 'polite');
+      link.closest('.ob-num').after(note);
+
+      function drawNote() {
+        const { width } = kerf(current.materialId);
+        note.hidden = !width;
+        note.textContent = width ? t('sheet.kerf', { value: root.NestUnits.formatLength(width, { system: getSystem(), metricPrecision: 3, imperialPrecision: 4 }) }) : '';
+      }
 
       function draw() {
         select.setAttribute('aria-label', t('sheet.materialOptional'));
@@ -93,6 +107,7 @@
         select.replaceChildren(...options);
         select.value = linked ? linked.id : current.material ? TEXT : '';
         select._syncCustomSelect?.();
+        drawNote();
       }
 
       // Shows a sheet's material. The list is read again each time, as
@@ -117,6 +132,7 @@
           const entry = list().find(item => item.id === select.value);
           current = entry ? { material: label(entry), materialId: entry.id } : { material: '', materialId: undefined };
         }
+        drawNote();
       });
 
       link.addEventListener('click', () => {
@@ -137,7 +153,7 @@
       return { set, get };
     }
 
-    return { load, rename, refresh, cutRates, layerPlan, ncePresets, linkLayer, picker, machines, machineInUse, useMachine };
+    return { load, rename, refresh, cutRates, kerf, layerPlan, ncePresets, linkLayer, picker, machines, machineInUse, useMachine };
   }
 
   root.NestMaterialPicker = { createMaterialLibrary };

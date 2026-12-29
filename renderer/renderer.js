@@ -225,6 +225,7 @@ function bindFeedbackBanner() {
 const materialLibrary = window.NestMaterialPicker.createMaterialLibrary({
   getSystem: () => window.NestUnits.resolveMeasurementSystem(state.settings?.measurementSystem),
   manage: () => openSettingsPage('material'),
+  getKerf: () => currentNestingSettings().kerf || 0,
 });
 
 // Changes one setting outside Settings.
@@ -378,12 +379,17 @@ function machineMarkLayer() {
   return materialLibrary.layerPlan().find(layer => layer.takes === 'marks');
 }
 
+// How wide the machine in use cuts the job's sheets (forSheets in shared/kerf.js).
+const jobKerf = () => window.NestKerf.forSheets([...state.sheets, ...sheetStockApi?.sheetsInUse() || []]
+  .map(sheet => materialLibrary.kerf(sheet.materialId)));
+
 // DXF service — parses DXF files into shape data and builds the JSON payload
 // that the solver and the export pipeline both consume.
 const dxfServiceApi = window.NestDxfService.createDxfService({
   state,
   getCurrentNestingSettings: currentNestingSettings,
   getMachineLayers: () => materialLibrary.layerPlan(),
+  getKerf: jobKerf,
 });
 
 // Canvas view — renders the solver's SVG output into the viewport, manages
@@ -470,7 +476,7 @@ const filesPaneApi = window.NestFilesPane.createFilesPane({
 
 // Out-of-date notice over the canvas once the parts list no longer matches
 // the layout on screen.
-const staleResultBannerApi = window.NestStaleResultBanner.createStaleResultBanner({ state, dom });
+const staleResultBannerApi = window.NestStaleResultBanner.createStaleResultBanner({ state, dom, getKerf: jobKerf });
 const runCountdownApi = window.NestRunCountdown.createRunCountdown({ state, dom });
 const runSummaryApi = window.NestRunSummary.createRunSummary({
   state, dom, materialUse: () => canvasViewApi.materialUse(),
@@ -504,6 +510,7 @@ const nestingServiceApi = window.NestNestingService.createNestingService({
   partsHistory: partsHistoryApi,
   setPartFitWarnings: filesPaneApi.setFitWarnings,
   sheetStock: sheetStockApi,
+  getKerf: jobKerf,
 });
 
 // DXF preview modal — opens the shape-selection overlay where users can pick

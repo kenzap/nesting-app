@@ -127,6 +127,17 @@ app.whenReady().then(async () => {
     [['4000', '0.5', ''], 'Layer 1|4000 mm/min', true, ['Steel S235, 2 mm|Not set']]);
   assert.deepEqual(await run(`openLine(); openLine(); const seen = heading(); type(field('recipe.speed'), '7000'); type(field('recipe.power'), '80'); back(); const line = lines()[0]; back(); return [seen, line, list()[0]]`),
     ['Layer 1', 'Layer 1|7000 mm/min · 80%', 'Steel S235, 2 mm|7000 mm/min · 80%']);
+  // One kerf per material, above the layers; the note follows who corrects it.
+  assert.deepEqual(await run(`openLine(); const says = () => $('#machinesView .setting-hint').textContent, off = [says(), !!field('preset.kerf')]; field('preset.kerfOverride').click();
+    const before = says(), kerf = field('preset.kerf'); off.push(kerf.value, document.activeElement === kerf); type(kerf, '-1');
+    $('#applySettings').click(); await wait(); const issue = [$('#settingsError').textContent, heading(), field('preset.kerf').getAttribute('aria-invalid')];
+    type(field('preset.kerf'), '0.15'); back(); back(); sub('details'); type(field('machine.kerfBy'), 'software'); back(); sub('presets'); openLine();
+    const after = $('#machinesView .setting-hint').textContent, kept = field('preset.kerf').value;
+    back(); back(); sub('details'); type(field('machine.kerfBy'), 'kenzap'); back(); sub('presets'); return [off, before, issue, after, kept]`),
+  [['Uses 0 mm from Nesting.', false, '0', true], 'Width of material the cut removes. Kenzap moves the cut lines by half of it, so parts and holes keep their size.',
+    ['Check the highlighted value and its range.', 'Steel S235, 2 mm', 'true'],
+    'Width of material the cut removes. Kenzap leaves room for it, and the machine software moves the cut lines.', '0.15']);
+  if (shots) { await run(`openLine()`); await shot('kerf'); await run(`back(); back(); sub('details')`); await shot('kerf-machine'); await run(`back(); sub('presets')`); }
   await run(`document.activeElement.blur()`);
   await shot('presets-typed');
   await run(`openLine(); openLine(); document.activeElement.blur()`);
@@ -250,7 +261,7 @@ app.whenReady().then(async () => {
     return [document.activeElement.dataset.profileField, document.activeElement.getAttribute('aria-invalid')]`), ['machine.powerW', 'true']);
   await run(`type(field('machine.powerW'), '60'); $('#applySettings').click(); await closed();`);
   const saved = library();
-  assert.equal(saved.schemaVersion, 8);
+  assert.equal(saved.schemaVersion, 9);
   assert.deepEqual(saved.machines.map(item => item.materialIds.length), [2, 0, 2]);
   assert.equal(saved.recipes.length, 2);
   assert.deepEqual(saved.machines.map(item => item.cutSpeed), [4000, 1234, 4000]);
@@ -274,6 +285,32 @@ app.whenReady().then(async () => {
     const { material, materialId } = state.stockSheets[0]; return [material, materialId, $('#sheetList').textContent.includes('Steel')]`).then(r => r.slice(0, 2)), ['Steel S235, 2 mm', 'steel']);
   await run(`sheetModalApi.openStockSheet(state.stockSheets[0].id); await wait(200);`);
   assert.equal(await run(`return $('#sheetMaterial').value`), 'steel');
+  // The kerf of the machine in use shows under the material.
+  const setKerf = (machineId, width) => run(`const { library } = await electronAPI.loadMachineProfiles(); const own = library.machines.find(m => m.id === 'm1');
+    const was = library.selectedMachineId; library.selectedMachineId = '${machineId}'; if (${width}) own.kerfs = { steel: ${width} }; else delete own.kerfs;
+    const saved = await electronAPI.saveMachineProfiles(library); await materialLibrary.load(); materialLibrary.refresh(); return [was, saved.success]`);
+  const [used, saved1] = await setKerf('m1', 0.15);
+  assert.ok(saved1);
+  assert.deepEqual(await run(`const hint = $('#sheetMaterial').closest('.ob-num').nextElementSibling, select = $('#sheetMaterial');
+    const seen = [hint.hidden, hint.textContent]; type(select, ''); seen.push(hint.hidden); type(select, 'steel');
+    return [...seen, hint.hidden, materialLibrary.kerf('steel'), jobKerf()]`),
+  [false, 'Kerf 0.15 mm', true, false, { width: 0.15, by: 'kenzap' }, { width: 0.15, by: 'kenzap' }]);
+  await shot('sheet-kerf');
+  // The general kerf under Part spacing counts until a preset overrides it.
+  await run(`await openSettings(); nav('nesting'); type($('[data-setting-key="kerf"]'), '0.2')`);
+  await shot('nesting-kerf');
+  assert.deepEqual(await run(`machine(${library().machines.findIndex(m => m.id === 'm1')}, 'presets'); $('[data-open="steel"]').click(); const own = () => field('preset.kerf'), on = () => field('preset.kerfOverride').checked;
+    const seen = [on(), own().value]; type(own(), ''); seen.push(on(), own().placeholder); type(own(), '0'); seen.push(on()); type(own(), '');
+    back(); $('[data-open="steel"]').click(); seen.push(on(), !!own(), $('#machinesView .setting-hint').textContent); return seen`),
+  [true, '0.15', false, '0.2', true, false, false, 'Uses 0.2 mm from Nesting.']);
+  await shot('kerf-off');
+  assert.deepEqual(await run(`$('#applySettings').click(); await closed(); await until(() => jobKerf()?.width === .2); return [state.settings.kerf, jobKerf()]`), [0.2, { width: 0.2, by: 'kenzap' }]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).kerf, 0.2);
+  // Inches keep the value.
+  assert.deepEqual(await run(`await openSettings(); type($('[data-setting-key="measurementSystem"]'), 'imperial'); const inches = $('[data-setting-key="kerf"]').value;
+    type($('[data-setting-key="measurementSystem"]'), 'metric'); const mm = $('[data-setting-key="kerf"]').value; type($('[data-setting-key="kerf"]'), '0'); $('#applySettings').click(); await closed(); return [inches, mm, jobKerf()]`),
+  ['0.00787', '0.2', null]);
+  assert.deepEqual(await setKerf(used, 0), ['m1', true]);
   // The choice opens from anywhere in its field, label included.
   assert.deepEqual(await run(`const box = $('#sheetMaterial').closest('.ob-num'); box.scrollIntoView({ block: 'center' }); const at = box.getBoundingClientRect();
     return [[8, 8], [40, 16], [at.width / 2, at.height / 2], [at.width - 8, at.height - 8], [at.width - 20, 40]].map(([x, y]) => document.elementFromPoint(at.x + x, at.y + y).id)`), Array(5).fill('sheetMaterial'));

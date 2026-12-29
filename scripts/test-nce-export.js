@@ -225,6 +225,15 @@ try {
     outline.forEach((p, n) => { const q = outline[(n + 1) % outline.length]; area += p[0] * q[1] - q[0] * p[1]; });
     near(outline.find(p => p[2])[2], Math.sign(area) * Math.tan(Math.PI / 8), 1e-9);
   }
+  // With a kerf the cuts move by half of it, the marks don't.
+  const { moveOutline } = require('../shared/kerf');
+  const kerfed = run({}, { exportItems: { 0: { ...exportItems[0], polygon: moveOutline(polygon, 0.1), part_polygon: polygon, kerf: { width: 0.2, by: 'kenzap' } } } }).job.cut;
+  assert.deepEqual(kerfed.map(c => c.slot), cut.map(c => c.slot));
+  assert.deepEqual(kerfed.slice(0, 4), cut.slice(0, 4));
+  near(Math.abs(kerfed[4].points[0][0] - kerfed[4].points[1][0]), 19.8);
+  assert.equal(kerfed[5].points.length, 6);
+  const span = axis => { const own = kerfed[5].points.map(p => p[axis]); return Math.max(...own) - Math.min(...own); };
+  near(span(0), 60.2); near(span(1), 40.2);
   // The order set by hand is the order in the file.
   const manual = run({ cam: { order: 'manual', sequence: [1, 0] } }).job.cut;
   assert.ok(manual[4].points[0][0] > 100 && manual[6].points[0][0] < 100);

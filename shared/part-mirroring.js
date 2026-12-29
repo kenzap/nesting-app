@@ -55,6 +55,7 @@
       ...source,
       mirrored: true,
       polygon: ring(source.polygon),
+      ...(source.part_polygon ? { part_polygon: ring(source.part_polygon) } : {}),
       holes: source.holes.map(ring),
       material_holes: source.material_holes.map(ring),
       cutout_holes: source.cutout_holes.map(ring),

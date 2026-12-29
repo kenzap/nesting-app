@@ -772,6 +772,8 @@
             result.unwritableCount > 0 && t('cam.unwritable', { number: result.unwritableCount }),
             result.skippedLeads > 0 && t('cam.skipped', { tool: t('cam.leads'), number: result.skippedLeads }),
             result.skippedTabs > 0 && t('cam.skipped', { tool: t('cam.tabs'), number: result.skippedTabs }),
+            result.narrowCount > 0 && t('cam.kerfNarrow', { number: result.narrowCount }),
+            result.uncorrectedCount > 0 && t('cam.kerfUncorrected', { number: result.uncorrectedCount }),
             result.leftOut?.length > 0 && t('export.nceLeftOut', { tools: result.leftOut.map(tool => t(`cam.${tool}`)).join(', ') }),
             stockNote,
           ].filter(Boolean).join(' · '));

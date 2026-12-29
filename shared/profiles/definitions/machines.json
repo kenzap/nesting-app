@@ -5,6 +5,7 @@
   "widthMm": { "kind": "length", "positive": true },
   "heightMm": { "kind": "length", "positive": true },
   "powerW": { "kind": "number", "positive": true, "unit": "W" },
+  "kerfBy": { "kind": "select", "choices": ["kenzap", "software"], "default": "kenzap" },
   "manufacturer": { "kind": "text", "advanced": true },
   "model": { "kind": "text", "advanced": true },
   "version": { "kind": "text", "advanced": true },

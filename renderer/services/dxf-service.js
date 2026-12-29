@@ -1,7 +1,7 @@
 'use strict';
 
 (function defineDxfService(globalScope) {
-  function createDxfService({ state, getCurrentNestingSettings, getMachineLayers = () => [] }) {
+  function createDxfService({ state, getCurrentNestingSettings, getMachineLayers = () => [], getKerf = () => null }) {
     const { FALLBACK_PALETTE = [] } = globalScope.NestDxfLayerService || {};
     const { DXF_SHAPE_CACHE_VERSION = 1 } = globalScope.NestConstants || {};
     const {
@@ -245,6 +245,13 @@
       const settings = getCurrentNestingSettings();
       const allowedOrientations = buildAllowedOrientations(settings.rotationStep);
       const machineLayers = getMachineLayers();
+      const kerf = getKerf();
+      if (kerf?.mixed && !prepareOnly) {
+        const { formatLength, resolveMeasurementSystem } = globalScope.NestUnits;
+        const system = resolveMeasurementSystem(settings.measurementSystem);
+        const widths = kerf.mixed.map(width => formatLength(width, { system, metricPrecision: 3, imperialPrecision: 4 })).join(', ');
+        throw Object.assign(new Error(globalScope.NestI18n.t('nesting.mixedKerf', { widths })), { code: 'MIXED_KERF' });
+      }
 
       if (!prepareOnly) await ensureAllFileShapes(state.files);
 
@@ -280,6 +287,16 @@
             hole, contour(sanitizePolygonPoints(hole.points || []), true).map(p => [p.x, p.y]),
           ]));
           const holeRings = (holes, min = 3) => holes.map(hole => rings.get(hole)).filter(ring => ring.length >= min);
+          // Parts are nested by the outline the machine cuts along: half a
+          // kerf outside the part, and inside its cut-outs. The export moves
+          // the lines in the same way (main/ipc/export-dxf.js).
+          const drawn = points.map(point => [point.x, point.y]);
+          const { moveOutline, moveLines, linesToCut } = globalScope.NestKerf || {};
+          const moved = kerf?.width > 0 ? moveLines(cutEntities, drawn, kerf.width).entities.flatMap(linesToCut) : [];
+          const outline = (kerf?.width > 0 && moveOutline(drawn, kerf.width / 2, moved)) || drawn;
+          const openings = kerf?.width > 0 ? holeRings(eligibleHoles).map(ring => moveOutline(ring, -kerf.width / 2, moved)).filter(Boolean)
+            : holeRings(eligibleHoles);
+          const cutLines = outline === drawn ? shape.exportEntities || [] : moved;
 
           items.push({
             id: itemId,
@@ -287,10 +304,10 @@
             dxf: file.path || file.name,
             allowed_orientations: [...allowedOrientations],
             shared_edge_segments: prepareOnly ? [] : globalScope.NestDxfExportMetadataService
-              .sharedStraightSegments(shape.exportEntities || []),
+              .sharedStraightSegments(cutLines),
             shape: {
               type: 'simple_polygon',
-              data: points.map(point => [point.x, point.y]),
+              data: outline,
             },
           });
 
@@ -302,9 +319,10 @@
             part_label: partLabelFromName(file.name),
             layers: prepareOnly ? [] : clonePlain(layers),
             entities: prepareOnly ? [] : clonePlain(shape.exportEntities || []),
-            polygon: points.map(point => [point.x, point.y]),
+            polygon: outline,
+            ...(outline === drawn ? {} : { part_polygon: drawn, kerf: { width: kerf.width, by: kerf.by } }),
             holes: holeRings(shape.holes || [], settings.allowCutoutNesting ? 3 : 4),
-            cutout_holes: holeRings(eligibleHoles),
+            cutout_holes: openings,
             material_holes: holeRings(materialHoles),
           };
           if (settings.mirrorMode === 'mirrored') {

@@ -4,7 +4,8 @@ const { overwriteTextFile, removeFileIfExists } = require('../utils/safe-file-op
 const { normalizeSettings } = require('../../shared/settings');
 const { isCutRecord, sheetCutLength, sheetPierceCount } = require('../utils/cut-length');
 const { removeSharedEdges: removeDuplicateSharedEdges } = require('../utils/dxf-shared-edges');
-const { expandPlacements } = require('../../shared/cutout-packages');
+const { expandPlacements, partOutline } = require('../../shared/cutout-packages');
+const { moveLines, linesToCut } = require('../../shared/kerf');
 const { dxfToSvg, sourceColor } = require('../utils/dxf-to-svg');
 const { planSheet } = require('../utils/cam/plan');
 const { createLayerPlan } = require('../utils/cam/layers');
@@ -1469,6 +1470,25 @@ function processSheets({
       let skippedLeads = 0, skippedTabs = 0;
       // NCE files are written once every sheet has its presets: all or none.
       const nceFiles = [], leftOut = new Set();
+      // The lines to cut run half a kerf beside those of the drawing, unless
+      // the machine's own program moves them. Copies of a part share the work.
+      const moved = new Map();
+      let narrowCount = 0, uncorrectedCount = 0;
+      function correctKerf(exportItem, entities, place, layerPlan) {
+        const cuts = new Set(entities.filter(entity => {
+          const record = layerPlan.assign({ ...place, entity });
+          return isCutRecord(record) && (record.layers || !place.engravingNames.includes(entity.layer || '0'));
+        }));
+        const key = entities.map((entity, i) => `${entity.line ?? i}${cuts.has(entity) ? '+' : '-'}`).join();
+        const known = moved.get(exportItem)?.get(key);
+        const result = known || moveLines(entities, exportItem.part_polygon, exportItem.kerf.width, entity => cuts.has(entity));
+        if (!known) moved.set(exportItem, new Map(moved.get(exportItem)).set(key, result));
+        if (cuts.size) {
+          narrowCount += result.narrow;
+          if (!result.outline) uncorrectedCount++;
+        }
+        return { outline: result.outline, entities: entities.flatMap((entity, i) => linesToCut({ ...entity, kerf: result.entities[i].kerf })) };
+      }
       const lengths = estimateOnly ? Array(strips.length).fill(null) : null;
       const pierces = estimateOnly ? Array(strips.length).fill(null) : null;
       const runs = estimateOnly ? Array(strips.length).fill(null) : null; // per layer, see cam/layers.js
@@ -1548,15 +1568,18 @@ function processSheets({
           const rawTy = Number(placement.transformation?.translation?.[1]) || 0;
           const tx = rawTx + sheetMargin;
           const ty = rawTy + sheetMargin;
-          const sourcePolygon = item.export?.polygon || item.shape.data;
+          const sourcePolygon = partOutline(exportItem, item);
           const transformed = applyTransform(sourcePolygon, rotation, tx, ty);
           if (editFrame.stock && !placementEditor.onStock(transformed, editFrame.stock)) {
             throw new Error('Placement outside DXF stock material');
           }
-          const pts = transformed[0] && transformed[transformed.length - 1] &&
-            Math.abs(transformed[0][0] - transformed[transformed.length - 1][0]) < 0.01 &&
-            Math.abs(transformed[0][1] - transformed[transformed.length - 1][1]) < 0.01
-            ? transformed.slice(0, -1) : transformed;
+          const open = points => (points[0] && points[points.length - 1] &&
+            Math.abs(points[0][0] - points[points.length - 1][0]) < 0.01 &&
+            Math.abs(points[0][1] - points[points.length - 1][1]) < 0.01
+            ? points.slice(0, -1) : points);
+          // Where the outline is cut: that of the part, or half a kerf outside.
+          const byKenzap = exportItem?.kerf?.by === 'kenzap';
+          let pts = open(byKenzap ? applyTransform(exportItem.polygon, rotation, tx, ty) : transformed);
           // The part as drawn, for its label (see buildLabel).
           const closesOnItself = sourcePolygon.length > 3
             && Math.abs(sourcePolygon[0][0] - sourcePolygon[sourcePolygon.length - 1][0]) < 0.01
@@ -1589,9 +1612,20 @@ function processSheets({
               ...entity, svgColor: sourceColor(entity, layers.get(entity.layer || '0')),
             }));
           }
-          const edgeMetadata = { owner, outerContour: pts, engravingLayer, engravingNames };
+          let edgeMetadata = { owner, outerContour: pts, engravingLayer, engravingNames };
           const drawn = rawEntities.length > 0;
           rawEntities = layerPlan.tag(rawEntities, exportItem?.entities, engravings.at(-1), { ...edgeMetadata, rotation, tx, ty }, exportItem?.layers);
+          if (drawn && byKenzap) {
+            const corrected = correctKerf(exportItem, rawEntities, { ...edgeMetadata, rotation, tx, ty }, layerPlan);
+            rawEntities = corrected.entities;
+            edgeMetadata.kerfWidth = exportItem.kerf.width;
+            // An outline that can't be followed is cut as it is drawn.
+            if (!corrected.outline) {
+              pts = open(transformed);
+              engravings.at(-1).placedPolygon = pts;
+              edgeMetadata = { ...edgeMetadata, outerContour: pts, kerfWidth: 0 };
+            }
+          }
           const entities = asNce || exportSettings.joinConnectedLinework || cam?.bridgeGroup || (cam?.leadType !== 'none' && cam?.leadLength > 0)
             ? joinConnectedLineworkEntities(rawEntities)
             : rawEntities;
@@ -1652,7 +1686,13 @@ function processSheets({
           view = { svg, lines: layerPlan.lines(drawnAs) };
         }
         let removedSharedLengthMm = 0, sharedOwners = new Map();
-        if (sharedLengths || exportSettings.removeSharedEdges) {
+        // The machine's program needs the whole outline of each part to move it.
+        const byMachine = parts.some(({ item }) => item.export?.kerf?.by === 'software');
+        if (byMachine && sharedLengths) {
+          if (complete) [sharedLengths[exportIndex], sharedSegments[exportIndex], sharedNear[exportIndex]] = [0, [], []];
+          continue;
+        }
+        if (!byMachine && (sharedLengths || exportSettings.removeSharedEdges)) {
           const cleanup = removeDuplicateSharedEdges(sheetEntities, {
             transformPoint, signature: sharedSignature, measureOnly: !!sharedLengths,
           });
@@ -1748,7 +1788,7 @@ function processSheets({
           const joinedWith = owner => info.bridged?.find(members => members.includes(owner)) || [owner];
           const cuts = engravings.map(({ sourceIndex }, owner) => ({ sourceIndex,
             elements: [...joinedWith(owner), ...sharedOwners.get(owner) || []].flatMap(id => drawnBy[id] || []) }));
-          return { success: true, plan: { ...info, ...labels.info, order, length: sheetCutLength(sheetEntities), svg, kinds, colors, cuts } };
+          return { success: true, plan: { ...info, ...labels.info, kerf: parts.find(({ item }) => item.export?.kerf?.by === 'kenzap')?.item.export.kerf.width || 0, narrowCount, uncorrectedCount, order, length: sheetCutLength(sheetEntities), svg, kinds, colors, cuts } };
         }
         const fileBase = exportSheetFileBase(strip, exportIndex);
         const outPath = path.join(outputDir, `${fileBase}.${asSvg ? 'svg' : 'dxf'}`);
@@ -1788,7 +1828,7 @@ function processSheets({
       fileCount += nceFiles.length;
       if (sharedLengths) return { success: true, sharedLengths, sharedSegments, sharedNear };
       return estimateOnly ? { success: true, lengths, pierces, runs, view }
-        : { success: true, fileCount, outputDir, unlabeledCount, unwritableCount, skippedLeads, skippedTabs, leftOut: [...leftOut] };
+        : { success: true, fileCount, outputDir, unlabeledCount, unwritableCount, skippedLeads, skippedTabs, narrowCount, uncorrectedCount, leftOut: [...leftOut] };
     } catch (err) {
       return { success: false, error: err.message, errorCode: err.code, errorDetails: err.details };
     }

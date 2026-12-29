@@ -15,6 +15,8 @@
       setPartFitWarnings = null,
       // Sheets on hand (views/sheet-stock.js), filled before the automatic sheet.
       sheetStock = null,
+      // The width of the cut for the sheets of this job (shared/kerf.js).
+      getKerf = () => null,
     }) {
       const t = globalScope.NestI18n.t;
       const {
@@ -599,6 +601,7 @@
         // date once the parts list changes (stale-result-banner.js).
         state.nestPartsSignature = globalScope.NestHelpers.partsSignature(state.files, getCurrentNestingSettings().mirrorMode);
         state.nestPartCount = globalScope.NestHelpers.totalPartCount(state.files);
+        state.nestKerf = JSON.stringify(getKerf());
 
         setStatus('running');
         // Clearing warnings redraws the parts list. Do this after Run takes
@@ -634,7 +637,7 @@
           console.error('[Placement JSON] Export failed:', err);
           setStatus('error');
           setNestStatsTone('error');
-          dom.nestStats.textContent = t('nesting.placementExportFailed', { message: err.message });
+          dom.nestStats.textContent = err.code === 'MIXED_KERF' ? err.message : t('nesting.placementExportFailed', { message: err.message });
           dom.startBtn.classList.remove('running');
           dom.startBtn.disabled = false;
           dom.stopBtn.disabled = true;
@@ -749,7 +752,8 @@
             minItemSeparation: partSpacing,
             exactCoedge: partSpacing === 0,
             align: String(settings.preferredAlignment || 'bottom-left'),
-            favorSharedEdges: !!settings.favorSharedEdges && partSpacing === 0,
+            // Lines the machine's program still has to move can't be cut once for two parts.
+            favorSharedEdges: !!settings.favorSharedEdges && partSpacing === 0 && getKerf()?.by !== 'software',
             exactFitAssist: !!settings.exactFitAssist && state.supportsExactFitAssist !== false && partSpacing === 0
               && primarySheet.widthMode !== 'unlimited' && multiStripMode === 'barriers',
             multiStripMode,

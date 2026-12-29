@@ -5,7 +5,7 @@
 function createProfileModel({ types, controllers, fields }) {
   const nce = typeof module !== 'undefined' && module.exports ? require('./nce') : window.NestNce;
   const emptyLibrary = () => ({
-    schemaVersion: 8, revision: 0, selectedMachineId: null,
+    schemaVersion: 9, revision: 0, selectedMachineId: null,
     // Estimate values from before there were machines, for the first one added.
     starter: null,
     machines: [], materials: [], layers: [], recipes: [],
@@ -75,7 +75,7 @@ function createProfileModel({ types, controllers, fields }) {
     }
   }
 
-  const metadata = { machine: ['id', 'materialIds', 'nceSources'], layer: ['id', 'machineId'], material: ['id'], recipe: [] };
+  const metadata = { machine: ['id', 'materialIds', 'nceSources', 'kerfs'], layer: ['id', 'machineId'], material: ['id'], recipe: [] };
   function badField(scope, item, machine, operation) {
     for (const key of Object.keys(item)) {
       if (!metadata[scope].includes(key) && !known(fields[scope], key)) return key;
@@ -126,6 +126,13 @@ function createProfileModel({ types, controllers, fields }) {
             try { nce.readSource(source); } catch { return fail('nceSources'); }
             if (ids.has(source.id)) return fail('nceSources');
             ids.add(source.id);
+          }
+        }
+        if (scope === 'machine' && Object.hasOwn(item, 'kerfs')) {
+          if (!record(item.kerfs)) return fail('kerfs');
+          for (const [materialId, kerf] of Object.entries(item.kerfs)) {
+            if (!item.materialIds.includes(materialId)) return fail('kerfs');
+            if (kerf === null || !validValue('kerf', fields.preset.kerf, kerf)) return { scope: 'preset', item, materialId, field: 'kerf', message: 'invalidValue' };
           }
         }
         const key = badField(scope, item, machine, item.operation);
@@ -251,6 +258,23 @@ function createProfileModel({ types, controllers, fields }) {
     };
   }
 
+  // How wide a machine cuts a material, where that differs from the kerf set
+  // for all nesting. 0 corrects nothing; null is the general kerf again.
+  function setKerf(machine, materialId, kerf) {
+    const { [materialId]: _, ...rest } = machine.kerfs || {};
+    if (kerf !== null) rest[materialId] = kerf;
+    if (Object.keys(rest).length) machine.kerfs = rest;
+    else delete machine.kerfs;
+  }
+
+  // For the machine in use: { width, by }, `by` "kenzap" when the files have
+  // the corrected lines, "software" when the machine's program moves them.
+  // `general` is the kerf from the nesting settings.
+  function kerfOf(library, materialId, general = 0) {
+    const machine = library.machines.find(item => item.id === library.selectedMachineId);
+    return { width: machine?.kerfs?.[materialId] ?? general, by: machine?.kerfBy || 'kenzap' };
+  }
+
   const schema = emptyLibrary();
   const STARTER = ['cutSpeed', 'pierceTime', 'rate'];
   const validStarter = value => value === null || (record(value) && Object.keys(value).length === STARTER.length
@@ -295,6 +319,27 @@ function createProfileModel({ types, controllers, fields }) {
     if (!Array.isArray(data.layers) || !data.layers.every(record)) throw new Error('Invalid profile library');
     return { ...data, schemaVersion: 6, layers: data.layers.map(layer => (
       ['rest', 'dxf', 'marks'].includes(layer.rule) ? { ...layer, rule: 'auto' } : layer)) };
+  }
+
+  // Up to schema 8 each cutting layer had a kerf of its own, and a side to
+  // correct to. Neither was used. A material has one now, that of the layer
+  // that cuts parts out.
+  function oneKerf(data) {
+    if (![data.machines, data.layers, data.recipes].every(list => Array.isArray(list) && list.every(record))) throw new Error('Invalid profile library');
+    const recipes = data.recipes.map(entry => {
+      const { kerf, ...parameters } = entry.parameters || {};
+      return { ...entry, parameters };
+    }).filter(entry => entry.native || Object.keys(entry.parameters).length);
+    const machines = data.machines.map(({ kerfs: _, ...machine }) => {
+      const item = { ...machine, kerfBy: fields.machine.kerfBy.default };
+      const main = cuttingLayer(data, machine.id), own = mine(data, machine.id);
+      for (const materialId of machine.materialIds) {
+        const kerfOn = layer => data.recipes.find(r => r.layerId === layer?.id && r.materialId === materialId)?.parameters?.kerf;
+        setKerf(item, materialId, [main, ...own].map(kerfOn).find(kerf => kerf > 0 && kerf <= fields.preset.kerf.max) ?? null);
+      }
+      return item;
+    });
+    return { ...data, schemaVersion: 9, machines, recipes, layers: data.layers.map(({ compensation, ...layer }) => layer) };
   }
 
   function validate(library) {
@@ -357,10 +402,11 @@ function createProfileModel({ types, controllers, fields }) {
     }
     // Sources and recipe links are optional, so older machines stay unchanged.
     if (data.schemaVersion === 7) data = { ...data, schemaVersion: 8 };
+    if (data.schemaVersion === 8) data = oneKerf(data);
     return validate(data);
   }
 
-  return { fields, controllers, active, choices, syncFields, emptyLibrary, newMachine, changeType, identity, pruneRecipes, cuts, cuttingLayer, defaultRule, fallbacks, linksOf, linkName, validSourceColors, layerPlan, cutRates, problem, validate, readLibrary };
+  return { fields, controllers, active, choices, syncFields, emptyLibrary, newMachine, changeType, identity, pruneRecipes, cuts, cuttingLayer, defaultRule, fallbacks, linksOf, linkName, validSourceColors, layerPlan, cutRates, setKerf, kerfOf, problem, validate, readLibrary };
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = createProfileModel(require('./catalog'));

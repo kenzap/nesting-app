@@ -76,6 +76,7 @@
 
   const SETTINGS_DEFAULTS = {
     partSpacing: 0,
+    kerf: 0, // unless the machine's preset for the material has its own
     sheetMargin: 0,
     rotationStep: '90',
     mirrorMode: 'original',
@@ -286,6 +287,7 @@
     normalized.rngSeed = Math.max(0, Math.trunc(Number(normalized.rngSeed) || SETTINGS_DEFAULTS.rngSeed));
     normalized.workers = Math.max(1, Math.trunc(Number(normalized.workers) || SETTINGS_DEFAULTS.workers));
     normalized.partSpacing = Math.max(0, Number(normalized.partSpacing) || 0);
+    normalized.kerf = Math.min(20, Math.max(0, Number(normalized.kerf) || 0));
     normalized.sheetMargin = Math.max(0, Number(normalized.sheetMargin) || 0);
     if (!COST_CURRENCIES.includes(normalized.costCurrency)) normalized.costCurrency = '';
     if (!['straight', 'arc'].includes(normalized.leadType)) normalized.leadType = SETTINGS_DEFAULTS.leadType;
