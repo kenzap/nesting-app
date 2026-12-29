@@ -109,6 +109,15 @@ function fakeCutout(requests) {
   assert.equal(editor.validateMove(at(60,0), 0, parts, frame), null);
   assert.equal(editor.stats(at(60,0), parts, frame).density, 900/9200);
   assert.deepEqual(stockSlots([short, { ...short, material: short.material + 'B' }], 0, 5, 200), []);
+  // A sheet without a material is planned together with the others, wherever it is in the list.
+  const plain = { ...short, material: '' };
+  assert.deepEqual(stockSlots([short, plain], 0, 5, 200), [short, short, plain, plain]);
+  assert.deepEqual(stockSlots([plain, short], 0, 5, 200), [plain, plain, short, short]);
+  assert.deepEqual(stockSlots([plain, short, { ...short, material: 'other' }], 0, 5, 200), []);
+  const automatic = (slots, material) => automaticSlots(slots,
+    { sheets: [{ width: 500, height: 100, material }] }, 0, 5, 200).length > 0;
+  assert.ok(automatic([plain, short], short.material) && automatic([plain, short], ''));
+  assert.ok(!automatic([plain, short], 'other'));
   const wider = { ...short, height: short.height + 1, quantity: 1 };
   assert.deepEqual(stockSlots([short, wider], 0, 5, 200), [short, short, wider]);
   const auto = { width: 500, height: 100, width_mode: 'fixed', material: short.material };

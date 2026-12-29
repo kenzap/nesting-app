@@ -797,10 +797,9 @@
       const isPreview = !!(strip.is_preview || state.nestResult.is_preview);
       setNestStatsTone('');
       const partsText = placed > 0 || strip.manual_edits !== undefined ? t('canvas.partsPlaced', { count: placed }) : '';
-      const utilText = density ? t('canvas.utilization', { value: density }) : '';
-      dom.nestStats.textContent = [isPreview ? t('canvas.preview') : '',
-        stripPlacementLabel(strip, sheetIndex, { withPosition: false }), partsText, isPreview ? utilText : ''].filter(Boolean).join(' · ');
-      dom.nestStats.title = dom.nestStats.textContent;
+      const figures = [isPreview ? t('canvas.preview') : '',
+        stripPlacementLabel(strip, sheetIndex, { withPosition: false }), partsText].filter(Boolean).join(' · ');
+      dom.nestStats.title = figures;
       const { width, height } = sheetInfo(sheetIndex);
       const rows = [
         ...(density ? [[t('export.utilization'), density]] : []),
@@ -816,8 +815,9 @@
           : Number.isFinite(sharedLength) && sharedLength >= 0 ? formatLength(sharedLength, { system: measurementSystem() })
             : t('canvas.sharedEdgesUnavailable')]);
       }
-      globalScope.statusInfoApi?.show(stripPlacementLabel(strip, sheetIndex), rows,
-        density && !isPreview ? { value: densityValue, text: utilText } : null);
+      if (!globalScope.statusInfoApi) dom.nestStats.textContent = figures;
+      globalScope.statusInfoApi?.show(figures, stripPlacementLabel(strip, sheetIndex), rows,
+        density ? { value: densityValue, text: t('canvas.utilization', { value: density }) } : null);
     }
 
     // Central display function for a given sheet index.

@@ -211,6 +211,21 @@ const polygon = ring => new Flatten.Polygon(ring.map(([x, y]) => new Flatten.Poi
         assert.ok(Flatten.BooleanOperations.subtract(placed,usable).area()<1e-6);
       }
     }
+    // Two complete plans exist: 2 x 260 x 200 takes less material than the
+    // 2 x 230 x 250 the first construction ends up with.
+    {
+      const angle = [[0, 0], [100, 0], [100, 30], [30, 30], [30, 100], [0, 100]];
+      const arrow = [[0, 0], [40, 0], [40, 25], [20, 45], [0, 25]];
+      const mixed = [[angle, 8], [arrow, 26]].map(([data, demand], id) => ({
+        id, demand, allowed_orientations: [0, 90, 180, 270], shape: { type: 'simple_polygon', data } }));
+      const small = stock.sheetBySize({ width: 260, height: 200, quantity: 2 });
+      const large = stock.sheetBySize({ width: 230, height: 250, quantity: 2 });
+      const cheaper = await fillStock({ sheets: [small, large], timeLimitSeconds: 4,
+        payload: { items: mixed, settings: { workers: 3, rngSeed: 7 } } },
+      { executable: binary, supportsCutouts, isCancelled: () => false });
+      assert.deepEqual(cheaper.used, { 0: 8, 1: 26 });
+      assert.deepEqual(cheaper.strips.map(s => s.stock_id), [small.id, small.id], 'exchange sheets for smaller ones');
+    }
     // The contact plan wins almost immediately. Independent trial previews
     // must keep arriving without replacing the complete, validated result.
     const stockSheets = [1250, 1700, 2000].map((width, i) =>

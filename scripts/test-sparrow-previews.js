@@ -79,7 +79,7 @@ const dom = {
   zoomLabel: {},
 };
 let details = ''; // what the status line's info icon shows
-window.statusInfoApi = { show: (title, rows) => { details = [title, ...rows.map(row => row.join(': '))].join('\n'); } };
+window.statusInfoApi = { show: (text, title, rows) => { dom.nestStats.textContent = text; details = [title, ...rows.map(row => row.join(': '))].join('\n'); } };
 const view = window.NestCanvasView.createCanvasView({
   state, dom, setNestStatsTone() {}, syncViewportEmptyState() {},
   getCurrentNestingSettings: () => ({ sheetMargin: 10 }),

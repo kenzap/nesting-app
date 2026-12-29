@@ -7,11 +7,16 @@ const readline = require('readline');
 const { allows, transform } = require('../../shared/cutout-packages');
 const { sameMaterial, normalizeMaterial } = require('../../shared/sheet-stock');
 
+// Sheets planned together share one material. One without a label fits any.
+function oneMaterial(sheets) {
+  const labelled = sheets.filter(s => normalizeMaterial(s.material));
+  return labelled.every(s => sameMaterial(s.material, labelled[0].material));
+}
+
 // Each occurrence is a distinct physical copy. The engine may reorder slots,
 // skip empty sheets or replace the entire plan, so never infer IDs from output order.
 function stockSlots(sheets, margin, demand, limit) {
-  if (!sheets.every(s => (s.kind === 'size' || s.kind === 'dxf' && s.outline)
-      && s.material.toLowerCase() === sheets[0].material.toLowerCase())) return [];
+  if (!sheets.every(s => s.kind === 'size' || s.kind === 'dxf' && s.outline) || !oneMaterial(sheets)) return [];
   const slots = [];
   for (const sheet of sheets) {
     if (!sheet.outline && (sheet.width <= 2 * margin || sheet.height <= 2 * margin)) continue;
@@ -29,8 +34,7 @@ function automaticSlots(slots, payload, margin, demand, limit) {
       || !['fixed', 'max'].includes(sheet.width_mode || 'fixed')) return [];
   const width = Number(sheet.width), height = Number(sheet.height);
   if (![width, height].every(v => Number.isFinite(v) && v > 2 * margin)) return [];
-  const material = normalizeMaterial(sheet.material);
-  if (material && slots[0].material && !sameMaterial(slots[0].material, material)) return [];
+  if (!oneMaterial([...slots, sheet])) return [];
   const automatic = { kind: 'size', automatic: true, width, height, mode: sheet.width_mode || 'fixed' };
   return Array(Math.min(demand, limit - slots.length)).fill(automatic);
 }

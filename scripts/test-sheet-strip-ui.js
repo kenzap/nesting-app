@@ -46,7 +46,7 @@ app.whenReady().then(async () => {
     window.sheetStripApi = NestSheetStrip.createSheetStrip({ state, dom, getSettings: () => state.settings,
       canvasView: { ...canvasView, stripPreviewSvg: index => { paints++; return canvasView.stripPreviewSvg(index); } } });
     sheetStripApi.bind();
-    window.statusInfoApi = NestStatusInfo.createStatusInfo({ state, dom });
+    window.statusInfoApi = NestStatusInfo.createStatusInfo({ dom });
     canvasView.renderTabs(); canvasView.showNestResult(0);
     window.tabs = () => [...document.querySelectorAll('.canvas-tab')];
     // Which quarters of the preview hold a part: left/right column, top/bottom row.
@@ -73,20 +73,33 @@ app.whenReady().then(async () => {
   const fill = "document.querySelector('.stats-gauge > span')?.style.height";
   assert.equal(await evaluate(fill), '12.5%', 'the small sheet shows how full the sheet is');
   assert.equal(await evaluate(`${info}.getAttribute('aria-label')`), 'Sheet 1 of 2, Utilization: 12.5%, Sheet size: 200 × 400 mm, Total Parts: 3, Shared edges (total): unavailable');
-  // Next to a running nest it would look like progress.
-  const gauge = () => evaluate("getComputedStyle(document.querySelector('.stats-gauge')).display !== 'none'");
-  const setStatus = status => evaluate(`state.status = '${status}'; window.dispatchEvent(new Event('nest-status-changed')); 0`);
-  assert.equal(await gauge(), true);
   await evaluate("document.querySelector('.stats-gauge').dispatchEvent(new PointerEvent('pointerenter')); 0");
-  assert.equal(await evaluate("[...document.querySelectorAll('.part-tooltip.visible')].map(el => el.textContent).join()"), 'Utilization: 12.5%');
-  await setStatus('running');
-  assert.equal(await evaluate("document.querySelectorAll('.part-tooltip.visible').length"), 0);
-  assert.equal(await gauge(), false);
-  assert.equal(await line(), '1 part placed · Utilization: 12.5%', 'a run writes it out');
-  await evaluate('canvasView.refreshStats(); 0');
-  assert.equal(await gauge(), false);
-  await setStatus('done');
-  assert.equal(await gauge(), true, 'it appears once the run is over');
+  const cards = () => evaluate("[...document.querySelectorAll('.part-tooltip.visible')].map(el => el.textContent).join()");
+  assert.equal(await cards(), 'Utilization: 12.5%');
+  await evaluate("document.querySelector('.stats-gauge').dispatchEvent(new PointerEvent('pointerleave')); 0");
+  // A run's previews keep the small sheet. They redraw the line all the time:
+  // the percentage must stay open under a resting pointer.
+  await evaluate("state.status = 'running'; state.nestResult.is_preview = true; window.dispatchEvent(new Event('nest-status-changed')); canvasView.refreshStats(); 0");
+  assert.equal(await line(), 'Preview · 1 part placed');
+  assert.equal(await evaluate(fill), '12.5%');
+  const at = await evaluate("(({ left, top, width, height }) => ({ x: Math.round(left + width / 2), y: Math.round(top + height / 2) }))(document.querySelector('.stats-gauge').getBoundingClientRect())");
+  win.webContents.sendInputEvent({ type: 'mouseMove', ...at });
+  await until("document.querySelector('.part-tooltip.visible')?.textContent === 'Utilization: 12.5%'", 'the pointer opens the percentage');
+  assert.deepEqual(await evaluate(`(async () => {
+    const seen = new Set();
+    for (let i = 0; i < 12; i++) {
+      state.nestResult.strips[0].density = (i % 2 ? 1 : 2) / 8;
+      canvasView.refreshStats();
+      for (let frame = 0; frame < 3; frame++) {
+        await new Promise(requestAnimationFrame);
+        seen.add([...document.querySelectorAll('.part-tooltip.visible')].map(el => el.textContent).join() || 'closed');
+      }
+    }
+    return [...seen].sort();
+  })()`), ['Utilization: 12.5%', 'Utilization: 25.0%'], 'it follows the run without closing');
+  win.webContents.sendInputEvent({ type: 'mouseMove', x: 5, y: 5 });
+  await until("!document.querySelector('.part-tooltip.visible')", 'and closes when the pointer leaves');
+  await evaluate("state.status = 'done'; state.nestResult.is_preview = false; window.dispatchEvent(new Event('nest-status-changed')); canvasView.refreshStats(); 0");
   assert.equal(await line(), '1 part placed');
   await evaluate(`${info}.dispatchEvent(new PointerEvent('pointerenter')); 0`);
   assert.deepEqual(await evaluate(`[${facts}.classList.contains('visible'), ${facts}.getBoundingClientRect().right <= innerWidth - 7]`), [true, true]);

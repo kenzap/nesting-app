@@ -533,7 +533,7 @@ measureToolApi.init();
 window.measureToolApi = measureToolApi;
 
 // Status info — the ⓘ with the sheet's details in the status bar.
-window.statusInfoApi = window.NestStatusInfo.createStatusInfo({ state, dom });
+window.statusInfoApi = window.NestStatusInfo.createStatusInfo({ dom });
 
 // Sheet strip — the small sheet previews in the canvas footer.
 window.sheetStripApi = window.NestSheetStrip.createSheetStrip({

@@ -30,7 +30,7 @@ development and packaged layouts, compatibility fields and packaging names.
 ## Mixed-size and DXF stock
 
 The macOS, Windows and Linux helpers support `--stock-barriers`. For rectangular
-inventory with the same material label, the app sends usable `stock_lengths`
+inventory of one material (sheets without a label fit any), the app sends usable `stock_lengths`
 (native X) and `stock_heights` (native Y, the width shown in the UI) per
 physical copy, plus `stock_margin`. The maximum usable height defines the
 canvas; static rectangular obstacles block the area above narrower sheets.
@@ -55,6 +55,10 @@ automatic sheets are cropped to the part envelope plus both margins.
 The solver starts with stock, growing the active sheet list as needed.
 An alternate seed tries one automatic sheet first, then returns to stock.
 Global exploration and compression can move parts between active slots.
+Once every part is placed, up to half of the remaining time goes to cheaper
+sets of sheets: one or two sheets leave the plan, at most two others replace
+them, and only the parts of the removed sheets are placed again. A set is kept
+only if all parts fit. If no cheaper set exists, no time is spent.
 Plans favor more placed parts, then fewer automatic sheets, then less part
 area on automatic sheets. Ties favor less physical sheet area including
 margins, fewer sheets and shorter occupied length.

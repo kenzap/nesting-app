@@ -2,13 +2,12 @@
 
 // Around the sheet's figures in the status bar: an ⓘ in front, which holds what
 // the line leaves out, and behind them a small sheet, filled as far as the real
-// one, with the percentage on hover. While nesting runs, anything that fills up
-// would look like the progress of the run, so the percentage is written out.
+// one, with the percentage on hover. It stays while nesting runs.
 //
 // All of it lives inside #nestStats, so any other message written there (an
 // error, a drop hint) removes it together with the figures it belongs to.
 (function defineStatusInfo(globalScope) {
-  function createStatusInfo({ state, dom }) {
+  function createStatusInfo({ dom }) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'stats-info';
@@ -24,11 +23,7 @@
     gauge.title = '';
     gauge.setAttribute('role', 'img');
     gauge.append(document.createElement('span'));
-    const written = document.createElement('span');
-    const syncShare = () => {
-      gauge.hidden = state.status === 'running';
-      written.hidden = !gauge.hidden;
-    };
+    const figures = document.createTextNode('');
 
     // A card above an element while it is hovered or focused.
     function attachCard(anchor, className = '') {
@@ -44,7 +39,7 @@
       };
       const close = () => card.classList.remove('visible');
       // After new content, or when the anchor may have gone.
-      const sync = () => (anchor.isConnected && !anchor.hidden && anchor.matches(':hover, :focus-visible') ? open() : close());
+      const sync = () => (anchor.isConnected && anchor.matches(':hover, :focus-visible') ? open() : close());
       anchor.addEventListener('pointerenter', open);
       anchor.addEventListener('pointerleave', close);
       anchor.addEventListener('focus', open);
@@ -53,9 +48,10 @@
     }
     const details = attachCard(button, 'stats-card'), percentage = attachCard(gauge);
 
-    // Call after writing the figures. rows: [label, value] pairs; share: how
-    // full the sheet is, { value: 0–1, text }, or null while unknown.
-    function show(title, rows, share = null) {
+    // Writes the figures. rows: [label, value] pairs; share: how full the sheet
+    // is, { value: 0–1, text }, or null while unknown. A run calls this all the
+    // time: what is there already stays, or an open card would close.
+    function show(text, title, rows, share = null) {
       const heading = document.createElement('div');
       heading.className = 'part-tooltip-name';
       heading.dir = 'auto';
@@ -70,20 +66,20 @@
       });
       details.card.replaceChildren(heading, list);
       button.setAttribute('aria-label', [title, ...rows.map(row => row.join(': '))].join(', '));
-      dom.nestStats.prepend(button);
-      if (share !== null) {
+      figures.data = text;
+      if (button.parentNode !== dom.nestStats) dom.nestStats.replaceChildren(button, figures);
+      if (share === null) {
+        gauge.remove();
+      } else {
         gauge.firstChild.style.height = `${Math.min(1, Math.max(0, share.value)) * 100}%`;
         gauge.setAttribute('aria-label', share.text);
         percentage.card.textContent = share.text;
-        written.textContent = ` · ${share.text}`;
-        syncShare();
-        dom.nestStats.append(written, gauge);
+        if (gauge.parentNode !== dom.nestStats) dom.nestStats.append(gauge);
       }
       details.sync();
       percentage.sync();
     }
 
-    globalScope.addEventListener('nest-status-changed', () => { syncShare(); percentage.sync(); });
     // Taken away by another message: no pointerleave comes.
     new MutationObserver(() => { details.sync(); percentage.sync(); }).observe(dom.nestStats, { childList: true });
 
